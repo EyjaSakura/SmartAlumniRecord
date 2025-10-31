@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 继承父模块 -->
+    <parent>
+        <groupId>com.szu.alumni</groupId>
+        <artifactId>application</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>application-community</artifactId>
+
+    <name>application-community</name>
+    <description>社区服务 - 提供帖子相关接口</description>
+
+    <dependencies>
+        <!-- Spring Boot Web -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- component-common -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-common</artifactId>
+        </dependency>
+
+        <!-- component-repository -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-repository</artifactId>
+        </dependency>
+
+        <!-- component-cache -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-cache</artifactId>
+        </dependency>
+
+        <!-- framework-base -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-base</artifactId>
+        </dependency>
+
+        <!-- framework-mybatis -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-mybatis</artifactId>
+        </dependency>
+
+        <!-- framework-redis -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-redis</artifactId>
+        </dependency>
+
+        <!-- MySQL驱动 -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+        </dependency>
+
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Spring Boot Maven插件 -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+

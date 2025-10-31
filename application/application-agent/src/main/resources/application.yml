@@ -1,0 +1,12 @@
+server:
+  port: 9003
+
+spring:
+  application:
+    name: alumni-agent
+
+# 日志配置
+logging:
+  level:
+    com.szu.alumni: DEBUG
+

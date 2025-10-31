@@ -1,0 +1,53 @@
+server:
+  port: 9001
+
+spring:
+  application:
+    name: alumni-auth
+  
+  # 数据库配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/alumni_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+  # Redis配置
+  data:
+    redis:
+      host: 115.190.27.217
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      password: KYGT695GYJKLJBlI1
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+
+# MyBatis Plus配置
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.szu.alumni.component.repository.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# JWT配置
+jwt:
+  secret: SmartAlumniRecordSecretKeyForJWT2024
+  expiration: 604800000
+  header: Authorization
+  token-prefix: "Bearer "
+
+# 日志配置
+logging:
+  level:
+    com.szu.alumni: DEBUG
+

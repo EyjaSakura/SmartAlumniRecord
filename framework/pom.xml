@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 继承父项目 -->
+    <parent>
+        <groupId>com.szu.alumni</groupId>
+        <artifactId>SmartAlumniRecord</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>framework</artifactId>
+    <packaging>pom</packaging>
+
+    <name>framework</name>
+    <description>基础框架层 - 提供基础技术能力支撑</description>
+
+    <!-- 子模块 -->
+    <modules>
+        <module>framework-base</module>
+        <module>framework-auth</module>
+        <module>framework-mybatis</module>
+        <module>framework-redis</module>
+        <module>framework-json</module>
+        <module>framework-oss</module>
+    </modules>
+</project>
+

@@ -1,0 +1,101 @@
+package com.szu.alumni.component.cache.constant;
+
+/**
+ * 缓存键常量
+ * 定义系统中使用的缓存键前缀
+ * 
+ * @author SmartAlumniRecord
+ */
+public class CacheConstants {
+
+    /**
+     * 缓存键前缀
+     */
+    public static final String CACHE_PREFIX = "alumni:";
+
+    /**
+     * 用户缓存键前缀
+     */
+    public static final String USER_CACHE_PREFIX = CACHE_PREFIX + "user:";
+
+    /**
+     * Token缓存键前缀
+     */
+    public static final String TOKEN_CACHE_PREFIX = CACHE_PREFIX + "token:";
+
+    /**
+     * 验证码缓存键前缀
+     */
+    public static final String CAPTCHA_CACHE_PREFIX = CACHE_PREFIX + "captcha:";
+
+    /**
+     * 帖子缓存键前缀
+     */
+    public static final String POST_CACHE_PREFIX = CACHE_PREFIX + "post:";
+
+    /**
+     * 缓存过期时间（秒）
+     */
+    public static class ExpireTime {
+        /**
+         * 用户缓存过期时间：30分钟
+         */
+        public static final long USER_EXPIRE = 30 * 60;
+
+        /**
+         * Token缓存过期时间：7天
+         */
+        public static final long TOKEN_EXPIRE = 7 * 24 * 60 * 60;
+
+        /**
+         * 验证码过期时间：5分钟
+         */
+        public static final long CAPTCHA_EXPIRE = 5 * 60;
+
+        /**
+         * 帖子缓存过期时间：1小时
+         */
+        public static final long POST_EXPIRE = 60 * 60;
+    }
+
+    /**
+     * 生成用户缓存键
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getUserCacheKey(Long userId) {
+        return USER_CACHE_PREFIX + userId;
+    }
+
+    /**
+     * 生成Token缓存键
+     *
+     * @param token Token值
+     * @return 缓存键
+     */
+    public static String getTokenCacheKey(String token) {
+        return TOKEN_CACHE_PREFIX + token;
+    }
+
+    /**
+     * 生成验证码缓存键
+     *
+     * @param key 验证码标识（如手机号或邮箱）
+     * @return 缓存键
+     */
+    public static String getCaptchaCacheKey(String key) {
+        return CAPTCHA_CACHE_PREFIX + key;
+    }
+
+    /**
+     * 生成帖子缓存键
+     *
+     * @param postId 帖子ID
+     * @return 缓存键
+     */
+    public static String getPostCacheKey(Long postId) {
+        return POST_CACHE_PREFIX + postId;
+    }
+}
+
