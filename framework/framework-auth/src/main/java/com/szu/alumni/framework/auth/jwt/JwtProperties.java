@@ -2,7 +2,6 @@ package com.szu.alumni.framework.auth.jwt;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
 
 /**
  * JWT配置属性
@@ -11,7 +10,6 @@ import org.springframework.stereotype.Component;
  * @author SmartAlumniRecord
  */
 @Data
-@Component
 @ConfigurationProperties(prefix = "jwt")
 public class JwtProperties {
 

@@ -10,7 +10,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/alumni_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: 123456
+    password: xyl
   # Redis配置
   data:
     redis:
@@ -18,7 +18,6 @@ spring:
       port: 6379
       database: 0
       timeout: 3000ms
-      password: KYGT695GYJKLJBlI1
       lettuce:
         pool:
           max-active: 8

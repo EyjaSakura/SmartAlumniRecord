@@ -1,7 +1,7 @@
 package com.szu.alumni.component.repository.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.szu.alumni.component.repository.entity.UserEntity;
+import com.szu.alumni.component.common.entity.user.UserEntity;
 import org.apache.ibatis.annotations.Mapper;
 
 /**

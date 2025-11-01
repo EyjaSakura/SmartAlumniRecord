@@ -401,6 +401,8 @@
                         <source>${java.version}</source>
                         <target>${java.version}</target>
                         <encoding>${project.build.sourceEncoding}</encoding>
+                        <!-- Spring Boot 3需要保留参数名 -->
+                        <parameters>true</parameters>
                         <annotationProcessorPaths>
                             <!-- Lombok注解处理器 -->
                             <path>

@@ -4,12 +4,11 @@ import cn.hutool.crypto.digest.DigestUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.szu.alumni.application.auth.dto.LoginRequest;
 import com.szu.alumni.application.auth.dto.LoginResponse;
+import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.enums.StatusEnum;
-import com.szu.alumni.component.repository.entity.UserEntity;
-import com.szu.alumni.component.repository.mapper.UserMapper;
+import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.jwt.JwtUtil;
-import com.szu.alumni.framework.base.exception.BusinessException;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +26,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private final UserMapper userMapper;
+    private final UserDao userDao;
     private final JwtUtil jwtUtil;
 
     /**
@@ -40,7 +39,7 @@ public class AuthService {
         // 根据用户名查询用户
         LambdaQueryWrapper<UserEntity> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(UserEntity::getUsername, loginRequest.getUsername());
-        UserEntity user = userMapper.selectOne(queryWrapper);
+        UserEntity user = userDao.getOne(queryWrapper);
 
         // 验证用户是否存在
         AssertUtil.notNull(user, ResultCode.USER_NOT_FOUND);
@@ -86,8 +85,8 @@ public class AuthService {
         // 检查用户名是否已存在
         LambdaQueryWrapper<UserEntity> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(UserEntity::getUsername, username);
-        Long count = userMapper.selectCount(queryWrapper);
-        AssertUtil.isTrue(count == 0, ResultCode.USER_ALREADY_EXISTS);
+        boolean exists = userDao.exists(queryWrapper);
+        AssertUtil.isTrue(exists, ResultCode.USER_ALREADY_EXISTS);
 
         // 创建用户实体
         UserEntity user = new UserEntity();
@@ -99,10 +98,10 @@ public class AuthService {
         user.setRoles("USER");
 
         // 插入数据库
-        int result = userMapper.insert(user);
+        boolean save = userDao.save(user);
 
         log.info("用户注册成功：{}", username);
-        return result > 0;
+        return save;
     }
 }
 

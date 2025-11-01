@@ -23,12 +23,6 @@
             <artifactId>spring-cloud-starter-gateway</artifactId>
         </dependency>
 
-        <!-- framework-base -->
-        <dependency>
-            <groupId>com.szu.alumni</groupId>
-            <artifactId>framework-base</artifactId>
-        </dependency>
-
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>
