@@ -2,6 +2,8 @@ package com.szu.alumni.application.auth.service.impl;
 
 import cn.hutool.crypto.digest.DigestUtil;
 import com.szu.alumni.application.auth.service.AuthService;
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.template.RedissonLockTemplate;
 import com.szu.alumni.component.common.dto.auth.request.LoginRequest;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
 import com.szu.alumni.component.common.entity.user.UserEntity;
@@ -13,6 +15,7 @@ import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RBloomFilter;
 import org.springframework.stereotype.Service;
 
 /**
@@ -28,13 +31,9 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserDao userDao;
     private final JwtUtil jwtUtil;
+    private final RedissonLockTemplate redissonLockTemplate;
+    private final RBloomFilter<String> userRegisterCachePenetrationBloomFilter;
 
-    /**
-     * 用户登录
-     *
-     * @param loginRequest 登录请求
-     * @return 登录响应
-     */
     public LoginResponse login(LoginRequest loginRequest) {
         // 查询用户
         UserEntity user = userDao.getOneByUsernamePassword(loginRequest.getUsername(), DigestUtil.md5Hex(loginRequest.getPassword()));
@@ -63,18 +62,9 @@ public class AuthServiceImpl implements AuthService {
         return loginResponse;
     }
 
-    /**
-     * 用户注册
-     *
-     * @param username 用户名
-     * @param password 密码
-     * @param nickname 昵称
-     * @return 是否注册成功
-     */
     public Boolean register(String username, String password, String nickname) {
-        // 检查用户名是否已存在
-        boolean exists = userDao.existsByUsername(username);
-        AssertUtil.isFalse(exists, ResultCode.USER_ALREADY_EXISTS);
+        // 通过布隆过滤器检查用户名是否已存在
+        AssertUtil.isFalse(userRegisterCachePenetrationBloomFilter.contains(username), ResultCode.USER_ALREADY_EXISTS);
         // 创建用户实体
         UserEntity user = UserEntity.builder()
                 .username(username)
@@ -83,10 +73,16 @@ public class AuthServiceImpl implements AuthService {
                 .status(StatusEnum.ENABLE.getCode())
                 .roles("USER")
                 .build();
-        // 插入数据库
-        boolean save = userDao.save(user);
+        // 使用分布式锁模板进行并发控制
+        Boolean success = redissonLockTemplate.executeWithLock(
+                CacheConstants.getUserRegisterLockCacheKey(username),
+                () -> {
+                    boolean save = userDao.save(user);
+                    userRegisterCachePenetrationBloomFilter.add(username);
+                    return save;
+                });
         log.info("用户注册成功：{}", username);
-        return save;
+        return success;
     }
 }
 

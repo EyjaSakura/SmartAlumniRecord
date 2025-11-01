@@ -8,6 +8,7 @@ package com.szu.alumni.component.cache.constant;
  */
 public class CacheConstants {
 
+    // =====================================缓存前缀=========================================
     /**
      * 缓存键前缀
      */
@@ -32,6 +33,13 @@ public class CacheConstants {
      * 帖子缓存键前缀
      */
     public static final String POST_CACHE_PREFIX = CACHE_PREFIX + "post:";
+
+    // =====================================锁前缀=========================================
+
+    /**
+     * 用户注册锁前缀（用于用户注册时的分布式锁，防止重复注册）
+     */
+    public static final String USER_REGISTER_LOCK_PREFIX = CACHE_PREFIX + "user:register:lock:";
 
     /**
      * 缓存过期时间（秒）
@@ -96,6 +104,13 @@ public class CacheConstants {
      */
     public static String getPostCacheKey(Long postId) {
         return POST_CACHE_PREFIX + postId;
+    }
+
+    /**
+     * 生成用户注册锁缓存键
+     */
+    public static String getUserRegisterLockCacheKey(String username) {
+        return USER_REGISTER_LOCK_PREFIX + username;
     }
 }
 
