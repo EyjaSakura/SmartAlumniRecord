@@ -1,6 +1,7 @@
 package com.szu.alumni.application.community.controller;
 
 import com.szu.alumni.application.community.service.CommunityService;
+import com.szu.alumni.application.community.service.impl.CommunityServiceImpl;
 import com.szu.alumni.framework.base.response.Result;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

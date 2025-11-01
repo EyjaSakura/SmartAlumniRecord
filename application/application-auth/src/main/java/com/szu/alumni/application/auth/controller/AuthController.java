@@ -1,8 +1,9 @@
 package com.szu.alumni.application.auth.controller;
 
+import com.szu.alumni.application.auth.service.AuthService;
 import com.szu.alumni.component.common.dto.auth.request.LoginRequest;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
-import com.szu.alumni.application.auth.service.AuthService;
+import com.szu.alumni.application.auth.service.impl.AuthServiceImpl;
 import com.szu.alumni.framework.base.response.Result;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
