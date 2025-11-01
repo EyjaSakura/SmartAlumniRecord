@@ -44,11 +44,11 @@ public class AssertUtil {
      * 断言条件为假，否则抛出异常
      *
      * @param condition 条件
-     * @param message   错误消息
+     * @param resultCode   错误消息
      */
-    public static void isFalse(boolean condition, String message) {
+    public static void isFalse(boolean condition, ResultCode resultCode) {
         if (condition) {
-            throw new BusinessException(message);
+            throw new BusinessException(resultCode);
         }
     }
 

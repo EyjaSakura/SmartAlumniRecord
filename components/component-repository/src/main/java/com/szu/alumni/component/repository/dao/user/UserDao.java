@@ -10,5 +10,5 @@ import com.szu.alumni.component.common.entity.user.UserEntity;
 public interface UserDao extends IService<UserEntity> {
     UserEntity getOneByUsernamePassword(String username, String password);
 
-    boolean existsByUsername(String queryWrapper);
+    boolean existsByUsername(String username);
 }

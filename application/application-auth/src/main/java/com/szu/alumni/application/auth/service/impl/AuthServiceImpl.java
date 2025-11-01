@@ -41,7 +41,7 @@ public class AuthServiceImpl implements AuthService {
         // 验证用户是否存在
         AssertUtil.notNull(user, ResultCode.USERNAME_OR_PASSWORD_MISTAKE);
         // 验证用户状态是否启用
-        AssertUtil.equals(user.getStatus(), StatusEnum.ENABLE.getCode(), "用户已被禁用");
+        AssertUtil.isTrue(StatusEnum.ENABLE.getCode().equals(user.getStatus()), ResultCode.USER_NOT_ENABLE);
         // 构建用户上下文
         UserContext userContext = UserContext.builder()
                 .userId(user.getId())
@@ -74,7 +74,7 @@ public class AuthServiceImpl implements AuthService {
     public Boolean register(String username, String password, String nickname) {
         // 检查用户名是否已存在
         boolean exists = userDao.existsByUsername(username);
-        AssertUtil.isTrue(exists, ResultCode.USER_ALREADY_EXISTS);
+        AssertUtil.isFalse(exists, ResultCode.USER_ALREADY_EXISTS);
         // 创建用户实体
         UserEntity user = UserEntity.builder()
                 .username(username)

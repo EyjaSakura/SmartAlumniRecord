@@ -45,6 +45,7 @@ public enum ResultCode {
     TOKEN_EXPIRED(1004, "Token已过期"),
     TOKEN_INVALID(1005, "Token无效"),
     USERNAME_OR_PASSWORD_MISTAKE(1006, "用户名或者密码错误"),
+    USER_NOT_ENABLE(1007, "用户未启用"),
     
     /**
      * 数据库错误
