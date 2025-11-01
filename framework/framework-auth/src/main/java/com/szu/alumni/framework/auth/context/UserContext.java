@@ -1,6 +1,9 @@
 package com.szu.alumni.framework.auth.context;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 
@@ -11,6 +14,9 @@ import java.io.Serializable;
  * @author SmartAlumniRecord
  */
 @Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class UserContext implements Serializable {
 
     private static final long serialVersionUID = 1L;

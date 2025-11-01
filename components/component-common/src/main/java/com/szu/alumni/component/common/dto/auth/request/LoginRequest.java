@@ -1,4 +1,4 @@
-package com.szu.alumni.application.auth.dto;
+package com.szu.alumni.component.common.dto.auth.request;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;

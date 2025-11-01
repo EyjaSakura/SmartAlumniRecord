@@ -40,10 +40,11 @@ public enum ResultCode {
      */
     BUSINESS_ERROR(1000, "业务处理失败"),
     USER_NOT_FOUND(1001, "用户不存在"),
-    USER_ALREADY_EXISTS(1002, "用户已存在"),
+    USER_ALREADY_EXISTS(1002, "用户名已存在"),
     PASSWORD_ERROR(1003, "密码错误"),
     TOKEN_EXPIRED(1004, "Token已过期"),
     TOKEN_INVALID(1005, "Token无效"),
+    USERNAME_OR_PASSWORD_MISTAKE(1006, "用户名或者密码错误"),
     
     /**
      * 数据库错误

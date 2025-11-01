@@ -1,6 +1,7 @@
-package com.szu.alumni.application.auth.dto;
+package com.szu.alumni.component.common.dto.auth.response;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -12,6 +13,7 @@ import java.io.Serializable;
  * @author SmartAlumniRecord
  */
 @Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class LoginResponse implements Serializable {

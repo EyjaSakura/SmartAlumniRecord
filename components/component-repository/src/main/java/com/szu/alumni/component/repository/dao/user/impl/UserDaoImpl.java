@@ -1,5 +1,6 @@
 package com.szu.alumni.component.repository.dao.user.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.repository.dao.user.UserDao;
@@ -8,4 +9,18 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements UserDao {
+    @Override
+    public UserEntity getOneByUsernamePassword(String username, String password) {
+        return lambdaQuery()
+                .eq(UserEntity::getUsername, username)
+                .eq(UserEntity::getPassword, password)
+                .one();
+    }
+
+    @Override
+    public boolean existsByUsername(String username) {
+        return lambdaQuery()
+                .eq(UserEntity::getUsername, username)
+                .exists();
+    }
 }
