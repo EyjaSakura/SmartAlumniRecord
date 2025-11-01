@@ -1,21 +1,20 @@
 package com.szu.alumni.framework.redis.util;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Redis工具类
- * 封装常用的Redis操作
+ * 封装常用的Redis操作，提供String、Hash、Set、List等数据结构的操作方法
  * 
  * @author SmartAlumniRecord
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RedisUtil {
@@ -32,20 +31,32 @@ public class RedisUtil {
      * @return 是否成功
      */
     public Boolean expire(String key, long time) {
-        if (time > 0) {
-            return redisTemplate.expire(key, time, TimeUnit.SECONDS);
+        try {
+            if (time > 0) {
+                // 设置key的过期时间
+                return redisTemplate.expire(key, time, TimeUnit.SECONDS);
+            }
+            return false;
+        } catch (Exception e) {
+            log.error("设置过期时间失败, key: {}, time: {}", key, time, e);
+            return false;
         }
-        return false;
     }
 
     /**
      * 获取过期时间
      *
      * @param key 键
-     * @return 过期时间(秒)，返回0代表永久有效
+     * @return 过期时间(秒)，返回0代表永久有效，返回-1代表key不存在
      */
     public Long getExpire(String key) {
-        return redisTemplate.getExpire(key, TimeUnit.SECONDS);
+        try {
+            // 获取key的剩余过期时间
+            return redisTemplate.getExpire(key, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            log.error("获取过期时间失败, key: {}", key, e);
+            return -2L;
+        }
     }
 
     /**
@@ -55,7 +66,13 @@ public class RedisUtil {
      * @return 是否存在
      */
     public Boolean hasKey(String key) {
-        return redisTemplate.hasKey(key);
+        try {
+            // 检查key是否存在
+            return redisTemplate.hasKey(key);
+        } catch (Exception e) {
+            log.error("判断key是否存在失败, key: {}", key, e);
+            return false;
+        }
     }
 
     /**
@@ -64,14 +81,34 @@ public class RedisUtil {
      * @param key 键（可以传一个值或多个）
      */
     public void del(String... key) {
-        if (key != null && key.length > 0) {
-            if (key.length == 1) {
-                // 删除单个key
-                redisTemplate.delete(key[0]);
-            } else {
-                // 批量删除
-                redisTemplate.delete(List.of(key));
+        try {
+            if (key != null && key.length > 0) {
+                if (key.length == 1) {
+                    // 删除单个key
+                    redisTemplate.delete(key[0]);
+                } else {
+                    // 批量删除多个key
+                    redisTemplate.delete(List.of(key));
+                }
             }
+        } catch (Exception e) {
+            log.error("删除缓存失败, keys: {}", Arrays.toString(key), e);
+        }
+    }
+    
+    /**
+     * 批量删除缓存
+     *
+     * @param keys 键集合
+     */
+    public void delBatch(Collection<String> keys) {
+        try {
+            if (keys != null && !keys.isEmpty()) {
+                // 批量删除缓存
+                redisTemplate.delete(keys);
+            }
+        } catch (Exception e) {
+            log.error("批量删除缓存失败, keys: {}", keys, e);
         }
     }
 
@@ -84,7 +121,35 @@ public class RedisUtil {
      * @return 值
      */
     public Object get(String key) {
-        return key == null ? null : redisTemplate.opsForValue().get(key);
+        try {
+            if (key == null) {
+                return null;
+            }
+            // 获取String类型的值
+            return redisTemplate.opsForValue().get(key);
+        } catch (Exception e) {
+            log.error("获取缓存失败, key: {}", key, e);
+            return null;
+        }
+    }
+
+    /**
+     * 批量获取缓存
+     *
+     * @param keys 键集合
+     * @return 值列表
+     */
+    public List<Object> multiGet(Collection<String> keys) {
+        try {
+            if (keys == null || keys.isEmpty()) {
+                return new ArrayList<>();
+            }
+            // 批量获取多个key的值
+            return redisTemplate.opsForValue().multiGet(keys);
+        } catch (Exception e) {
+            log.error("批量获取缓存失败, keys: {}", keys, e);
+            return new ArrayList<>();
+        }
     }
 
     /**
@@ -96,10 +161,11 @@ public class RedisUtil {
      */
     public Boolean set(String key, Object value) {
         try {
+            // 设置String类型的值
             redisTemplate.opsForValue().set(key, value);
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("设置缓存失败, key: {}, value: {}", key, value, e);
             return false;
         }
     }
@@ -118,11 +184,32 @@ public class RedisUtil {
                 // 设置值并指定过期时间
                 redisTemplate.opsForValue().set(key, value, time, TimeUnit.SECONDS);
             } else {
+                // 设置永久有效的值
                 set(key, value);
             }
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("设置缓存失败, key: {}, value: {}, time: {}", key, value, time, e);
+            return false;
+        }
+    }
+
+    /**
+     * 批量设置缓存
+     *
+     * @param map 键值对集合
+     * @return 是否成功
+     */
+    public Boolean multiSet(Map<String, Object> map) {
+        try {
+            if (map == null || map.isEmpty()) {
+                return false;
+            }
+            // 批量设置多个键值对
+            redisTemplate.opsForValue().multiSet(map);
+            return true;
+        } catch (Exception e) {
+            log.error("批量设置缓存失败, map: {}", map, e);
             return false;
         }
     }
@@ -135,10 +222,16 @@ public class RedisUtil {
      * @return 递增后的值
      */
     public Long incr(String key, long delta) {
-        if (delta < 0) {
-            throw new RuntimeException("递增因子必须大于0");
+        try {
+            if (delta < 0) {
+                throw new RuntimeException("递增因子必须大于0");
+            }
+            // 对key的值进行递增
+            return redisTemplate.opsForValue().increment(key, delta);
+        } catch (Exception e) {
+            log.error("递增失败, key: {}, delta: {}", key, delta, e);
+            throw e;
         }
-        return redisTemplate.opsForValue().increment(key, delta);
     }
 
     /**
@@ -149,10 +242,51 @@ public class RedisUtil {
      * @return 递减后的值
      */
     public Long decr(String key, long delta) {
-        if (delta < 0) {
-            throw new RuntimeException("递减因子必须大于0");
+        try {
+            if (delta < 0) {
+                throw new RuntimeException("递减因子必须大于0");
+            }
+            // 对key的值进行递减
+            return redisTemplate.opsForValue().increment(key, -delta);
+        } catch (Exception e) {
+            log.error("递减失败, key: {}, delta: {}", key, delta, e);
+            throw e;
         }
-        return redisTemplate.opsForValue().increment(key, -delta);
+    }
+
+    /**
+     * 仅当key不存在时设置值
+     *
+     * @param key   键
+     * @param value 值
+     * @return 是否成功
+     */
+    public Boolean setIfAbsent(String key, Object value) {
+        try {
+            // 仅当key不存在时才设置值
+            return redisTemplate.opsForValue().setIfAbsent(key, value);
+        } catch (Exception e) {
+            log.error("setIfAbsent失败, key: {}, value: {}", key, value, e);
+            return false;
+        }
+    }
+
+    /**
+     * 仅当key不存在时设置值并指定过期时间
+     *
+     * @param key   键
+     * @param value 值
+     * @param time  时间(秒)
+     * @return 是否成功
+     */
+    public Boolean setIfAbsent(String key, Object value, long time) {
+        try {
+            // 仅当key不存在时才设置值和过期时间
+            return redisTemplate.opsForValue().setIfAbsent(key, value, time, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            log.error("setIfAbsent失败, key: {}, value: {}, time: {}", key, value, time, e);
+            return false;
+        }
     }
 
     // ================================Hash=================================
@@ -165,7 +299,13 @@ public class RedisUtil {
      * @return 值
      */
     public Object hget(String key, String item) {
-        return redisTemplate.opsForHash().get(key, item);
+        try {
+            // 获取Hash表中指定字段的值
+            return redisTemplate.opsForHash().get(key, item);
+        } catch (Exception e) {
+            log.error("获取Hash值失败, key: {}, item: {}", key, item, e);
+            return null;
+        }
     }
 
     /**
@@ -175,7 +315,33 @@ public class RedisUtil {
      * @return 对应的多个键值
      */
     public Map<Object, Object> hmget(String key) {
-        return redisTemplate.opsForHash().entries(key);
+        try {
+            // 获取Hash表中所有的字段和值
+            return redisTemplate.opsForHash().entries(key);
+        } catch (Exception e) {
+            log.error("获取Hash所有键值失败, key: {}", key, e);
+            return new HashMap<>();
+        }
+    }
+
+    /**
+     * 批量获取Hash中的多个字段
+     *
+     * @param key   键
+     * @param items 字段列表
+     * @return 值列表
+     */
+    public List<Object> hmultiGet(String key, Collection<Object> items) {
+        try {
+            if (items == null || items.isEmpty()) {
+                return new ArrayList<>();
+            }
+            // 批量获取Hash表中多个字段的值
+            return redisTemplate.opsForHash().multiGet(key, items);
+        } catch (Exception e) {
+            log.error("批量获取Hash字段失败, key: {}, items: {}", key, items, e);
+            return new ArrayList<>();
+        }
     }
 
     /**
@@ -187,10 +353,14 @@ public class RedisUtil {
      */
     public Boolean hmset(String key, Map<String, Object> map) {
         try {
+            if (map == null || map.isEmpty()) {
+                return false;
+            }
+            // 设置Hash表的多个字段和值
             redisTemplate.opsForHash().putAll(key, map);
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("设置Hash失败, key: {}, map: {}", key, map, e);
             return false;
         }
     }
@@ -205,13 +375,40 @@ public class RedisUtil {
      */
     public Boolean hmset(String key, Map<String, Object> map, long time) {
         try {
+            if (map == null || map.isEmpty()) {
+                return false;
+            }
+            // 设置Hash表的多个字段和值
             redisTemplate.opsForHash().putAll(key, map);
             if (time > 0) {
+                // 设置过期时间
                 expire(key, time);
             }
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("设置Hash失败, key: {}, map: {}, time: {}", key, map, time, e);
+            return false;
+        }
+    }
+
+    /**
+     * 批量设置多个Hash
+     *
+     * @param keyMapPairs 多个键及其对应的Map
+     * @return 是否成功
+     */
+    public Boolean hmsetBatch(Map<String, Map<String, Object>> keyMapPairs) {
+        try {
+            if (keyMapPairs == null || keyMapPairs.isEmpty()) {
+                return false;
+            }
+            // 批量设置多个Hash表
+            for (Map.Entry<String, Map<String, Object>> entry : keyMapPairs.entrySet()) {
+                redisTemplate.opsForHash().putAll(entry.getKey(), entry.getValue());
+            }
+            return true;
+        } catch (Exception e) {
+            log.error("批量设置Hash失败, keyMapPairs: {}", keyMapPairs, e);
             return false;
         }
     }
@@ -226,10 +423,52 @@ public class RedisUtil {
      */
     public Boolean hset(String key, String item, Object value) {
         try {
+            // 设置Hash表中指定字段的值
             redisTemplate.opsForHash().put(key, item, value);
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("设置Hash字段失败, key: {}, item: {}, value: {}", key, item, value, e);
+            return false;
+        }
+    }
+
+    /**
+     * 向Hash中放入数据并设置过期时间
+     *
+     * @param key   键
+     * @param item  项
+     * @param value 值
+     * @param time  时间(秒)，注意:如果已存在的hash表有时间,这里将会替换原有的时间
+     * @return 是否成功
+     */
+    public Boolean hset(String key, String item, Object value, long time) {
+        try {
+            // 设置Hash表中指定字段的值
+            redisTemplate.opsForHash().put(key, item, value);
+            if (time > 0) {
+                // 设置过期时间
+                expire(key, time);
+            }
+            return true;
+        } catch (Exception e) {
+            log.error("设置Hash字段失败, key: {}, item: {}, value: {}, time: {}", key, item, value, time, e);
+            return false;
+        }
+    }
+
+    /**
+     * 判断Hash中是否存在该字段
+     *
+     * @param key  键
+     * @param item 项
+     * @return 是否存在
+     */
+    public Boolean hHasKey(String key, String item) {
+        try {
+            // 判断Hash表中是否存在指定字段
+            return redisTemplate.opsForHash().hasKey(key, item);
+        } catch (Exception e) {
+            log.error("判断Hash字段是否存在失败, key: {}, item: {}", key, item, e);
             return false;
         }
     }
@@ -241,7 +480,70 @@ public class RedisUtil {
      * @param item 项（可以多个）
      */
     public void hdel(String key, Object... item) {
-        redisTemplate.opsForHash().delete(key, item);
+        try {
+            // 删除Hash表中一个或多个字段
+            redisTemplate.opsForHash().delete(key, item);
+        } catch (Exception e) {
+            log.error("删除Hash字段失败, key: {}, items: {}", key, Arrays.toString(item), e);
+        }
+    }
+
+    /**
+     * 获取Hash表的大小
+     *
+     * @param key 键
+     * @return Hash表的大小
+     */
+    public Long hsize(String key) {
+        try {
+            // 获取Hash表中字段的数量
+            return redisTemplate.opsForHash().size(key);
+        } catch (Exception e) {
+            log.error("获取Hash大小失败, key: {}", key, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * Hash递增
+     *
+     * @param key   键
+     * @param item  项
+     * @param delta 递增因子(大于0)
+     * @return 递增后的值
+     */
+    public Double hincr(String key, String item, double delta) {
+        try {
+            if (delta < 0) {
+                throw new RuntimeException("递增因子必须大于0");
+            }
+            // Hash表中指定字段的值递增
+            return redisTemplate.opsForHash().increment(key, item, delta);
+        } catch (Exception e) {
+            log.error("Hash递增失败, key: {}, item: {}, delta: {}", key, item, delta, e);
+            throw e;
+        }
+    }
+
+    /**
+     * Hash递减
+     *
+     * @param key   键
+     * @param item  项
+     * @param delta 递减因子(大于0)
+     * @return 递减后的值
+     */
+    public Double hdecr(String key, String item, double delta) {
+        try {
+            if (delta < 0) {
+                throw new RuntimeException("递减因子必须大于0");
+            }
+            // Hash表中指定字段的值递减
+            return redisTemplate.opsForHash().increment(key, item, -delta);
+        } catch (Exception e) {
+            log.error("Hash递减失败, key: {}, item: {}, delta: {}", key, item, delta, e);
+            throw e;
+        }
     }
 
     // ============================Set=============================
@@ -253,7 +555,30 @@ public class RedisUtil {
      * @return Set集合
      */
     public Set<Object> sget(String key) {
-        return redisTemplate.opsForSet().members(key);
+        try {
+            // 获取Set集合中的所有元素
+            return redisTemplate.opsForSet().members(key);
+        } catch (Exception e) {
+            log.error("获取Set失败, key: {}", key, e);
+            return new HashSet<>();
+        }
+    }
+
+    /**
+     * 判断value是否在Set中
+     *
+     * @param key   键
+     * @param value 值
+     * @return 是否存在
+     */
+    public Boolean sHasKey(String key, Object value) {
+        try {
+            // 判断元素是否在Set集合中
+            return redisTemplate.opsForSet().isMember(key, value);
+        } catch (Exception e) {
+            log.error("判断Set元素是否存在失败, key: {}, value: {}", key, value, e);
+            return false;
+        }
     }
 
     /**
@@ -264,7 +589,52 @@ public class RedisUtil {
      * @return 成功个数
      */
     public Long sset(String key, Object... values) {
-        return redisTemplate.opsForSet().add(key, values);
+        try {
+            // 向Set集合中添加一个或多个元素
+            return redisTemplate.opsForSet().add(key, values);
+        } catch (Exception e) {
+            log.error("设置Set失败, key: {}, values: {}", key, Arrays.toString(values), e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 将数据放入Set并设置过期时间
+     *
+     * @param key    键
+     * @param time   时间(秒)
+     * @param values 值（可以多个）
+     * @return 成功个数
+     */
+    public Long sset(String key, long time, Object... values) {
+        try {
+            // 向Set集合中添加一个或多个元素
+            Long count = redisTemplate.opsForSet().add(key, values);
+            if (time > 0) {
+                // 设置过期时间
+                expire(key, time);
+            }
+            return count;
+        } catch (Exception e) {
+            log.error("设置Set失败, key: {}, time: {}, values: {}", key, time, Arrays.toString(values), e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 获取Set的大小
+     *
+     * @param key 键
+     * @return Set的大小
+     */
+    public Long ssize(String key) {
+        try {
+            // 获取Set集合的元素个数
+            return redisTemplate.opsForSet().size(key);
+        } catch (Exception e) {
+            log.error("获取Set大小失败, key: {}", key, e);
+            return 0L;
+        }
     }
 
     /**
@@ -275,7 +645,46 @@ public class RedisUtil {
      * @return 移除的个数
      */
     public Long srem(String key, Object... values) {
-        return redisTemplate.opsForSet().remove(key, values);
+        try {
+            // 从Set集合中移除一个或多个元素
+            return redisTemplate.opsForSet().remove(key, values);
+        } catch (Exception e) {
+            log.error("移除Set元素失败, key: {}, values: {}", key, Arrays.toString(values), e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 随机获取Set中的一个元素
+     *
+     * @param key 键
+     * @return 随机元素
+     */
+    public Object sRandomMember(String key) {
+        try {
+            // 随机获取Set集合中的一个元素
+            return redisTemplate.opsForSet().randomMember(key);
+        } catch (Exception e) {
+            log.error("随机获取Set元素失败, key: {}", key, e);
+            return null;
+        }
+    }
+
+    /**
+     * 随机获取Set中的多个元素
+     *
+     * @param key   键
+     * @param count 数量
+     * @return 随机元素列表
+     */
+    public List<Object> sRandomMembers(String key, long count) {
+        try {
+            // 随机获取Set集合中的多个元素
+            return redisTemplate.opsForSet().randomMembers(key, count);
+        } catch (Exception e) {
+            log.error("随机获取Set多个元素失败, key: {}, count: {}", key, count, e);
+            return new ArrayList<>();
+        }
     }
 
     // ===============================List=================================
@@ -289,7 +698,13 @@ public class RedisUtil {
      * @return List集合
      */
     public List<Object> lget(String key, long start, long end) {
-        return redisTemplate.opsForList().range(key, start, end);
+        try {
+            // 获取List中指定范围的元素
+            return redisTemplate.opsForList().range(key, start, end);
+        } catch (Exception e) {
+            log.error("获取List失败, key: {}, start: {}, end: {}", key, start, end, e);
+            return new ArrayList<>();
+        }
     }
 
     /**
@@ -299,11 +714,34 @@ public class RedisUtil {
      * @return 长度
      */
     public Long lsize(String key) {
-        return redisTemplate.opsForList().size(key);
+        try {
+            // 获取List的长度
+            return redisTemplate.opsForList().size(key);
+        } catch (Exception e) {
+            log.error("获取List长度失败, key: {}", key, e);
+            return 0L;
+        }
     }
 
     /**
-     * 将值放入List
+     * 通过索引获取List中的值
+     *
+     * @param key   键
+     * @param index 索引（索引>=0时，0表头，1第二个元素，依次类推；索引<0时，-1表尾，-2倒数第二个元素，依次类推）
+     * @return 值
+     */
+    public Object lgetByIndex(String key, long index) {
+        try {
+            // 通过索引获取List中的元素
+            return redisTemplate.opsForList().index(key, index);
+        } catch (Exception e) {
+            log.error("通过索引获取List元素失败, key: {}, index: {}", key, index, e);
+            return null;
+        }
+    }
+
+    /**
+     * 将值放入List（从右侧插入）
      *
      * @param key   键
      * @param value 值
@@ -311,10 +749,34 @@ public class RedisUtil {
      */
     public Boolean lset(String key, Object value) {
         try {
+            // 从List右侧插入元素
             redisTemplate.opsForList().rightPush(key, value);
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("设置List失败, key: {}, value: {}", key, value, e);
+            return false;
+        }
+    }
+
+    /**
+     * 将值放入List并设置过期时间
+     *
+     * @param key   键
+     * @param value 值
+     * @param time  时间(秒)
+     * @return 是否成功
+     */
+    public Boolean lset(String key, Object value, long time) {
+        try {
+            // 从List右侧插入元素
+            redisTemplate.opsForList().rightPush(key, value);
+            if (time > 0) {
+                // 设置过期时间
+                expire(key, time);
+            }
+            return true;
+        } catch (Exception e) {
+            log.error("设置List失败, key: {}, value: {}, time: {}", key, value, time, e);
             return false;
         }
     }
@@ -328,11 +790,85 @@ public class RedisUtil {
      */
     public Boolean lset(String key, List<Object> value) {
         try {
+            // 批量从List右侧插入元素
             redisTemplate.opsForList().rightPushAll(key, value);
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("批量设置List失败, key: {}, value: {}", key, value, e);
             return false;
+        }
+    }
+
+    /**
+     * 将List放入缓存并设置过期时间
+     *
+     * @param key   键
+     * @param value 值
+     * @param time  时间(秒)
+     * @return 是否成功
+     */
+    public Boolean lset(String key, List<Object> value, long time) {
+        try {
+            // 批量从List右侧插入元素
+            redisTemplate.opsForList().rightPushAll(key, value);
+            if (time > 0) {
+                // 设置过期时间
+                expire(key, time);
+            }
+            return true;
+        } catch (Exception e) {
+            log.error("批量设置List失败, key: {}, value: {}, time: {}", key, value, time, e);
+            return false;
+        }
+    }
+
+    /**
+     * 从List左侧插入元素
+     *
+     * @param key   键
+     * @param value 值
+     * @return 是否成功
+     */
+    public Boolean lpush(String key, Object value) {
+        try {
+            // 从List左侧插入元素
+            redisTemplate.opsForList().leftPush(key, value);
+            return true;
+        } catch (Exception e) {
+            log.error("从List左侧插入失败, key: {}, value: {}", key, value, e);
+            return false;
+        }
+    }
+
+    /**
+     * 从List右侧弹出元素
+     *
+     * @param key 键
+     * @return 弹出的元素
+     */
+    public Object rpop(String key) {
+        try {
+            // 从List右侧弹出元素
+            return redisTemplate.opsForList().rightPop(key);
+        } catch (Exception e) {
+            log.error("从List右侧弹出失败, key: {}", key, e);
+            return null;
+        }
+    }
+
+    /**
+     * 从List左侧弹出元素
+     *
+     * @param key 键
+     * @return 弹出的元素
+     */
+    public Object lpop(String key) {
+        try {
+            // 从List左侧弹出元素
+            return redisTemplate.opsForList().leftPop(key);
+        } catch (Exception e) {
+            log.error("从List左侧弹出失败, key: {}", key, e);
+            return null;
         }
     }
 
@@ -345,7 +881,32 @@ public class RedisUtil {
      * @return 移除的个数
      */
     public Long lrem(String key, long count, Object value) {
-        return redisTemplate.opsForList().remove(key, count, value);
+        try {
+            // 移除List中指定数量的指定值
+            return redisTemplate.opsForList().remove(key, count, value);
+        } catch (Exception e) {
+            log.error("移除List元素失败, key: {}, count: {}, value: {}", key, count, value, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 修改List中指定索引的值
+     *
+     * @param key   键
+     * @param index 索引
+     * @param value 值
+     * @return 是否成功
+     */
+    public Boolean lUpdateByIndex(String key, long index, Object value) {
+        try {
+            // 修改List中指定索引位置的元素
+            redisTemplate.opsForList().set(key, index, value);
+            return true;
+        } catch (Exception e) {
+            log.error("修改List元素失败, key: {}, index: {}, value: {}", key, index, value, e);
+            return false;
+        }
     }
 }
 
