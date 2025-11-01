@@ -74,15 +74,15 @@ public class AuthServiceImpl implements AuthService {
                 .roles("USER")
                 .build();
         // 使用分布式锁模板进行并发控制
-        Boolean success = redissonLockTemplate.executeWithLock(
+        Boolean success = redissonLockTemplate.tryExecuteWithLock(0L,
                 CacheConstants.getUserRegisterLockCacheKey(username),
                 () -> {
                     boolean save = userDao.save(user);
                     userRegisterCachePenetrationBloomFilter.add(username);
                     return save;
                 });
+        AssertUtil.isTrue(Boolean.TRUE.equals(success), ResultCode.USER_ALREADY_EXISTS);
         log.info("用户注册成功：{}", username);
-        return success;
+        return Boolean.TRUE;
     }
 }
-

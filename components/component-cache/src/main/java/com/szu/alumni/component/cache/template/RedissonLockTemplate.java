@@ -86,20 +86,19 @@ public class RedissonLockTemplate {
      *
      * @param lockKey     锁的 key
      * @param waitTime    最大等待时间（获取锁的超时时间）
-     * @param leaseTime   锁持有时间（获取成功后，超时自动释放）
-     * @param timeUnit    时间单位
      * @param task        获取锁成功后执行的任务
      * @param <T>         返回值类型
      * @return 任务结果（若未获取到锁，返回 null）
      */
-    public <T> T tryExecuteWithLock(String lockKey, long waitTime, long leaseTime, TimeUnit timeUnit, Supplier<T> task) {
+    public <T> T tryExecuteWithLock(long waitTime, String lockKey, Supplier<T> task) {
         RLock lock = redissonClient.getLock(lockKey);
         try {
-            // 尝试获取锁，最多等待 waitTime，获取成功后持有 leaseTime
-            boolean isLocked = lock.tryLock(waitTime, leaseTime, timeUnit);
+            // 尝试获取锁，最多等待 waitTime 秒
+            boolean isLocked = lock.tryLock(waitTime, TimeUnit.SECONDS);
             if (isLocked) {
                 return task.get();
             }
+            return null;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("获取分布式锁被中断", e);
@@ -108,7 +107,6 @@ public class RedissonLockTemplate {
                 lock.unlock();
             }
         }
-        return null;
     }
 
     /**

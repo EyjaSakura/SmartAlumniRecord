@@ -8,14 +8,15 @@ spring:
   # 数据库配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/alumni_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://49.235.189.33:3306/alumni_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: xyl
+    password: a8Xk2mN9pL
   # Redis配置
   data:
     redis:
-      host: 115.190.27.217
+      host: 49.235.189.33
       port: 6379
+      password: a8Xk2mN9pL
       database: 0
       timeout: 3000ms
       lettuce:
