@@ -5,34 +5,14 @@ spring:
   application:
     name: alumni-gateway
   cloud:
-    gateway:
-      routes:
-        # 认证服务路由
-        - id: auth-service
-          uri: http://localhost:9001
-          predicates:
-            - Path=/api/auth/**
-          filters:
-            - StripPrefix=1
-        
-        # 社区服务路由
-        - id: community-service
-          uri: http://localhost:9002
-          predicates:
-            - Path=/api/community/**
-          filters:
-            - StripPrefix=1
-        
-        # AI服务路由
-        - id: agent-service
-          uri: http://localhost:9003
-          predicates:
-            - Path=/api/agent/**
-          filters:
-            - StripPrefix=1
+    nacos:
+      discovery:
+        server-addr: 49.235.189.33:8848
+      config:
+        server-addr: 49.235.189.33:8848
+  config:
+    import:
+      - nacos:application.yml
+      - nacos:${spring.application.name}.yml
 
-# 日志配置
-logging:
-  level:
-    org.springframework.cloud.gateway: DEBUG
 
