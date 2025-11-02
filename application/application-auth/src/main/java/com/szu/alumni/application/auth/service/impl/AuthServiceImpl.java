@@ -146,17 +146,8 @@ public class AuthServiceImpl implements AuthService {
      */
     private void registerByWxMpCode(String wxMpCode) {
         // 生成唯一的用户名（使用UUID的简化形式）
-        while (true){
-            String password = "123456";
-            String nickname = "微信用户_" + IdUtil.simpleUUID().substring(0, 8);
-            try{
-                if (Boolean.TRUE.equals(register(wxMpCode, password, nickname, wxMpCode))) {
-                    break;
-                }
-            } catch (BusinessException e) {
-                log.error("用户注册失败：{}", e.getMessage());
-                continue;
-            }
-        }
+        String password = "123456";
+        String nickname = "微信用户_" + IdUtil.simpleUUID().substring(0, 8);
+        register(wxMpCode, password, nickname, wxMpCode);
     }
 }
