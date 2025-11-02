@@ -1,6 +1,5 @@
 package com.szu.alumni.component.repository.dao.user;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 
@@ -8,7 +7,28 @@ import com.szu.alumni.component.common.entity.user.UserEntity;
  * 用户表的数据库访问接口
  */
 public interface UserDao extends IService<UserEntity> {
+    /**
+     * 根据用户名和密码查询用户
+     * 
+     * @param username 用户名
+     * @param password 密码
+     * @return 用户实体
+     */
     UserEntity getOneByUsernamePassword(String username, String password);
 
+    /**
+     * 根据用户名查询用户是否存在
+     * 
+     * @param username 用户名
+     * @return 是否存在
+     */
     boolean existsByUsername(String username);
+
+    /**
+     * 根据微信小程序登录凭证查询用户
+     * 
+     * @param wxMpCode 微信小程序登录凭证
+     * @return 用户实体
+     */
+    UserEntity getOneByWxMpCode(String wxMpCode);
 }

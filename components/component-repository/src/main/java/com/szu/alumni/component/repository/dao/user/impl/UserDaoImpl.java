@@ -1,6 +1,5 @@
 package com.szu.alumni.component.repository.dao.user.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.repository.dao.user.UserDao;
@@ -22,5 +21,12 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
         return lambdaQuery()
                 .eq(UserEntity::getUsername, username)
                 .exists();
+    }
+
+    @Override
+    public UserEntity getOneByWxMpCode(String wxMpCode) {
+        return lambdaQuery()
+                .eq(UserEntity::getWxMpCode, wxMpCode)
+                .one();
     }
 }

@@ -28,6 +28,9 @@ public class UserEntity extends BaseEntity {
     @Schema(description = "密码（加密后）", example = "$2a$10$...", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
     private String password;
 
+    @Schema(description = "微信小程序登录凭证")
+    private String wxMpCode;
+
     @Schema(description = "昵称", example = "张三")
     private String nickname;
 
