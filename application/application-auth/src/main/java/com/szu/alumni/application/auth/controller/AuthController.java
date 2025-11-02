@@ -1,7 +1,9 @@
 package com.szu.alumni.application.auth.controller;
 
+import cn.hutool.core.util.StrUtil;
 import com.szu.alumni.application.auth.service.AuthService;
 import com.szu.alumni.component.common.dto.auth.request.LoginRequest;
+import com.szu.alumni.component.common.dto.auth.request.RegisterRequest;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
 import com.szu.alumni.application.auth.service.impl.AuthServiceImpl;
 import com.szu.alumni.framework.base.response.Result;
@@ -26,8 +28,7 @@ public class AuthController {
 
 
     /**
-     * 用户登录接口
-     * 互斥登录
+     * 用户登录接口（Web和小程序双端登录）
      * @param loginRequest 登录请求
      * @return 登录响应
      */
@@ -35,7 +36,9 @@ public class AuthController {
     public Result<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
         log.info("用户登录请求：username={}", loginRequest.getUsername());
         // 调用认证服务进行登录
-        LoginResponse loginResponse = authService.login(loginRequest);
+        LoginResponse loginResponse = StrUtil.isNotBlank(loginRequest.getWxMpCode()) ?
+                authService.login(loginRequest.getWxMpCode()) :
+                authService.login(loginRequest.getUsername(), loginRequest.getPassword());
         // 返回成功响应
         return Result.success(loginResponse);
     }
@@ -43,18 +46,13 @@ public class AuthController {
     /**
      * 用户注册接口
      *
-     * @param username 用户名
-     * @param password 密码
-     * @param nickname 昵称
      * @return 注册结果
      */
     @PostMapping("/register")
-    public Result<Boolean> register(@RequestParam String username,
-                                     @RequestParam String password,
-                                     @RequestParam String nickname) {
-        log.info("用户注册请求：username={}", username);
+    public Result<Boolean> register(@Valid @RequestBody RegisterRequest registerRequest) {
+        log.info("用户注册请求：username={}", registerRequest.getUsername());
         // 调用认证服务进行注册
-        Boolean result = authService.register(username, password, nickname);
+        Boolean result = authService.register(registerRequest.getUsername(), registerRequest.getPassword(), registerRequest.getNickname(), null);
         // 返回成功响应
         return Result.success("注册成功", result);
     }

@@ -46,7 +46,10 @@ public enum ResultCode {
     TOKEN_INVALID(1005, "Token无效"),
     USERNAME_OR_PASSWORD_MISTAKE(1006, "用户名或者密码错误"),
     USER_NOT_ENABLE(1007, "用户未启用"),
-    
+    USERNAME_OR_PASSWORD_NULL(1008, "用户名和密码都不能为空"),
+    WX_MP_CODE_NULL(1008, "微信小程序登录凭证不能为空"),
+
+
     /**
      * 数据库错误
      */
