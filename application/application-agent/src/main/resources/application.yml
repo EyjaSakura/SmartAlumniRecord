@@ -6,6 +6,8 @@ spring:
     name: alumni-agent
   cloud:
     nacos:
+      username: nacos
+      password: a8Xk2mN9pL
       discovery:
         server-addr: 49.235.189.33:8848
       config:
