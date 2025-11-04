@@ -5,13 +5,13 @@ import cn.hutool.crypto.digest.DigestUtil;
 import com.szu.alumni.application.auth.service.AuthService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;
+import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.enums.StatusEnum;
 import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.jwt.JwtUtil;
-import com.szu.alumni.framework.base.exception.BusinessException;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import jodd.util.StringUtil;
@@ -35,6 +35,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtUtil jwtUtil;
     private final RedissonLockTemplate redissonLockTemplate;
     private final RBloomFilter<String> userRegisterCachePenetrationBloomFilter;
+    private final RedisClient redisClient;
 
 
     /**
@@ -76,11 +77,19 @@ public class AuthServiceImpl implements AuthService {
         return getTokenByUserEntity(user);
     }
 
+    /**
+     * 根据用户实体生成Token并返回登录响应
+     * 同时将Token和用户上下文存储到Redis中，供网关使用
+     * 
+     * @param user 用户实体
+     * @return 登录响应
+     */
     private LoginResponse getTokenByUserEntity(UserEntity user) {
         // 验证用户是否存在
         AssertUtil.notNull(user, ResultCode.USERNAME_OR_PASSWORD_MISTAKE);
         // 验证用户状态是否启用
         AssertUtil.isTrue(StatusEnum.ENABLE.getCode().equals(user.getStatus()), ResultCode.USER_NOT_ENABLE);
+        
         // 构建用户上下文
         UserContext userContext = UserContext.builder()
                 .userId(user.getId())
@@ -88,8 +97,15 @@ public class AuthServiceImpl implements AuthService {
                 .nickname(user.getNickname())
                 .roles(user.getRoles())
                 .build();
+        
         // 生成Token
         String token = jwtUtil.generateToken(userContext);
+        
+        // 将Token和用户上下文存储到Redis中（key: token, value: UserContext）
+        // 设置过期时间为7天（与JWT的过期时间保持一致）
+        redisClient.set(token, userContext, 7 * 24 * 60 * 60L);
+        log.info("用户登录成功，Token已存储到Redis：username={}, token={}", user.getUsername(), token);
+        
         // 构建登录响应
         LoginResponse loginResponse = LoginResponse.builder()
                 .token(token)
@@ -98,7 +114,7 @@ public class AuthServiceImpl implements AuthService {
                 .nickname(user.getNickname())
                 .avatar(user.getAvatar())
                 .build();
-        log.info("用户登录成功：{}", user.getUsername());
+        
         return loginResponse;
     }
 
