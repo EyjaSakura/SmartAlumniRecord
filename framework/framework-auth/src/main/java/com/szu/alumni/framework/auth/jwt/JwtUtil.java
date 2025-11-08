@@ -40,7 +40,6 @@ public class JwtUtil {
         claims.put("userId", userContext.getUserId());
         claims.put("username", userContext.getUsername());
         claims.put("nickname", userContext.getNickname());
-        claims.put("roles", userContext.getRoles());
         claims.put("permissions", userContext.getPermissions());
 
         // 当前时间
@@ -84,7 +83,6 @@ public class JwtUtil {
             userContext.setUserId(claims.get("userId", Long.class));
             userContext.setUsername(claims.get("username", String.class));
             userContext.setNickname(claims.get("nickname", String.class));
-            userContext.setRoles(claims.get("roles", String.class));
             userContext.setPermissions(claims.get("permissions", String.class));
 
             return userContext;

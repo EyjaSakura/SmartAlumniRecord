@@ -36,10 +36,6 @@ public class UserContextInterceptor implements HandlerInterceptor {
      */
     private static final String HEADER_NICKNAME = "X-Nickname";
 
-    /**
-     * 角色请求头key
-     */
-    private static final String HEADER_ROLES = "X-Roles";
 
     @Override
     public boolean preHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler) throws Exception {
@@ -47,7 +43,6 @@ public class UserContextInterceptor implements HandlerInterceptor {
         String userIdStr = request.getHeader(HEADER_USER_ID);
         String username = request.getHeader(HEADER_USERNAME);
         String nickname = request.getHeader(HEADER_NICKNAME);
-        String roles = request.getHeader(HEADER_ROLES);
 
         // 如果请求头中包含用户ID，则构建用户上下文并存储
         if (StrUtil.isNotBlank(userIdStr)) {
@@ -58,7 +53,6 @@ public class UserContextInterceptor implements HandlerInterceptor {
                         .userId(userId)
                         .username(username)
                         .nickname(nickname)
-                        .roles(roles)
                         .build();
                 
                 // 存储到ThreadLocal

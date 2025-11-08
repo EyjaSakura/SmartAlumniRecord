@@ -95,7 +95,6 @@ public class AuthServiceImpl implements AuthService {
                 .userId(user.getId())
                 .username(user.getUsername())
                 .nickname(user.getNickname())
-                .roles(user.getRoles())
                 .build();
         
         // 生成Token
@@ -138,7 +137,6 @@ public class AuthServiceImpl implements AuthService {
                 .nickname(nickname)
                 .wxMpCode(wxMpCode)
                 .status(StatusEnum.ENABLE.getCode())
-                .roles("USER")
                 .build();
         // 使用分布式锁模板进行并发控制
         Boolean success = redissonLockTemplate.tryExecuteWithLock(0L,

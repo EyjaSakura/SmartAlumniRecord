@@ -21,14 +21,15 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 public class RedisConfig {
 
     /**
-     * 配置RedisTemplate
+     * 配置自定义的RedisTemplate
      * 使用Jackson2JsonRedisSerializer进行序列化
+     * 重命名为customRedisTemplate以避免与Redisson的redisTemplate冲突
      * 
      * @param connectionFactory Redis连接工厂
      * @return RedisTemplate实例
      */
-    @Bean
-    public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory connectionFactory) {
+    @Bean(name = "customRedisTemplate")
+    public RedisTemplate<String, Object> customRedisTemplate(RedisConnectionFactory connectionFactory) {
         RedisTemplate<String, Object> template = new RedisTemplate<>();
         // 设置连接工厂
         template.setConnectionFactory(connectionFactory);

@@ -1,8 +1,6 @@
 package com.szu.alumni.gateway.filter;
 
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.jwt.JWTUtil;
-import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.jwt.JwtUtil;
@@ -66,7 +64,6 @@ public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
                 .header("X-User-Id", String.valueOf(userContext.getUserId()))
                 .header("X-Username", userContext.getUsername())
                 .header("X-Nickname", userContext.getNickname())
-                .header("X-Roles", userContext.getRoles())
                 .build();
         
         log.debug("用户认证成功，用户信息已添加到请求头：userId={}, username={}", 

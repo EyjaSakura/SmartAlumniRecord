@@ -41,6 +41,12 @@
             <artifactId>component-common</artifactId>
         </dependency>
 
+        <!-- Servlet API 接口，确保运行时存在HttpServletRequest以避免反射加载失败 -->
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+        </dependency>
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>
