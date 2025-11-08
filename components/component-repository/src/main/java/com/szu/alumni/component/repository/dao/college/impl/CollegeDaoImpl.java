@@ -1,0 +1,36 @@
+package com.szu.alumni.component.repository.dao.college.impl;
+
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.szu.alumni.component.common.entity.college.CollegeEntity;
+import com.szu.alumni.component.repository.dao.college.CollegeDao;
+import com.szu.alumni.component.repository.mapper.CollegeMapper;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * 学院表的数据库访问实现类
+ * 
+ * @author SmartAlumniRecord
+ */
+@Service
+public class CollegeDaoImpl extends ServiceImpl<CollegeMapper, CollegeEntity> implements CollegeDao {
+    
+    @Override
+    public CollegeEntity getOneByCollegeCode(String collegeCode) {
+        // 根据学院编码查询学院
+        return lambdaQuery()
+                .eq(CollegeEntity::getCollegeCode, collegeCode)
+                .one();
+    }
+    
+    @Override
+    public List<CollegeEntity> listEnabledColleges() {
+        // 查询启用状态的学院列表，按排序顺序排列
+        return lambdaQuery()
+                .eq(CollegeEntity::getStatus, 1)
+                .orderByAsc(CollegeEntity::getSortOrder)
+                .list();
+    }
+}
+

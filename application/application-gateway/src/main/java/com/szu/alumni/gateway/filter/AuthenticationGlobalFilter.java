@@ -1,9 +1,11 @@
 package com.szu.alumni.gateway.filter;
 
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.jwt.JWTUtil;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.framework.auth.context.UserContext;
+import com.szu.alumni.framework.auth.jwt.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -28,7 +30,7 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
 
-    private final RedisClient redisClient;
+    private final JwtUtil jwtUtil;
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
@@ -50,18 +52,15 @@ public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
         
         // 提取Token（去除 "Bearer " 前缀）
         String token = extractToken(authHeader);
-        if (StrUtil.isBlank(token)) {
-            log.warn("Token格式不正确：{}", authHeader);
+
+        // 验证Token
+        if (!jwtUtil.validateToken(token)) {
+            log.warn("Token验证失败：{}", token);
             return chain.filter(exchange);
         }
-        
-        // 从Redis中获取用户上下文
-        UserContext userContext = redisClient.get(token, UserContext.class);
-        if (userContext == null) {
-            log.warn("Token无效或已过期：{}", token);
-            return chain.filter(exchange);
-        }
-        
+
+        UserContext userContext = jwtUtil.parseToken(token);
+
         // 将用户信息添加到请求头，传递给下游服务
         ServerHttpRequest modifiedRequest = request.mutate()
                 .header("X-User-Id", String.valueOf(userContext.getUserId()))
