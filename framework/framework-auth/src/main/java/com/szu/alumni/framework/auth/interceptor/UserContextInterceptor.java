@@ -1,6 +1,7 @@
 package com.szu.alumni.framework.auth.interceptor;
 
 import cn.hutool.core.util.StrUtil;
+import com.szu.alumni.framework.auth.constant.AuthHeaderConstants;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,28 +22,12 @@ import org.springframework.web.servlet.ModelAndView;
 @Slf4j
 public class UserContextInterceptor implements HandlerInterceptor {
 
-    /**
-     * 用户ID请求头key
-     */
-    private static final String HEADER_USER_ID = "X-User-Id";
-
-    /**
-     * 用户名请求头key
-     */
-    private static final String HEADER_USERNAME = "X-Username";
-
-    /**
-     * 昵称请求头key
-     */
-    private static final String HEADER_NICKNAME = "X-Nickname";
-
-
     @Override
     public boolean preHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler) throws Exception {
         // 从请求头中获取用户信息
-        String userIdStr = request.getHeader(HEADER_USER_ID);
-        String username = request.getHeader(HEADER_USERNAME);
-        String nickname = request.getHeader(HEADER_NICKNAME);
+        String userIdStr = request.getHeader(AuthHeaderConstants.HEADER_USER_ID);
+        String username = request.getHeader(AuthHeaderConstants.HEADER_USERNAME);
+        String nickname = request.getHeader(AuthHeaderConstants.HEADER_NICKNAME);
 
         // 如果请求头中包含用户ID，则构建用户上下文并存储
         if (StrUtil.isNotBlank(userIdStr)) {

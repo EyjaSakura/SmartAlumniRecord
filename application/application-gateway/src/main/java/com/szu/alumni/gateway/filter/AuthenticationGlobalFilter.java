@@ -2,6 +2,7 @@ package com.szu.alumni.gateway.filter;
 
 import cn.hutool.core.util.StrUtil;
 import com.szu.alumni.component.common.constant.SystemConstants;
+import com.szu.alumni.framework.auth.constant.AuthHeaderConstants;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.jwt.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -61,9 +62,9 @@ public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
 
         // 将用户信息添加到请求头，传递给下游服务
         ServerHttpRequest modifiedRequest = request.mutate()
-                .header("X-User-Id", String.valueOf(userContext.getUserId()))
-                .header("X-Username", userContext.getUsername())
-                .header("X-Nickname", userContext.getNickname())
+                .header(AuthHeaderConstants.HEADER_USER_ID, String.valueOf(userContext.getUserId()))
+                .header(AuthHeaderConstants.HEADER_USERNAME, userContext.getUsername())
+                .header(AuthHeaderConstants.HEADER_NICKNAME, userContext.getNickname())
                 .build();
         
         log.debug("用户认证成功，用户信息已添加到请求头：userId={}, username={}", 
@@ -82,8 +83,7 @@ public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
     private boolean isWhiteList(String path) {
         // 登录、注册等接口不需要认证
         return path.startsWith("/auth/login") 
-                || path.startsWith("/auth/register")
-                || path.startsWith("/auth/test");
+                || path.startsWith("/auth/register");
     }
 
     /**
