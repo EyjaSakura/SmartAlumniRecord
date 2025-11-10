@@ -41,6 +41,11 @@
             <artifactId>component-repository</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-auth</artifactId>
+        </dependency>
+
         <!-- component-cache -->
         <dependency>
             <groupId>com.szu.alumni</groupId>

@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 登录响应DTO
@@ -44,5 +45,11 @@ public class LoginResponse implements Serializable {
      * 头像
      */
     private String avatar;
+
+    /**
+     * 权限树
+     * 支持前端根据权限标识动态生成页面元素
+     */
+    private List<PermissionTreeNodeResponse> permissionTree;
 }
 

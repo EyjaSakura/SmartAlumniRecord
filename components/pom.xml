@@ -22,6 +22,7 @@
         <module>component-common</module>
         <module>component-repository</module>
         <module>component-cache</module>
+        <module>component-auth</module>
     </modules>
 </project>
 

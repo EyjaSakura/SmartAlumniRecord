@@ -48,6 +48,9 @@ public enum ResultCode {
     USER_NOT_ENABLE(1007, "用户未启用"),
     USERNAME_OR_PASSWORD_NULL(1008, "用户名和密码都不能为空"),
     WX_MP_CODE_NULL(1008, "微信小程序登录凭证不能为空"),
+    ROLE_NOT_FOUND(1009, "角色不存在"),
+    PERMISSION_NOT_FOUND(1010, "权限不足"),
+    NO_LOGIN(1011, "用户未登录，请先登录"),
 
 
     /**

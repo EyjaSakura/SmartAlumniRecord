@@ -7,7 +7,6 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -39,9 +38,6 @@ public class JwtUtil {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userContext.getUserId());
         claims.put("username", userContext.getUsername());
-        claims.put("nickname", userContext.getNickname());
-        claims.put("roles", userContext.getRoles());
-        claims.put("permissions", userContext.getPermissions());
 
         // 当前时间
         Date now = new Date();
@@ -83,9 +79,6 @@ public class JwtUtil {
             UserContext userContext = new UserContext();
             userContext.setUserId(claims.get("userId", Long.class));
             userContext.setUsername(claims.get("username", String.class));
-            userContext.setNickname(claims.get("nickname", String.class));
-            userContext.setRoles(claims.get("roles", String.class));
-            userContext.setPermissions(claims.get("permissions", String.class));
 
             return userContext;
         } catch (Exception e) {

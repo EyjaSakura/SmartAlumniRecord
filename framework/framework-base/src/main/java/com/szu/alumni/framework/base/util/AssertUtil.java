@@ -125,6 +125,18 @@ public class AssertUtil {
     }
 
     /**
+     * 断言集合不为空，否则抛出异常
+     *
+     * @param collection 集合
+     * @param resultCode 结果码
+     */
+    public static void notEmpty(Collection<?> collection, ResultCode resultCode) {
+        if (CollUtil.isEmpty(collection)) {
+            throw new BusinessException(resultCode);
+        }
+    }
+
+    /**
      * 断言集合为空，否则抛出异常
      *
      * @param collection 集合

@@ -1,7 +1,7 @@
 package com.szu.alumni.framework.redis.util;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -16,10 +16,14 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class RedisUtil {
 
+    // 使用自定义的RedisTemplate，避免与Redisson的redisTemplate冲突
     private final RedisTemplate<String, Object> redisTemplate;
+
+    public RedisUtil(@Qualifier("customRedisTemplate") RedisTemplate<String, Object> redisTemplate) {
+        this.redisTemplate = redisTemplate;
+    }
 
     // =============================Common============================
 

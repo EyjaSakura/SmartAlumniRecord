@@ -31,19 +31,5 @@ public class UserContext implements Serializable {
      */
     private String username;
 
-    /**
-     * 昵称
-     */
-    private String nickname;
-
-    /**
-     * 角色列表（多个角色用逗号分隔）
-     */
-    private String roles;
-
-    /**
-     * 权限列表（多个权限用逗号分隔）
-     */
-    private String permissions;
 }
 

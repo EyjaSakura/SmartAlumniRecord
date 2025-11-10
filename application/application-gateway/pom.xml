@@ -23,6 +23,30 @@
             <artifactId>spring-cloud-starter-gateway</artifactId>
         </dependency>
 
+        <!-- framework-auth: 认证框架，提供JWT工具和用户上下文 -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-auth</artifactId>
+        </dependency>
+
+        <!-- component-cache: 缓存组件，提供RedisClient -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-cache</artifactId>
+        </dependency>
+
+        <!-- component-common: 公共组件，提供常量和实体 -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-common</artifactId>
+        </dependency>
+
+        <!-- Servlet API 接口，确保运行时存在HttpServletRequest以避免反射加载失败 -->
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+        </dependency>
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>
