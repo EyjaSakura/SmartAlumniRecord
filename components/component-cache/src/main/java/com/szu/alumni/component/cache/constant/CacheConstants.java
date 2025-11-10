@@ -41,6 +41,12 @@ public class CacheConstants {
      */
     public static final String USER_REGISTER_LOCK_PREFIX = CACHE_PREFIX + "user:register:lock:";
 
+    // =====================================业务缓存键=========================================
+    public static final String USER_PERMISSION_STRING_KEY = USER_CACHE_PREFIX + "permission:";
+
+
+    // =====================================缓存过期时间=========================================
+
     /**
      * 缓存过期时间（秒）
      */
@@ -111,6 +117,15 @@ public class CacheConstants {
      */
     public static String getUserRegisterLockCacheKey(String username) {
         return USER_REGISTER_LOCK_PREFIX + username;
+    }
+
+    /**
+     * 生成用户权限缓存键
+     * @param userId
+     * @return
+     */
+    public static String getUserPermissionCacheKey(Long userId) {
+        return USER_PERMISSION_STRING_KEY + userId;
     }
 }
 

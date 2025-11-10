@@ -20,10 +20,6 @@ public final class AuthHeaderConstants {
      */
     public static final String HEADER_USERNAME = "X-Username";
 
-    /**
-     * 用户昵称请求头Key
-     */
-    public static final String HEADER_NICKNAME = "X-Nickname";
 
     /**
      * 私有构造函数，禁止外部实例化

@@ -3,12 +3,19 @@ package com.szu.alumni.application.auth.service.impl;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.crypto.digest.DigestUtil;
 import com.szu.alumni.application.auth.service.AuthService;
+import com.szu.alumni.component.auth.service.PermissionService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;
 import com.szu.alumni.component.cache.utils.RedisClient;
+import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
+import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
+import com.szu.alumni.component.common.entity.relation.UserRoleEntity;
+import com.szu.alumni.component.common.entity.role.RoleEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.enums.StatusEnum;
+import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
+import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.jwt.JwtUtil;
@@ -19,6 +26,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
 
 /**
  * 认证服务实现类
@@ -32,10 +43,13 @@ import org.springframework.stereotype.Service;
 public class AuthServiceImpl implements AuthService {
 
     private final UserDao userDao;
+    private final RoleDao roleDao;
+    private final UserRoleDao userRoleDao;
     private final JwtUtil jwtUtil;
     private final RedissonLockTemplate redissonLockTemplate;
     private final RBloomFilter<String> userRegisterCachePenetrationBloomFilter;
     private final RedisClient redisClient;
+    private final PermissionService permissionService;
 
 
     /**
@@ -87,39 +101,40 @@ public class AuthServiceImpl implements AuthService {
     private LoginResponse getTokenByUserEntity(UserEntity user) {
         // 验证用户是否存在
         AssertUtil.notNull(user, ResultCode.USERNAME_OR_PASSWORD_MISTAKE);
+
         // 验证用户状态是否启用
         AssertUtil.isTrue(StatusEnum.ENABLE.getCode().equals(user.getStatus()), ResultCode.USER_NOT_ENABLE);
-        
+
+        // 查询用户权限树
+        List<PermissionTreeNodeResponse> permissionTree = permissionService.getUserPermissionTree(user.getId());
+
+        // 获取用户权限字符串并存到redis
+        Set<String> permissionsByPermissionTree = permissionService.getPermissionsByPermissionTree(permissionTree);
+        redisClient.set(CacheConstants.getUserPermissionCacheKey(user.getId()), permissionsByPermissionTree);
+
         // 构建用户上下文
         UserContext userContext = UserContext.builder()
                 .userId(user.getId())
                 .username(user.getUsername())
-                .nickname(user.getNickname())
                 .build();
         
         // 生成Token
         String token = jwtUtil.generateToken(userContext);
-        
-        // 将Token和用户上下文存储到Redis中（key: token, value: UserContext）
-        // 设置过期时间为7天（与JWT的过期时间保持一致）
-        redisClient.set(token, userContext, 7 * 24 * 60 * 60L);
-        log.info("用户登录成功，Token已存储到Redis：username={}, token={}", user.getUsername(), token);
-        
+
         // 构建登录响应
-        LoginResponse loginResponse = LoginResponse.builder()
+        return LoginResponse.builder()
                 .token(token)
                 .userId(user.getId())
                 .username(user.getUsername())
                 .nickname(user.getNickname())
                 .avatar(user.getAvatar())
+                .permissionTree(permissionTree)
                 .build();
-        
-        return loginResponse;
     }
-
 
     /**
      * Web用户注册
+     * 使用分布式锁保证并发安全，使用事务保证数据一致性
      * 
      * @param username 用户名
      * @param password 密码
@@ -127,9 +142,11 @@ public class AuthServiceImpl implements AuthService {
      * @return 注册结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean register(String username, String password, String nickname, String wxMpCode) {
         // 通过布隆过滤器检查用户名是否已存在
         AssertUtil.isFalse(userRegisterCachePenetrationBloomFilter.contains(username), ResultCode.USER_ALREADY_EXISTS);
+        
         // 创建用户实体
         UserEntity user = UserEntity.builder()
                 .username(username)
@@ -138,19 +155,49 @@ public class AuthServiceImpl implements AuthService {
                 .wxMpCode(wxMpCode)
                 .status(StatusEnum.ENABLE.getCode())
                 .build();
-        // 使用分布式锁模板进行并发控制
+        
+        // 使用分布式锁模板进行并发控制，防止重复注册
         Boolean success = redissonLockTemplate.tryExecuteWithLock(0L,
                 CacheConstants.getUserRegisterLockCacheKey(username),
-                () -> {
-                    boolean save = userDao.save(user);
-                    // 添加到布隆过滤器
-                    userRegisterCachePenetrationBloomFilter.add(username);
-                    return save;
-                });
+                () -> saveUserInfo(user));
+        
         AssertUtil.isTrue(Boolean.TRUE.equals(success), ResultCode.USER_ALREADY_EXISTS);
-        log.info("用户注册成功：{}", username);
+        log.info("用户注册成功：username={}", username);
+
         return Boolean.TRUE;
     }
+
+    /**
+     * 保存用户及角色信息
+     * 注意：此方法由register方法内部调用，事务由外层register方法控制
+     * 
+     * @param user 用户实体
+     * @return 是否保存成功
+     */
+    private Boolean saveUserInfo(UserEntity user) {
+        // 保存用户
+        boolean saveUser = userDao.save(user);
+        
+        // 查询普通用户角色
+        RoleEntity role = roleDao.getOneByRoleCode(SystemConstants.ROLE_USER);
+        AssertUtil.notNull(role, ResultCode.ROLE_NOT_FOUND);
+        
+        // 创建用户角色关联
+        UserRoleEntity userRole = UserRoleEntity.builder()
+                .userId(user.getId())
+                .roleId(role.getId())
+                .build();
+        
+        // 保存用户角色关联
+        boolean saveUserRole = userRoleDao.save(userRole);
+        
+        // 添加到布隆过滤器
+        userRegisterCachePenetrationBloomFilter.add(user.getUsername());
+        
+        // 返回保存结果
+        return saveUser && saveUserRole;
+    }
+
 
     /**
      * 小程序用户注册

@@ -27,7 +27,6 @@ public class UserContextInterceptor implements HandlerInterceptor {
         // 从请求头中获取用户信息
         String userIdStr = request.getHeader(AuthHeaderConstants.HEADER_USER_ID);
         String username = request.getHeader(AuthHeaderConstants.HEADER_USERNAME);
-        String nickname = request.getHeader(AuthHeaderConstants.HEADER_NICKNAME);
 
         // 如果请求头中包含用户ID，则构建用户上下文并存储
         if (StrUtil.isNotBlank(userIdStr)) {
@@ -37,7 +36,6 @@ public class UserContextInterceptor implements HandlerInterceptor {
                 UserContext userContext = UserContext.builder()
                         .userId(userId)
                         .username(username)
-                        .nickname(nickname)
                         .build();
                 
                 // 存储到ThreadLocal

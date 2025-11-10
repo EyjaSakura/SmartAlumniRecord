@@ -64,7 +64,6 @@ public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
         ServerHttpRequest modifiedRequest = request.mutate()
                 .header(AuthHeaderConstants.HEADER_USER_ID, String.valueOf(userContext.getUserId()))
                 .header(AuthHeaderConstants.HEADER_USERNAME, userContext.getUsername())
-                .header(AuthHeaderConstants.HEADER_NICKNAME, userContext.getNickname())
                 .build();
         
         log.debug("用户认证成功，用户信息已添加到请求头：userId={}, username={}", 
