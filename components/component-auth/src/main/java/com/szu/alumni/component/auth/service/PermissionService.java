@@ -64,5 +64,15 @@ public interface PermissionService {
      * userId获取权限标识字符串
      */
     Set<String> getPermissionsByUserId(Long userId);
+
+    /**
+     * 判断用户是否拥有任意权限
+     * @param userId
+     * @param permissionCodes
+     * @return
+     */
+    boolean hasAnyPermission(Long userId, String[] permissionCodes);
+
+    boolean hasAllPermissions(Long userId, String[] permissionCodes);
 }
 

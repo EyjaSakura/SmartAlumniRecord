@@ -2,6 +2,7 @@ package com.szu.alumni.application.auth.controller;
 
 import cn.hutool.core.util.StrUtil;
 import com.szu.alumni.application.auth.service.AuthService;
+import com.szu.alumni.component.auth.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.auth.request.LoginRequest;
 import com.szu.alumni.component.common.dto.auth.request.RegisterRequest;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
@@ -65,6 +66,7 @@ public class AuthController {
      * @return 测试消息
      */
     @GetMapping("/test")
+    @RequirePermission("t")
     public Result<String> test() {
         Long userId = UserContextHolder.getUserId();
         return Result.success("认证服务正常运行！");

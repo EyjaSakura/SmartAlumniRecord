@@ -59,31 +59,15 @@ public class PermissionAspect {
         }
 
         // 根据逻辑关系进行权限校验
-        boolean hasPermission;
-        if (requirePermission.logical() == RequirePermission.Logical.OR) {
-            // OR逻辑：拥有任意一个权限即可
-            hasPermission = permissionCacheService.hasAnyPermission(userId, permissionCodes);
-            if (!hasPermission) {
-                log.warn("权限不足（OR），用户ID：{}，需要权限之一：{}，方法：{}", 
-                        userId, ArrayUtil.toString(permissionCodes), getMethodName(joinPoint));
-            }
-        } else {
-            // AND逻辑：必须拥有所有权限
-            hasPermission = permissionCacheService.hasAllPermissions(userId, permissionCodes);
-            if (!hasPermission) {
-                log.warn("权限不足（AND），用户ID：{}，需要全部权限：{}，方法：{}", 
-                        userId, ArrayUtil.toString(permissionCodes), getMethodName(joinPoint));
-            }
-        }
+        boolean hasPermission = requirePermission.logical() == RequirePermission.Logical.OR ?
+                permissionCacheService.hasAnyPermission(userId, permissionCodes) :
+                permissionCacheService.hasAllPermissions(userId, permissionCodes);
 
-        // 权限校验失败，抛出异常
-        if (!hasPermission) {
-            throw new BusinessException(ResultCode.FORBIDDEN);
-        }
+        // 权限校验失败
+        AssertUtil.isTrue(hasPermission, ResultCode.FORBIDDEN);
 
         // 权限校验通过，执行目标方法
-        log.debug("权限校验通过，用户ID：{}，权限：{}，方法：{}", 
-                userId, ArrayUtil.toString(permissionCodes), getMethodName(joinPoint));
+        log.debug("权限校验通过，用户ID：{}，权限：{}，方法：{}", userId, ArrayUtil.toString(permissionCodes), getMethodName(joinPoint));
         return joinPoint.proceed();
     }
 

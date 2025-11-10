@@ -205,12 +205,37 @@ public class PermissionServiceImpl implements PermissionService {
 
     @Override
     public Set<String> getPermissionsByUserId(Long userId) {
-        Set<String> permissionCodes =redisClient.get(CacheConstants.getUserPermissionCacheKey(userId), new TypeReference<Set<String>>() {});
+        Set<String> permissionCodes =redisClient.get(CacheConstants.getUserPermissionCacheKey(userId), new TypeReference<>() {});
         if(ObjectUtil.isEmpty(permissionCodes)){
             List<PermissionTreeNodeResponse> userPermissionTree = getUserPermissionTree(userId);
             permissionCodes = getPermissionsByPermissionTree(userPermissionTree);
         }
         return permissionCodes;
+    }
+
+    @Override
+    public boolean hasAnyPermission(Long userId, String[] permissionCodes) {
+        // 获取用户权限标识
+        Set<String> permissionsByUserId = getPermissionsByUserId(userId);
+        // 遍历需要检查的权限数组，判断是否有任意一个在用户权限集合中
+        for (String permission : permissionCodes) {
+            if (permissionsByUserId.contains(permission)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean hasAllPermissions(Long userId, String[] permissionCodes) {
+        // 获取用户权限标识
+        Set<String> permissionsByUserId = getPermissionsByUserId(userId);
+        for (String permission : permissionCodes) {
+            if (!permissionsByUserId.contains(permission)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
