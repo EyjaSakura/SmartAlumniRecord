@@ -10,6 +10,7 @@ import com.szu.alumni.application.auth.service.impl.AuthServiceImpl;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.Result;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -66,7 +67,8 @@ public class AuthController {
      * @return 测试消息
      */
     @GetMapping("/test")
-    @RequirePermission("t")
+    @RequirePermission("test")
+    @Operation(summary = "test", description = "将指定的权限分配给角色")
     public Result<String> test() {
         Long userId = UserContextHolder.getUserId();
         return Result.success("认证服务正常运行！");
