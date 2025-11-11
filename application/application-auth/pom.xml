@@ -64,6 +64,12 @@
             <artifactId>framework-mybatis</artifactId>
         </dependency>
 
+        <!-- framework-wx -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-wx</artifactId>
+        </dependency>
+
         <!-- MySQL驱动 -->
         <dependency>
             <groupId>com.mysql</groupId>

@@ -1,5 +1,6 @@
 package com.szu.alumni.component.repository.dao.college.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.repository.dao.college.CollegeDao;
@@ -31,6 +32,12 @@ public class CollegeDaoImpl extends ServiceImpl<CollegeMapper, CollegeEntity> im
                 .eq(CollegeEntity::getStatus, 1)
                 .orderByAsc(CollegeEntity::getSortOrder)
                 .list();
+    }
+
+    @Override
+    public Page<CollegeEntity> PageColleges(Page<CollegeEntity> page) {
+        // 分页查询学院列表
+        return lambdaQuery().page(page);
     }
 }
 
