@@ -11,7 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * 学校相关信息 学院-班级-校友档案控制器
+ * 学院信息控制器
  */
 @Slf4j
 @RestController
