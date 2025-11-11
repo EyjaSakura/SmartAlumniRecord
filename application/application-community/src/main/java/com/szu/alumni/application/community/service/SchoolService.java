@@ -1,0 +1,17 @@
+package com.szu.alumni.application.community.service;
+
+import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
+import com.szu.alumni.component.common.entity.college.CollegeEntity;
+import com.szu.alumni.component.common.vo.PageResult;
+
+/**
+ * Created by IntelliJ IDEA.
+ * &#064;Author : Zys
+ * &#064;create 2025/11/11 12:55
+ */
+
+public interface SchoolService {
+    PageResult<CollegeEntity> getCollegePages(CollegePagesRequest request);
+
+    Boolean addCollege(CollegeEntity college);
+}

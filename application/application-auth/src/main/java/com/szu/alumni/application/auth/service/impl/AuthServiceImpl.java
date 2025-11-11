@@ -21,6 +21,8 @@ import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.jwt.JwtUtil;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
+import com.szu.alumni.framework.wx.model.WxJscode2SessionResult;
+import com.szu.alumni.framework.wx.service.WxService;
 import jodd.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,6 +52,7 @@ public class AuthServiceImpl implements AuthService {
     private final RBloomFilter<String> userRegisterCachePenetrationBloomFilter;
     private final RedisClient redisClient;
     private final PermissionService permissionService;
+    private final WxService wxService;
 
 
     /**
@@ -77,15 +80,17 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginResponse login(String wxMpCode) {
         AssertUtil.isTrue(StringUtil.isNotBlank(wxMpCode), ResultCode.WX_MP_CODE_NULL);
-        // 根据wxMpCode查询用户
-        UserEntity user = userDao.getOneByWxMpCode(wxMpCode);
+        WxJscode2SessionResult wxJscode2SessionResult = wxService.jsCode2Session(wxMpCode);
+        String openid = wxJscode2SessionResult.getOpenid();
+        // 根据openId查询用户
+        UserEntity user = userDao.getOneByWxOpenId(openid);
         // 如果用户不存在，则先注册
         if (user == null) {
-            log.info("小程序用户不存在，开始自动注册，wxMpCode={}", wxMpCode);
+            log.info("小程序用户不存在，开始自动注册，openid={}", openid);
             // 调用小程序注册方法
-            registerByWxMpCode(wxMpCode);
+            registerByWxOpenId(wxMpCode);
             // 注册成功后重新查询用户
-            user = userDao.getOneByWxMpCode(wxMpCode);
+            user = userDao.getOneByWxOpenId(wxMpCode);
             AssertUtil.notNull(user, ResultCode.USER_NOT_FOUND);
         }
         return getTokenByUserEntity(user);
@@ -143,7 +148,7 @@ public class AuthServiceImpl implements AuthService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean register(String username, String password, String nickname, String wxMpCode) {
+    public Boolean register(String username, String password, String nickname, String openId) {
         // 通过布隆过滤器检查用户名是否已存在
         AssertUtil.isFalse(userRegisterCachePenetrationBloomFilter.contains(username), ResultCode.USER_ALREADY_EXISTS);
         
@@ -152,7 +157,7 @@ public class AuthServiceImpl implements AuthService {
                 .username(username)
                 .password(DigestUtil.md5Hex(password))
                 .nickname(nickname)
-                .wxMpCode(wxMpCode)
+                .wxMpCode(openId)
                 .status(StatusEnum.ENABLE.getCode())
                 .build();
         
@@ -203,12 +208,12 @@ public class AuthServiceImpl implements AuthService {
      * 小程序用户注册
      * 自动生成用户名，密码为空
      * 
-     * @param wxMpCode 微信小程序登录凭证
+     * @param openId 微信小程序登录凭证
      */
-    private void registerByWxMpCode(String wxMpCode) {
+    private void registerByWxOpenId(String openId) {
         // 生成唯一的用户名（使用UUID的简化形式）
         String password = "123456";
         String nickname = "微信用户_" + IdUtil.simpleUUID().substring(0, 8);
-        register(wxMpCode, password, nickname, wxMpCode);
+        register(openId, password, nickname, openId);
     }
 }

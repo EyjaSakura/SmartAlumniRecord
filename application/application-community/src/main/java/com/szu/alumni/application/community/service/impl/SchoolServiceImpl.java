@@ -1,0 +1,46 @@
+package com.szu.alumni.application.community.service.impl;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.szu.alumni.application.community.service.SchoolService;
+import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
+import com.szu.alumni.component.common.entity.college.CollegeEntity;
+import com.szu.alumni.component.common.vo.PageResult;
+import com.szu.alumni.component.repository.dao.college.CollegeDao;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+/**
+ * Created by IntelliJ IDEA.
+ * &#064;Author : Zys
+ * &#064;create 2025/11/11 12:55
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SchoolServiceImpl implements SchoolService {
+
+    private final CollegeDao collegeDao;
+
+    /**
+     * 获取学院分页
+     * @param request 请求
+     * @return 分页结果
+     */
+    @Override
+    public PageResult<CollegeEntity> getCollegePages(CollegePagesRequest request) {
+
+        Page<CollegeEntity> collegeEntityPage = collegeDao.PageColleges(new Page<>(request.getCurrent(), request.getSize()));
+        return new PageResult<>(collegeEntityPage.getRecords(), collegeEntityPage.getTotal(), collegeEntityPage.getCurrent(), collegeEntityPage.getSize());
+    }
+
+    /**
+     * 添加学院
+     * @param college 学院
+     * @return 是否成功
+     */
+    @Override
+    public Boolean addCollege(CollegeEntity college) {
+        return collegeDao.save(college);
+    }
+}
