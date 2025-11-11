@@ -4,8 +4,6 @@ import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.szu.alumni.framework.auth.constant.AuthHeaderConstants;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
-import com.szu.alumni.framework.base.response.ResultCode;
-import com.szu.alumni.framework.base.util.AssertUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -30,8 +28,10 @@ public class UserContextInterceptor implements HandlerInterceptor {
         String userIdStr = request.getHeader(AuthHeaderConstants.HEADER_USER_ID);
         String username = request.getHeader(AuthHeaderConstants.HEADER_USERNAME);
 
-        // 验证用户信息
-        AssertUtil.isFalse(StringUtils.isBlank(userIdStr) || StringUtils.isBlank(username), ResultCode.NO_LOGIN);
+        // 验证用户信息，如果为空则返回true
+        if(StringUtils.isBlank(userIdStr) || StringUtils.isBlank(username)){
+            return true;
+        }
 
         try {
             Long userId = Long.parseLong(userIdStr);
@@ -44,11 +44,11 @@ public class UserContextInterceptor implements HandlerInterceptor {
             // 存储到ThreadLocal
             UserContextHolder.setContext(userContext);
             log.debug("用户上下文已设置：userId={}, username={}", userId, username);
+            return true;
         } catch (Exception e) {
             log.error("用户ID格式错误：{}", userIdStr, e);
             throw new RuntimeException("系统错误，请联系管理员！");
         }
-        return true;
     }
 
     @Override
