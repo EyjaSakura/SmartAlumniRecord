@@ -1,9 +1,11 @@
 package com.szu.alumni.component.auth.interceptor;
 
-import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.szu.alumni.framework.auth.constant.AuthHeaderConstants;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
+import com.szu.alumni.framework.base.response.ResultCode;
+import com.szu.alumni.framework.base.util.AssertUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -28,24 +30,24 @@ public class UserContextInterceptor implements HandlerInterceptor {
         String userIdStr = request.getHeader(AuthHeaderConstants.HEADER_USER_ID);
         String username = request.getHeader(AuthHeaderConstants.HEADER_USERNAME);
 
-        // 如果请求头中包含用户ID，则构建用户上下文并存储
-        if (StrUtil.isNotBlank(userIdStr)) {
-            try {
-                Long userId = Long.parseLong(userIdStr);
-                // 构建用户上下文
-                UserContext userContext = UserContext.builder()
-                        .userId(userId)
-                        .username(username)
-                        .build();
-                
-                // 存储到ThreadLocal
-                UserContextHolder.setContext(userContext);
-                log.debug("用户上下文已设置：userId={}, username={}", userId, username);
-            } catch (NumberFormatException e) {
-                log.error("用户ID格式错误：{}", userIdStr, e);
-            }
-        }
+        // 验证用户信息
+        AssertUtil.isFalse(StringUtils.isBlank(userIdStr) || StringUtils.isBlank(username), ResultCode.NO_LOGIN);
 
+        try {
+            Long userId = Long.parseLong(userIdStr);
+            // 构建用户上下文
+            UserContext userContext = UserContext.builder()
+                    .userId(userId)
+                    .username(username)
+                    .build();
+
+            // 存储到ThreadLocal
+            UserContextHolder.setContext(userContext);
+            log.debug("用户上下文已设置：userId={}, username={}", userId, username);
+        } catch (Exception e) {
+            log.error("用户ID格式错误：{}", userIdStr, e);
+            throw new RuntimeException("系统错误，请联系管理员！");
+        }
         return true;
     }
 

@@ -1,14 +1,13 @@
 package com.szu.alumni.application.agent.controller;
 
 import com.szu.alumni.application.agent.service.AgentService;
-import com.szu.alumni.application.agent.service.impl.AgentServiceImpl;
 import com.szu.alumni.framework.base.response.Result;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * AI控制器
+ * 智能体控制器
  * 提供AI相关接口
  * 
  * @author SmartAlumniRecord
