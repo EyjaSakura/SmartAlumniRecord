@@ -13,7 +13,7 @@ pipeline {
     stages {
         stage('拉取代码') {
             steps {
-                checkout scmGit(branches: [[name: '*/develop']], extensions: [], userRemoteConfigs: [[credentialsId: 'f7b5401b-ad81-4e97-a126-f652cdc58706', url: 'https://cnb.cool/szu/SFriendSZ/Platform']])
+                checkout scmGit(branches: [[name: '*/master']], extensions: [], userRemoteConfigs: [[credentialsId: 'f7b5401b-ad81-4e97-a126-f652cdc58706', url: 'https://cnb.cool/szu/SFriendSZ/Platform']])
             }
         }
 
