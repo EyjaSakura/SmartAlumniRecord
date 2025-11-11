@@ -10,8 +10,12 @@ import com.szu.alumni.component.common.vo.PageResult;
  * &#064;create 2025/11/11 12:55
  */
 
-public interface SchoolService {
+public interface CollegeService {
     PageResult<CollegeEntity> getCollegePages(CollegePagesRequest request);
 
     Boolean addCollege(CollegeEntity college);
+
+    Boolean deleteCollege(Long id);
+
+    Boolean updateCollege(CollegeEntity college);
 }
