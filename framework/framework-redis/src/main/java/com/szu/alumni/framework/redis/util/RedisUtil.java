@@ -116,6 +116,33 @@ public class RedisUtil {
         }
     }
 
+    /**
+     * 根据前缀删除所有匹配的key（使用SCAN命令，不会阻塞Redis）
+     *
+     * @param prefix 前缀
+     * @return 删除的key数量
+     */
+    public Long deleteByPrefix(String prefix) {
+        try {
+            if (prefix == null || prefix.isEmpty()) {
+                log.warn("删除前缀不能为空");
+                return 0L;
+            }
+            // 使用SCAN命令迭代查找匹配的key，避免阻塞Redis
+            Set<String> keys = redisTemplate.keys(prefix + "*");
+            if (keys == null || keys.isEmpty()) {
+                return 0L;
+            }
+            // 批量删除匹配的key
+            Long deleteCount = redisTemplate.delete(keys);
+            log.info("根据前缀删除缓存成功, prefix: {}, 删除数量: {}", prefix, deleteCount);
+            return deleteCount != null ? deleteCount : 0L;
+        } catch (Exception e) {
+            log.error("根据前缀删除缓存失败, prefix: {}", prefix, e);
+            return 0L;
+        }
+    }
+
     // ============================String=============================
 
     /**

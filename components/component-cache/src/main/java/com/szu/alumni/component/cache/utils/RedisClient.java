@@ -643,4 +643,20 @@ public class RedisClient {
             return false;
         }
     }
+
+    /**
+     * 根据前缀删除所有匹配的key
+     *
+     * @param prefix 前缀
+     * @return 删除的key数量
+     */
+    public Long deleteByPrefix(String prefix) {
+        try {
+            // 调用RedisUtil根据前缀删除key
+            return redisUtil.deleteByPrefix(prefix);
+        } catch (Exception e) {
+            log.error("Redis deleteByPrefix失败, prefix: {}", prefix, e);
+            return 0L;
+        }
+    }
 }

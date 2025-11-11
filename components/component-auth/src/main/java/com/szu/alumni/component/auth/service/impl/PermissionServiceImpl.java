@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.szu.alumni.component.auth.service.PermissionService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.template.CacheDoubleDeleteTemplate;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
 import com.szu.alumni.component.common.dto.permission.request.CreatePermissionRequest;
@@ -52,6 +53,7 @@ public class PermissionServiceImpl implements PermissionService {
     private final UserRoleDao userRoleDao;
     private final RoleDao roleDao;
     private final RedisClient redisClient;
+    private final CacheDoubleDeleteTemplate cacheDoubleDeleteTemplate;
 
     /**
      * 给角色授权
@@ -91,6 +93,9 @@ public class PermissionServiceImpl implements PermissionService {
         
         boolean success = rolePermissionDao.saveBatch(rolePermissionEntities);
         AssertUtil.isTrue(success, ResultCode.INTERNAL_SERVER_ERROR);
+
+        // 删除缓存
+        cacheDoubleDeleteTemplate.asyncDelayDelete(() -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY));
         
         log.info("角色授权成功：roleId={}, 新增权限数量={}", roleId, newPermissionIds.size());
         return Boolean.TRUE;
@@ -116,6 +121,9 @@ public class PermissionServiceImpl implements PermissionService {
                 .eq(RolePermissionEntity::getRoleId, roleId)
                 .in(RolePermissionEntity::getPermissionId, permissionIds)
                 .remove();
+
+        // 删除缓存
+        cacheDoubleDeleteTemplate.asyncDelayDelete(() -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY));
         
         log.info("角色取消授权成功：roleId={}, 移除权限数量={}", roleId, permissionIds.size());
         return success;
@@ -219,10 +227,12 @@ public class PermissionServiceImpl implements PermissionService {
 
     @Override
     public Set<String> getPermissionsByUserId(Long userId) {
-        Set<String> permissionCodes =redisClient.get(CacheConstants.getUserPermissionCacheKey(userId), new TypeReference<>() {});
+        String key = CacheConstants.getUserPermissionCacheKey(userId);
+        Set<String> permissionCodes =redisClient.get(key, new TypeReference<>() {});
         if(ObjectUtil.isEmpty(permissionCodes)){
             List<PermissionTreeNodeResponse> userPermissionTree = getUserPermissionTree(userId);
             permissionCodes = getPermissionsByPermissionTree(userPermissionTree);
+            redisClient.set(key, permissionCodes);
         }
         return permissionCodes;
     }
@@ -409,6 +419,9 @@ public class PermissionServiceImpl implements PermissionService {
                 .build();
         rolePermissionDao.save(rolePermission);
 
+        // 删除缓存
+        cacheDoubleDeleteTemplate.asyncDelayDelete(() -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY));
+
         // 转换为响应DTO
         return convertToPermissionResponse(permission);
     }
@@ -450,6 +463,9 @@ public class PermissionServiceImpl implements PermissionService {
         boolean success = permissionDao.updateById(permission);
         AssertUtil.isTrue(success, "更新权限失败");
 
+        // 删除缓存
+        cacheDoubleDeleteTemplate.asyncDelayDelete(() -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY));
+
         log.info("更新权限成功：permissionId={}, permissionCode={}", permission.getId(), permission.getPermissionCode());
 
         // 转换为响应DTO
@@ -483,6 +499,9 @@ public class PermissionServiceImpl implements PermissionService {
         // 删除权限
         boolean success = permissionDao.removeByIds(allPermissionIds);
         AssertUtil.isTrue(success, "删除权限失败");
+
+        // 删除缓存
+        cacheDoubleDeleteTemplate.asyncDelayDelete(() -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY));
 
         log.info("删除权限成功：permissionId={}, 共删除权限数量={}", permissionId, allPermissionIds.size());
 
