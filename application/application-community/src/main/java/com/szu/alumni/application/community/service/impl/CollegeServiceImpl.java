@@ -1,7 +1,7 @@
 package com.szu.alumni.application.community.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.szu.alumni.application.community.service.SchoolService;
+import com.szu.alumni.application.community.service.CollegeService;
 import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.common.vo.PageResult;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class SchoolServiceImpl implements SchoolService {
+public class CollegeServiceImpl implements CollegeService {
 
     private final CollegeDao collegeDao;
 
@@ -42,5 +42,25 @@ public class SchoolServiceImpl implements SchoolService {
     @Override
     public Boolean addCollege(CollegeEntity college) {
         return collegeDao.save(college);
+    }
+
+    /**
+     * 删除学院
+     * @param id  id
+     * @return 是否成功
+     */
+    @Override
+    public Boolean deleteCollege(Long id) {
+        return collegeDao.removeById(id);
+    }
+
+    /**
+     * 修改学院
+     * @param college 学院
+     * @return 是否成功
+     */
+    @Override
+    public Boolean updateCollege(CollegeEntity college) {
+        return collegeDao.updateById(college);
     }
 }

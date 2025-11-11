@@ -26,6 +26,7 @@
         <module>framework-json</module>
         <module>framework-oss</module>
         <module>framework-wx</module>
+        <module>framework-excel</module>
     </modules>
 </project>
 
