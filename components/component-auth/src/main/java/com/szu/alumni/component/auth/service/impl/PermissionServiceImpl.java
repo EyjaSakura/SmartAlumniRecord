@@ -82,20 +82,24 @@ public class PermissionServiceImpl implements PermissionService {
             log.info("角色已拥有所有指定权限，无需重复授权：roleId={}", roleId);
             return Boolean.TRUE;
         }
-        
-        // 批量插入角色权限关联记录
-        List<RolePermissionEntity> rolePermissionEntities = newPermissionIds.stream()
-                .map(permissionId -> RolePermissionEntity.builder()
-                        .roleId(roleId)
-                        .permissionId(permissionId)
-                        .build())
-                .collect(Collectors.toList());
-        
-        boolean success = rolePermissionDao.saveBatch(rolePermissionEntities);
-        AssertUtil.isTrue(success, ResultCode.INTERNAL_SERVER_ERROR);
 
-        // 删除缓存
-        cacheDoubleDeleteTemplate.asyncDelayDelete(() -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY));
+        // 缓存双删模板执行
+        cacheDoubleDeleteTemplate.asyncDelayDelete(
+                () -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY),
+                () ->{
+                    // 批量插入角色权限关联记录
+                    List<RolePermissionEntity> rolePermissionEntities = newPermissionIds.stream()
+                            .map(permissionId -> RolePermissionEntity.builder()
+                                    .roleId(roleId)
+                                    .permissionId(permissionId)
+                                    .build())
+                            .collect(Collectors.toList());
+
+                    boolean success = rolePermissionDao.saveBatch(rolePermissionEntities);
+                    AssertUtil.isTrue(success, ResultCode.INTERNAL_SERVER_ERROR);
+                    return Boolean.TRUE;
+                }
+        );
         
         log.info("角色授权成功：roleId={}, 新增权限数量={}", roleId, newPermissionIds.size());
         return Boolean.TRUE;
@@ -115,18 +119,14 @@ public class PermissionServiceImpl implements PermissionService {
         // 参数校验
         AssertUtil.notNull(roleId, ResultCode.BAD_REQUEST);
         AssertUtil.notEmpty(permissionIds, ResultCode.BAD_REQUEST);
-        
-        // 删除角色权限关联记录
-        boolean success = rolePermissionDao.lambdaUpdate()
-                .eq(RolePermissionEntity::getRoleId, roleId)
-                .in(RolePermissionEntity::getPermissionId, permissionIds)
-                .remove();
 
-        // 删除缓存
-        cacheDoubleDeleteTemplate.asyncDelayDelete(() -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY));
+        // 缓存双删模板执行
+        cacheDoubleDeleteTemplate.asyncDelayDelete(
+                () -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY),
+                () -> rolePermissionDao.removeByRoleIdAndPermissionIds(roleId, permissionIds));
         
         log.info("角色取消授权成功：roleId={}, 移除权限数量={}", roleId, permissionIds.size());
-        return success;
+        return Boolean.TRUE;
     }
 
     /**
@@ -150,11 +150,7 @@ public class PermissionServiceImpl implements PermissionService {
         }
         
         // 查询权限详细信息
-        List<PermissionEntity> permissions = permissionDao.lambdaQuery()
-                .in(PermissionEntity::getId, permissionIds)
-                .eq(PermissionEntity::getStatus, StatusEnum.ENABLE.getCode())
-                .orderByAsc(PermissionEntity::getSortOrder)
-                .list();
+        List<PermissionEntity> permissions = permissionDao.listByIdsAndStatus(permissionIds, StatusEnum.ENABLE.getCode());
         
         // 构建权限树
         return buildPermissionTree(permissions);
@@ -193,11 +189,7 @@ public class PermissionServiceImpl implements PermissionService {
         }
         
         // 查询权限详细信息
-        List<PermissionEntity> permissions = permissionDao.lambdaQuery()
-                .in(PermissionEntity::getId, permissionIdSet)
-                .eq(PermissionEntity::getStatus, StatusEnum.ENABLE.getCode())
-                .orderByAsc(PermissionEntity::getSortOrder)
-                .list();
+        List<PermissionEntity> permissions = permissionDao.listByIdsAndStatus(permissionIdSet, StatusEnum.ENABLE.getCode());
         
         // 构建权限树
         return buildPermissionTree(permissions);
@@ -404,23 +396,27 @@ public class PermissionServiceImpl implements PermissionService {
                 .status(FindUtils.firstNonNull(request.getStatus(), StatusEnum.ENABLE.getCode()))
                 .build();
 
-        // 保存权限
-        boolean success = permissionDao.save(permission);
-        AssertUtil.isTrue(success, "创建权限失败");
+        // 使用缓存双删模板执行数据库更新操作
+        cacheDoubleDeleteTemplate.asyncDelayDelete(
+                () -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY),
+                () -> {
+                    // 保存权限
+                    boolean success = permissionDao.save(permission);
+                    AssertUtil.isTrue(success, "创建权限失败");
 
-        log.info("创建权限成功：permissionId={}, permissionCode={}", permission.getId(), permission.getPermissionCode());
+                    log.info("创建权限成功：permissionId={}, permissionCode={}", permission.getId(), permission.getPermissionCode());
 
-        // 自动将新权限分配给超级管理员
-        RoleEntity oneByRoleCode = roleDao.getOneByRoleCode(RoleEnum.SUPER_ADMIN.getRoleCode());
-        RolePermissionEntity rolePermission = RolePermissionEntity.builder()
-                .permissionId(permission.getId())
-                .roleId(oneByRoleCode.getId())
-                .createTime(LocalDateTime.now())
-                .build();
-        rolePermissionDao.save(rolePermission);
-
-        // 删除缓存
-        cacheDoubleDeleteTemplate.asyncDelayDelete(() -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY));
+                    // 自动将新权限分配给超级管理员
+                    RoleEntity oneByRoleCode = roleDao.getOneByRoleCode(RoleEnum.SUPER_ADMIN.getRoleCode());
+                    RolePermissionEntity rolePermission = RolePermissionEntity.builder()
+                            .permissionId(permission.getId())
+                            .roleId(oneByRoleCode.getId())
+                            .createTime(LocalDateTime.now())
+                            .build();
+                    rolePermissionDao.save(rolePermission);
+                    return Boolean.TRUE;
+                }
+        );
 
         // 转换为响应DTO
         return convertToPermissionResponse(permission);
@@ -459,14 +455,18 @@ public class PermissionServiceImpl implements PermissionService {
                 .setSortOrder(request.getSortOrder())
                 .setStatus(request.getStatus());
 
-        // 保存更新
-        boolean success = permissionDao.updateById(permission);
-        AssertUtil.isTrue(success, "更新权限失败");
+        // 使用缓存双删模板执行数据库更新操作
+        cacheDoubleDeleteTemplate.asyncDelayDelete(
+                () -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY),
+                () -> {
+                    // 保存更新
+                    boolean success = permissionDao.updateById(permission);
+                    AssertUtil.isTrue(success, "更新权限失败");
 
-        // 删除缓存
-        cacheDoubleDeleteTemplate.asyncDelayDelete(() -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY));
-
-        log.info("更新权限成功：permissionId={}, permissionCode={}", permission.getId(), permission.getPermissionCode());
+                    log.info("更新权限成功：permissionId={}, permissionCode={}", permission.getId(), permission.getPermissionCode());
+                    return Boolean.TRUE;
+                }
+        );
 
         // 转换为响应DTO
         return convertToPermissionResponse(permission);
@@ -493,17 +493,21 @@ public class PermissionServiceImpl implements PermissionService {
         List<Long> allPermissionIds = new ArrayList<>();
         collectAllPermissionIds(permissionId, allPermissionIds);
 
-        // 删除角色权限关联记录
-        rolePermissionDao.deleteByPermissionIds(allPermissionIds);
+        // 使用缓存双删模板执行数据库删除操作
+        cacheDoubleDeleteTemplate.asyncDelayDelete(
+                () -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY),
+                () -> {
+                    // 删除角色权限关联记录
+                    rolePermissionDao.deleteByPermissionIds(allPermissionIds);
 
-        // 删除权限
-        boolean success = permissionDao.removeByIds(allPermissionIds);
-        AssertUtil.isTrue(success, "删除权限失败");
+                    // 删除权限
+                    boolean success = permissionDao.removeByIds(allPermissionIds);
+                    AssertUtil.isTrue(success, "删除权限失败");
 
-        // 删除缓存
-        cacheDoubleDeleteTemplate.asyncDelayDelete(() -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY));
-
-        log.info("删除权限成功：permissionId={}, 共删除权限数量={}", permissionId, allPermissionIds.size());
+                    log.info("删除权限成功：permissionId={}, 共删除权限数量={}", permissionId, allPermissionIds.size());
+                    return Boolean.TRUE;
+                }
+        );
 
         return Boolean.TRUE;
     }
@@ -554,7 +558,7 @@ public class PermissionServiceImpl implements PermissionService {
                 request.getSize() != null ? request.getSize() : 10
         );
         // 执行分页查询
-        Page<PermissionEntity> resultPage = permissionDao.page(page, wrapper);
+        Page<PermissionEntity> resultPage = permissionDao.pageQuery(page, wrapper);
 
         // 转换为响应DTO
         List<PermissionResponse> responseList = resultPage.getRecords().stream()
@@ -578,10 +582,7 @@ public class PermissionServiceImpl implements PermissionService {
     @Override
     public List<PermissionResponse> listAllPermissions() {
         // 查询所有权限
-        List<PermissionEntity> permissions = permissionDao.lambdaQuery()
-                .orderByAsc(PermissionEntity::getParentId)
-                .orderByAsc(PermissionEntity::getSortOrder)
-                .list();
+        List<PermissionEntity> permissions = permissionDao.listAllOrderByParentIdAndSortOrder();
 
         // 转换为响应DTO
         return permissions.stream()
@@ -597,9 +598,7 @@ public class PermissionServiceImpl implements PermissionService {
     @Override
     public List<PermissionTreeNodeResponse> getAllPermissionTree() {
         // 查询所有权限
-        List<PermissionEntity> permissions = permissionDao.lambdaQuery()
-                .orderByAsc(PermissionEntity::getSortOrder)
-                .list();
+        List<PermissionEntity> permissions = permissionDao.listAllOrderBySortOrder();
 
         // 构建权限树
         return buildPermissionTree(permissions);

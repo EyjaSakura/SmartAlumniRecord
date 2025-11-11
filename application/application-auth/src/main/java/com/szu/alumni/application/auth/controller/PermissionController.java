@@ -47,7 +47,7 @@ public class PermissionController {
      * @return 权限响应
      */
     @PostMapping
-    @Operation(summary = "permission:create", description = "添加新的权限到系统中")
+    @Operation(summary = "创建权限", description = "[permission:create] 添加新的权限到系统中")
     @RequirePermission("permission:create")
     public Result<PermissionResponse> createPermission(@Valid @RequestBody CreatePermissionRequest request) {
         log.info("创建权限：permissionCode={}, permissionName={}", request.getPermissionCode(), request.getPermissionName());
@@ -65,7 +65,7 @@ public class PermissionController {
      * @return 权限响应
      */
     @PutMapping
-    @Operation(summary = "permission:update", description = "修改已有权限的信息")
+    @Operation(summary = "更新权限", description = "[permission:update] 修改已有权限的信息")
     @RequirePermission("permission:update")
     public Result<PermissionResponse> updatePermission(@Valid @RequestBody UpdatePermissionRequest request) {
         log.info("更新权限：permissionId={}, permissionCode={}", request.getId(), request.getPermissionCode());
@@ -83,7 +83,7 @@ public class PermissionController {
      * @return 是否成功
      */
     @DeleteMapping("/{permissionId}")
-    @Operation(summary = "permission:delete", description = "删除指定ID的权限，会同时删除其所有子权限")
+    @Operation(summary = "删除权限", description = "[permission:delete] 删除指定ID的权限，会同时删除其所有子权限")
     @RequirePermission("permission:delete")
     public Result<Boolean> deletePermission(
             @Parameter(description = "权限ID", required = true, example = "1")
@@ -103,7 +103,7 @@ public class PermissionController {
      * @return 权限响应
      */
     @GetMapping("/{permissionId}")
-    @Operation(summary = "permission:view", description = "获取指定ID的权限详细信息")
+    @Operation(summary = "查询权限详情", description = "[permission:view] 获取指定ID的权限详细信息")
     @RequirePermission("permission:view")
     public Result<PermissionResponse> getPermissionById(
             @Parameter(description = "权限ID", required = true, example = "1")
@@ -123,7 +123,7 @@ public class PermissionController {
      * @return 分页结果
      */
     @PostMapping("/query")
-    @Operation(summary = "permission:query", description = "根据条件分页查询权限列表")
+    @Operation(summary = "分页查询权限", description = "[permission:query] 根据条件分页查询权限列表")
     @RequirePermission("permission:query")
     public Result<PageResult<PermissionResponse>> queryPermissions(@RequestBody PermissionQueryRequest request) {
         log.info("分页查询权限列表：current={}, size={}", request.getCurrent(), request.getSize());
@@ -140,7 +140,7 @@ public class PermissionController {
      * @return 权限列表
      */
     @GetMapping("/list")
-    @Operation(summary = "permission:list", description = "获取所有权限，不分页")
+    @Operation(summary = "查询所有权限", description = "[permission:list] 获取所有权限，不分页")
     @RequirePermission("permission:list")
     public Result<List<PermissionResponse>> listAllPermissions() {
         log.info("查询所有权限列表");
@@ -157,7 +157,7 @@ public class PermissionController {
      * @return 权限树节点列表
      */
     @GetMapping("/tree/all")
-    @Operation(summary = "permission:tree", description = "获取所有权限的树形结构，不论状态")
+    @Operation(summary = "查询权限树", description = "[permission:tree] 获取所有权限的树形结构，不论状态")
     @RequirePermission("permission:tree")
     public Result<List<PermissionTreeNodeResponse>> getAllPermissionTree() {
         log.info("查询所有权限树");

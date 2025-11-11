@@ -53,5 +53,13 @@ public class RolePermissionDaoImpl extends ServiceImpl<RolePermissionMapper, Rol
                 .in(RolePermissionEntity::getPermissionId, allPermissionIds)
                 .remove();
     }
+
+    @Override
+    public Boolean removeByRoleIdAndPermissionIds(Long roleId, List<Long> permissionIds) {
+        return lambdaUpdate()
+                .eq(RolePermissionEntity::getRoleId, roleId)
+                .in(RolePermissionEntity::getPermissionId, permissionIds)
+                .remove();
+    }
 }
 

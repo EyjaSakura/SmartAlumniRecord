@@ -46,7 +46,7 @@ public class UserController {
      * @return 是否成功
      */
     @PostMapping("/role/assign")
-    @Operation(summary = "user:assign", description = "添加用户的角色，不会删除原有角色")
+    @Operation(summary = "分配用户角色", description = "[user:assign] 添加用户的角色，不会删除原有角色")
     @RequirePermission("user:assign")
     public Result<Boolean> assignRolesToUser(@Valid @RequestBody AssignRolesRequest request) {
         log.info("给用户分配角色：userId={}, roleIds={}", request.getUserId(), request.getRoleIds());
@@ -64,7 +64,7 @@ public class UserController {
      * @return 是否成功
      */
     @PostMapping("/role/remove")
-    @Operation(summary = "user:remove", description = "移除用户的指定角色")
+    @Operation(summary = "移除用户角色", description = "[user:remove] 移除用户的指定角色")
     @RequirePermission("user:remove")
     public Result<Boolean> removeRolesFromUser(@Valid @RequestBody RemoveRolesRequest request) {
         log.info("移除用户角色：userId={}, roleIds={}", request.getUserId(), request.getRoleIds());
@@ -83,7 +83,7 @@ public class UserController {
      * @return 是否成功
      */
     @PutMapping("/{userId}/roles")
-    @Operation(summary = "user:update-roles", description = "覆盖式更新用户角色，会先清空现有角色")
+    @Operation(summary = "更新用户角色", description = "[user:update-roles] 覆盖式更新用户角色，会先清空现有角色")
     @RequirePermission("user:update-roles")
     public Result<Boolean> updateUserRoles(
             @Parameter(description = "用户ID", required = true, example = "1")
@@ -104,7 +104,7 @@ public class UserController {
      * @return 角色列表
      */
     @GetMapping("/{userId}/roles")
-    @Operation(summary = "user:roles", description = "获取用户拥有的所有角色")
+    @Operation(summary = "查询用户角色", description = "[user:roles] 获取用户拥有的所有角色")
     @RequirePermission("user:roles")
     public Result<List<RoleResponse>> getUserRoles(
             @Parameter(description = "用户ID", required = true, example = "1")
@@ -124,7 +124,7 @@ public class UserController {
      * @return 权限树节点列表
      */
     @GetMapping("/{userId}/permissions")
-    @Operation(summary = "user:permissions", description = "获取用户所有角色拥有的权限，以树形结构返回")
+    @Operation(summary = "查询用户权限", description = "[user:permissions] 获取用户所有角色拥有的权限，以树形结构返回")
     @RequirePermission("user:permissions")
     public Result<List<PermissionTreeNodeResponse>> getUserPermissions(
             @Parameter(description = "用户ID", required = true, example = "1")

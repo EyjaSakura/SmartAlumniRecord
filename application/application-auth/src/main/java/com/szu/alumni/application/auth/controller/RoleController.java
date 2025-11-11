@@ -48,7 +48,7 @@ public class RoleController {
      * @return 角色响应
      */
     @PostMapping
-    @Operation(summary = "role:create", description = "添加新的角色到系统中")
+    @Operation(summary = "创建角色", description = "[role:create] 添加新的角色到系统中")
     @RequirePermission("role:create")
     public Result<RoleResponse> createRole(@Valid @RequestBody CreateRoleRequest request) {
         log.info("创建角色：roleCode={}, roleName={}", request.getRoleCode(), request.getRoleName());
@@ -66,7 +66,7 @@ public class RoleController {
      * @return 角色响应
      */
     @PutMapping
-    @Operation(summary = "role:update", description = "修改已有角色的信息")
+    @Operation(summary = "更新角色", description = "[role:update] 修改已有角色的信息")
     @RequirePermission("role:update")
     public Result<RoleResponse> updateRole(@Valid @RequestBody UpdateRoleRequest request) {
         log.info("更新角色：roleId={}, roleCode={}", request.getId(), request.getRoleCode());
@@ -84,7 +84,7 @@ public class RoleController {
      * @return 是否成功
      */
     @DeleteMapping("/{roleId}")
-    @Operation(summary = "role:delete", description = "删除指定ID的角色")
+    @Operation(summary = "删除角色", description = "[role:delete] 删除指定ID的角色")
     @RequirePermission("role:delete")
     public Result<Boolean> deleteRole(
             @Parameter(description = "角色ID", required = true, example = "1")
@@ -104,7 +104,7 @@ public class RoleController {
      * @return 角色响应
      */
     @GetMapping("/{roleId}")
-    @Operation(summary = "role:view", description = "获取指定ID的角色详细信息")
+    @Operation(summary = "查询角色详情", description = "[role:view] 获取指定ID的角色详细信息")
     @RequirePermission("role:view")
     public Result<RoleResponse> getRoleById(
             @Parameter(description = "角色ID", required = true, example = "1")
@@ -124,7 +124,7 @@ public class RoleController {
      * @return 分页结果
      */
     @PostMapping("/query")
-    @Operation(summary = "role:query", description = "根据条件分页查询角色列表")
+    @Operation(summary = "分页查询角色", description = "[role:query] 根据条件分页查询角色列表")
     @RequirePermission("role:query")
     public Result<PageResult<RoleResponse>> queryRoles(@RequestBody RoleQueryRequest request) {
         log.info("分页查询角色列表：current={}, size={}", request.getCurrent(), request.getSize());
@@ -141,7 +141,7 @@ public class RoleController {
      * @return 角色列表
      */
     @GetMapping("/list")
-    @Operation(summary = "role:list", description = "获取所有角色，不分页")
+    @Operation(summary = "查询所有角色", description = "[role:list] 获取所有角色，不分页")
     @RequirePermission("role:list")
     public Result<List<RoleResponse>> listAllRoles() {
         log.info("查询所有角色列表");
@@ -161,7 +161,7 @@ public class RoleController {
      * @return 是否成功
      */
     @PostMapping("/permission/grant")
-    @Operation(summary = "role:grant", description = "将指定的权限分配给角色")
+    @Operation(summary = "角色授权", description = "[role:grant] 将指定的权限分配给角色")
     @RequirePermission("role:grant")
     public Result<Boolean> grantPermissionsToRole(@Valid @RequestBody GrantPermissionsRequest request) {
         log.info("给角色授权：roleId={}, permissionIds={}", request.getRoleId(), request.getPermissionIds());
@@ -179,7 +179,7 @@ public class RoleController {
      * @return 是否成功
      */
     @PostMapping("/permission/revoke")
-    @Operation(summary = "role:revoke", description = "移除角色的指定权限")
+    @Operation(summary = "角色取消授权", description = "[role:revoke] 移除角色的指定权限")
     @RequirePermission("role:revoke")
     public Result<Boolean> revokePermissionsFromRole(@Valid @RequestBody GrantPermissionsRequest request) {
         log.info("给角色取消授权：roleId={}, permissionIds={}", request.getRoleId(), request.getPermissionIds());
@@ -197,7 +197,7 @@ public class RoleController {
      * @return 权限树节点列表
      */
     @GetMapping("/{roleId}/permissions")
-    @Operation(summary = "role:permissions", description = "获取角色拥有的所有权限，以树形结构返回")
+    @Operation(summary = "查询角色权限", description = "[role:permissions] 获取角色拥有的所有权限，以树形结构返回")
     @RequirePermission("role:permissions")
     public Result<List<PermissionTreeNodeResponse>> getRolePermissions(
             @Parameter(description = "角色ID", required = true, example = "1")
