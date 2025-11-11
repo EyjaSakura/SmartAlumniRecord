@@ -2,13 +2,10 @@ package com.szu.alumni.application.auth.controller;
 
 import cn.hutool.core.util.StrUtil;
 import com.szu.alumni.application.auth.service.AuthService;
-import com.szu.alumni.component.auth.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.auth.request.LoginRequest;
 import com.szu.alumni.component.common.dto.auth.request.RegisterRequest;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
-import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.Result;
-import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -65,10 +62,7 @@ public class AuthController {
      * @return 测试消息
      */
     @GetMapping("/test")
-    @RequirePermission("test")
-    @Operation(summary = "test", description = "将指定的权限分配给角色")
     public Result<String> test() {
-        Long userId = UserContextHolder.getUserId();
         return Result.success("认证服务正常运行！");
     }
 }

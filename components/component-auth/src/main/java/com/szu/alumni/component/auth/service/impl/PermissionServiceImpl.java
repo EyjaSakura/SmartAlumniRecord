@@ -16,11 +16,15 @@ import com.szu.alumni.component.common.dto.permission.request.UpdatePermissionRe
 import com.szu.alumni.component.common.dto.permission.response.PermissionResponse;
 import com.szu.alumni.component.common.entity.permission.PermissionEntity;
 import com.szu.alumni.component.common.entity.relation.RolePermissionEntity;
+import com.szu.alumni.component.common.entity.role.RoleEntity;
+import com.szu.alumni.component.common.enums.RoleEnum;
 import com.szu.alumni.component.common.enums.StatusEnum;
+import com.szu.alumni.component.common.utils.FindUtils;
 import com.szu.alumni.component.common.vo.PageResult;
 import com.szu.alumni.component.repository.dao.permission.PermissionDao;
 import com.szu.alumni.component.repository.dao.relation.RolePermissionDao;
 import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
+import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -45,6 +50,7 @@ public class PermissionServiceImpl implements PermissionService {
     private final PermissionDao permissionDao;
     private final RolePermissionDao rolePermissionDao;
     private final UserRoleDao userRoleDao;
+    private final RoleDao roleDao;
     private final RedisClient redisClient;
 
     /**
@@ -384,8 +390,8 @@ public class PermissionServiceImpl implements PermissionService {
                 .url(request.getUrl())
                 .method(request.getMethod())
                 .description(request.getDescription())
-                .sortOrder(request.getSortOrder() != null ? request.getSortOrder() : 0)
-                .status(request.getStatus() != null ? request.getStatus() : StatusEnum.ENABLE.getCode())
+                .sortOrder(FindUtils.firstNonNull(request.getSortOrder(),0))
+                .status(FindUtils.firstNonNull(request.getStatus(), StatusEnum.ENABLE.getCode()))
                 .build();
 
         // 保存权限
@@ -393,6 +399,15 @@ public class PermissionServiceImpl implements PermissionService {
         AssertUtil.isTrue(success, "创建权限失败");
 
         log.info("创建权限成功：permissionId={}, permissionCode={}", permission.getId(), permission.getPermissionCode());
+
+        // 自动将新权限分配给超级管理员
+        RoleEntity oneByRoleCode = roleDao.getOneByRoleCode(RoleEnum.SUPER_ADMIN.getRoleCode());
+        RolePermissionEntity rolePermission = RolePermissionEntity.builder()
+                .permissionId(permission.getId())
+                .roleId(oneByRoleCode.getId())
+                .createTime(LocalDateTime.now())
+                .build();
+        rolePermissionDao.save(rolePermission);
 
         // 转换为响应DTO
         return convertToPermissionResponse(permission);
@@ -415,40 +430,21 @@ public class PermissionServiceImpl implements PermissionService {
         AssertUtil.notNull(permission, "权限不存在");
 
         // 业务逻辑校验：检查权限编码是否被其他权限占用
-        if (StrUtil.isNotBlank(request.getPermissionCode()) && 
-            !request.getPermissionCode().equals(permission.getPermissionCode())) {
+        if (StrUtil.isNotBlank(request.getPermissionCode()) && !request.getPermissionCode().equals(permission.getPermissionCode())) {
             PermissionEntity existingPermission = permissionDao.getOneByPermissionCode(request.getPermissionCode());
             AssertUtil.isNull(existingPermission, "权限编码已存在");
         }
 
         // 更新权限信息
-        if (request.getParentId() != null) {
-            permission.setParentId(request.getParentId());
-        }
-        if (StrUtil.isNotBlank(request.getPermissionCode())) {
-            permission.setPermissionCode(request.getPermissionCode());
-        }
-        if (StrUtil.isNotBlank(request.getPermissionName())) {
-            permission.setPermissionName(request.getPermissionName());
-        }
-        if (request.getPermissionType() != null) {
-            permission.setPermissionType(request.getPermissionType());
-        }
-        if (request.getUrl() != null) {
-            permission.setUrl(request.getUrl());
-        }
-        if (request.getMethod() != null) {
-            permission.setMethod(request.getMethod());
-        }
-        if (request.getDescription() != null) {
-            permission.setDescription(request.getDescription());
-        }
-        if (request.getSortOrder() != null) {
-            permission.setSortOrder(request.getSortOrder());
-        }
-        if (request.getStatus() != null) {
-            permission.setStatus(request.getStatus());
-        }
+        permission.setParentId(request.getParentId())
+                .setPermissionCode(request.getPermissionCode())
+                .setPermissionName(request.getPermissionName())
+                .setPermissionType(request.getPermissionType())
+                .setUrl(request.getUrl())
+                .setMethod(request.getMethod())
+                .setDescription(request.getDescription())
+                .setSortOrder(request.getSortOrder())
+                .setStatus(request.getStatus());
 
         // 保存更新
         boolean success = permissionDao.updateById(permission);
@@ -482,11 +478,9 @@ public class PermissionServiceImpl implements PermissionService {
         collectAllPermissionIds(permissionId, allPermissionIds);
 
         // 删除角色权限关联记录
-        rolePermissionDao.lambdaUpdate()
-                .in(RolePermissionEntity::getPermissionId, allPermissionIds)
-                .remove();
+        rolePermissionDao.deleteByPermissionIds(allPermissionIds);
 
-        // 删除权限（软删除）
+        // 删除权限
         boolean success = permissionDao.removeByIds(allPermissionIds);
         AssertUtil.isTrue(success, "删除权限失败");
 

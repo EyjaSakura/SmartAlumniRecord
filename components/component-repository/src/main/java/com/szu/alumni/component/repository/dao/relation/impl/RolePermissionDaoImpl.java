@@ -46,5 +46,12 @@ public class RolePermissionDaoImpl extends ServiceImpl<RolePermissionMapper, Rol
                 .eq(RolePermissionEntity::getRoleId, roleId)
                 .remove();
     }
+
+    @Override
+    public void deleteByPermissionIds(List<Long> allPermissionIds) {
+        lambdaUpdate()
+                .in(RolePermissionEntity::getPermissionId, allPermissionIds)
+                .remove();
+    }
 }
 
