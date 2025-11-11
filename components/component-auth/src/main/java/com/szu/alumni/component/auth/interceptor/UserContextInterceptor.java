@@ -1,4 +1,4 @@
-package com.szu.alumni.framework.auth.interceptor;
+package com.szu.alumni.component.auth.interceptor;
 
 import cn.hutool.core.util.StrUtil;
 import com.szu.alumni.framework.auth.constant.AuthHeaderConstants;
@@ -23,7 +23,7 @@ import org.springframework.web.servlet.ModelAndView;
 public class UserContextInterceptor implements HandlerInterceptor {
 
     @Override
-    public boolean preHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler) throws Exception {
+    public boolean preHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler) {
         // 从请求头中获取用户信息
         String userIdStr = request.getHeader(AuthHeaderConstants.HEADER_USER_ID);
         String username = request.getHeader(AuthHeaderConstants.HEADER_USERNAME);
@@ -50,12 +50,12 @@ public class UserContextInterceptor implements HandlerInterceptor {
     }
 
     @Override
-    public void postHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler, @Nullable ModelAndView modelAndView) throws Exception {
+    public void postHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler, @Nullable ModelAndView modelAndView) {
         // 请求处理完成后，可以在这里做一些后置处理
     }
 
     @Override
-    public void afterCompletion(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler, @Nullable Exception ex) throws Exception {
+    public void afterCompletion(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler, @Nullable Exception ex) {
         // 请求完全结束后，清除ThreadLocal，防止内存泄漏
         UserContextHolder.clear();
         log.debug("用户上下文已清除");
