@@ -1,5 +1,6 @@
 package com.szu.alumni.component.repository.dao.clazz;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 
@@ -35,5 +36,14 @@ public interface ClassDao extends IService<ClassEntity> {
      * @return 班级列表
      */
     List<ClassEntity> listByGrade(Integer grade);
+
+    /**
+     * 根据档长id 对应学院管理员id 查询班级分页
+     *
+     * @param leaderUserId 档长id
+     * @return 班级列表
+     */
+    Page<ClassEntity> pageByLeaderUserId(Long leaderUserId, Page<ClassEntity> page);
+
 }
 

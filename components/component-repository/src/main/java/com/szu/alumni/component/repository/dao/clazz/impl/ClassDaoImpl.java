@@ -1,5 +1,6 @@
 package com.szu.alumni.component.repository.dao.clazz.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
@@ -41,6 +42,13 @@ public class ClassDaoImpl extends ServiceImpl<ClassMapper, ClassEntity> implemen
                 .eq(ClassEntity::getGrade, grade)
                 .eq(ClassEntity::getStatus, 1)
                 .list();
+    }
+
+    @Override
+    public Page<ClassEntity> pageByLeaderUserId(Long leaderUserId, Page<ClassEntity> page) {
+        return lambdaQuery()
+                .eq(ClassEntity::getLeaderUserId, leaderUserId)
+                .page(page);
     }
 }
 
