@@ -25,6 +25,7 @@
         <module>framework-redis</module>
         <module>framework-json</module>
         <module>framework-oss</module>
+        <module>framework-wx</module>
     </modules>
 </project>
 

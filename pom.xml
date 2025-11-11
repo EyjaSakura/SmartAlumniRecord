@@ -353,6 +353,11 @@
                 <artifactId>framework-oss</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.szu.alumni</groupId>
+                <artifactId>framework-wx</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- 项目内部模块 - components -->
             <dependency>

@@ -1,5 +1,6 @@
 package com.szu.alumni.component.repository.dao.college;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 
@@ -26,5 +27,13 @@ public interface CollegeDao extends IService<CollegeEntity> {
      * @return 学院列表
      */
     List<CollegeEntity> listEnabledColleges();
+
+    /**
+     * 分页查询学院列表
+     *
+     * @param page 分页参数
+     * @return 分页结果
+     */
+    Page<CollegeEntity> PageColleges(Page<CollegeEntity> page);
 }
 
