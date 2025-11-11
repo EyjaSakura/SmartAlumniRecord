@@ -1,6 +1,11 @@
 package com.szu.alumni.component.auth.service;
 
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
+import com.szu.alumni.component.common.dto.permission.request.CreatePermissionRequest;
+import com.szu.alumni.component.common.dto.permission.request.PermissionQueryRequest;
+import com.szu.alumni.component.common.dto.permission.request.UpdatePermissionRequest;
+import com.szu.alumni.component.common.dto.permission.response.PermissionResponse;
+import com.szu.alumni.component.common.vo.PageResult;
 
 import java.util.List;
 import java.util.Set;
@@ -67,12 +72,69 @@ public interface PermissionService {
 
     /**
      * 判断用户是否拥有任意权限
-     * @param userId
-     * @param permissionCodes
-     * @return
      */
     boolean hasAnyPermission(Long userId, String[] permissionCodes);
 
+    /**
+     * 判断用户是否拥有所有权限
+     */
     boolean hasAllPermissions(Long userId, String[] permissionCodes);
+
+    // ========================= CRUD方法 =========================
+
+    /**
+     * 创建权限
+     * 
+     * @param request 创建权限请求
+     * @return 权限响应
+     */
+    PermissionResponse createPermission(CreatePermissionRequest request);
+
+    /**
+     * 更新权限
+     * 
+     * @param request 更新权限请求
+     * @return 权限响应
+     */
+    PermissionResponse updatePermission(UpdatePermissionRequest request);
+
+    /**
+     * 删除权限
+     * 删除权限时会同时删除其所有子权限，以及该权限在角色权限关联表中的记录
+     * 
+     * @param permissionId 权限ID
+     * @return 是否成功
+     */
+    Boolean deletePermission(Long permissionId);
+
+    /**
+     * 根据ID查询权限详情
+     * 
+     * @param permissionId 权限ID
+     * @return 权限响应
+     */
+    PermissionResponse getPermissionById(Long permissionId);
+
+    /**
+     * 分页查询权限列表
+     * 
+     * @param request 查询请求
+     * @return 分页结果
+     */
+    PageResult<PermissionResponse> queryPermissions(PermissionQueryRequest request);
+
+    /**
+     * 查询所有权限列表（不分页）
+     * 
+     * @return 权限列表
+     */
+    List<PermissionResponse> listAllPermissions();
+
+    /**
+     * 查询所有权限树（包含所有权限，不论状态）
+     * 
+     * @return 权限树节点列表
+     */
+    List<PermissionTreeNodeResponse> getAllPermissionTree();
 }
 

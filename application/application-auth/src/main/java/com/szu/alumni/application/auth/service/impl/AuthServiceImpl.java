@@ -7,12 +7,12 @@ import com.szu.alumni.component.auth.service.PermissionService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;
 import com.szu.alumni.component.cache.utils.RedisClient;
-import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
 import com.szu.alumni.component.common.entity.relation.UserRoleEntity;
 import com.szu.alumni.component.common.entity.role.RoleEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
+import com.szu.alumni.component.common.enums.RoleEnum;
 import com.szu.alumni.component.common.enums.StatusEnum;
 import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
 import com.szu.alumni.component.repository.dao.role.RoleDao;
@@ -184,7 +184,7 @@ public class AuthServiceImpl implements AuthService {
         boolean saveUser = userDao.save(user);
         
         // 查询普通用户角色
-        RoleEntity role = roleDao.getOneByRoleCode(SystemConstants.ROLE_USER);
+        RoleEntity role = roleDao.getOneByRoleCode(RoleEnum.USER.getRoleCode());
         AssertUtil.notNull(role, ResultCode.ROLE_NOT_FOUND);
         
         // 创建用户角色关联

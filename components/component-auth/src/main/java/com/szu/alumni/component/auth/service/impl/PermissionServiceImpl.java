@@ -2,17 +2,29 @@ package com.szu.alumni.component.auth.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.szu.alumni.component.auth.service.PermissionService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
+import com.szu.alumni.component.common.dto.permission.request.CreatePermissionRequest;
+import com.szu.alumni.component.common.dto.permission.request.PermissionQueryRequest;
+import com.szu.alumni.component.common.dto.permission.request.UpdatePermissionRequest;
+import com.szu.alumni.component.common.dto.permission.response.PermissionResponse;
 import com.szu.alumni.component.common.entity.permission.PermissionEntity;
 import com.szu.alumni.component.common.entity.relation.RolePermissionEntity;
+import com.szu.alumni.component.common.entity.role.RoleEntity;
+import com.szu.alumni.component.common.enums.RoleEnum;
 import com.szu.alumni.component.common.enums.StatusEnum;
+import com.szu.alumni.component.common.utils.FindUtils;
+import com.szu.alumni.component.common.vo.PageResult;
 import com.szu.alumni.component.repository.dao.permission.PermissionDao;
 import com.szu.alumni.component.repository.dao.relation.RolePermissionDao;
 import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
+import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -37,6 +50,7 @@ public class PermissionServiceImpl implements PermissionService {
     private final PermissionDao permissionDao;
     private final RolePermissionDao rolePermissionDao;
     private final UserRoleDao userRoleDao;
+    private final RoleDao roleDao;
     private final RedisClient redisClient;
 
     /**
@@ -346,6 +360,272 @@ public class PermissionServiceImpl implements PermissionService {
                 .description(permission.getDescription())
                 .sortOrder(permission.getSortOrder())
                 .children(new ArrayList<>())
+                .build();
+    }
+
+    // ========================= CRUD方法实现 =========================
+
+    /**
+     * 创建权限
+     * 
+     * @param request 创建权限请求
+     * @return 权限响应
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public PermissionResponse createPermission(CreatePermissionRequest request) {
+        // 参数校验（防止直接调用Service时传入null）
+        AssertUtil.notNull(request, ResultCode.BAD_REQUEST);
+
+        // 业务逻辑校验：检查权限编码是否已存在
+        PermissionEntity existingPermission = permissionDao.getOneByPermissionCode(request.getPermissionCode());
+        AssertUtil.isNull(existingPermission, "权限编码已存在");
+
+        // 构建权限实体
+        PermissionEntity permission = PermissionEntity.builder()
+                .parentId(request.getParentId())
+                .permissionCode(request.getPermissionCode())
+                .permissionName(request.getPermissionName())
+                .permissionType(request.getPermissionType())
+                .url(request.getUrl())
+                .method(request.getMethod())
+                .description(request.getDescription())
+                .sortOrder(FindUtils.firstNonNull(request.getSortOrder(),0))
+                .status(FindUtils.firstNonNull(request.getStatus(), StatusEnum.ENABLE.getCode()))
+                .build();
+
+        // 保存权限
+        boolean success = permissionDao.save(permission);
+        AssertUtil.isTrue(success, "创建权限失败");
+
+        log.info("创建权限成功：permissionId={}, permissionCode={}", permission.getId(), permission.getPermissionCode());
+
+        // 自动将新权限分配给超级管理员
+        RoleEntity oneByRoleCode = roleDao.getOneByRoleCode(RoleEnum.SUPER_ADMIN.getRoleCode());
+        RolePermissionEntity rolePermission = RolePermissionEntity.builder()
+                .permissionId(permission.getId())
+                .roleId(oneByRoleCode.getId())
+                .createTime(LocalDateTime.now())
+                .build();
+        rolePermissionDao.save(rolePermission);
+
+        // 转换为响应DTO
+        return convertToPermissionResponse(permission);
+    }
+
+    /**
+     * 更新权限
+     * 
+     * @param request 更新权限请求
+     * @return 权限响应
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public PermissionResponse updatePermission(UpdatePermissionRequest request) {
+        // 参数校验（防止直接调用Service时传入null）
+        AssertUtil.notNull(request, ResultCode.BAD_REQUEST);
+
+        // 业务逻辑校验：查询权限是否存在
+        PermissionEntity permission = permissionDao.getById(request.getId());
+        AssertUtil.notNull(permission, "权限不存在");
+
+        // 业务逻辑校验：检查权限编码是否被其他权限占用
+        if (StrUtil.isNotBlank(request.getPermissionCode()) && !request.getPermissionCode().equals(permission.getPermissionCode())) {
+            PermissionEntity existingPermission = permissionDao.getOneByPermissionCode(request.getPermissionCode());
+            AssertUtil.isNull(existingPermission, "权限编码已存在");
+        }
+
+        // 更新权限信息
+        permission.setParentId(request.getParentId())
+                .setPermissionCode(request.getPermissionCode())
+                .setPermissionName(request.getPermissionName())
+                .setPermissionType(request.getPermissionType())
+                .setUrl(request.getUrl())
+                .setMethod(request.getMethod())
+                .setDescription(request.getDescription())
+                .setSortOrder(request.getSortOrder())
+                .setStatus(request.getStatus());
+
+        // 保存更新
+        boolean success = permissionDao.updateById(permission);
+        AssertUtil.isTrue(success, "更新权限失败");
+
+        log.info("更新权限成功：permissionId={}, permissionCode={}", permission.getId(), permission.getPermissionCode());
+
+        // 转换为响应DTO
+        return convertToPermissionResponse(permission);
+    }
+
+    /**
+     * 删除权限
+     * 删除权限时会同时删除其所有子权限，以及该权限在角色权限关联表中的记录
+     * 
+     * @param permissionId 权限ID
+     * @return 是否成功
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean deletePermission(Long permissionId) {
+        // 参数校验（防止直接调用Service时传入null）
+        AssertUtil.notNull(permissionId, ResultCode.BAD_REQUEST);
+
+        // 业务逻辑校验：查询权限是否存在
+        PermissionEntity permission = permissionDao.getById(permissionId);
+        AssertUtil.notNull(permission, "权限不存在");
+
+        // 收集所有需要删除的权限ID（包括子权限）
+        List<Long> allPermissionIds = new ArrayList<>();
+        collectAllPermissionIds(permissionId, allPermissionIds);
+
+        // 删除角色权限关联记录
+        rolePermissionDao.deleteByPermissionIds(allPermissionIds);
+
+        // 删除权限
+        boolean success = permissionDao.removeByIds(allPermissionIds);
+        AssertUtil.isTrue(success, "删除权限失败");
+
+        log.info("删除权限成功：permissionId={}, 共删除权限数量={}", permissionId, allPermissionIds.size());
+
+        return Boolean.TRUE;
+    }
+
+    /**
+     * 根据ID查询权限详情
+     * 
+     * @param permissionId 权限ID
+     * @return 权限响应
+     */
+    @Override
+    public PermissionResponse getPermissionById(Long permissionId) {
+        // 参数校验（防止直接调用Service时传入null）
+        AssertUtil.notNull(permissionId, ResultCode.BAD_REQUEST);
+
+        // 业务逻辑校验：查询权限是否存在
+        PermissionEntity permission = permissionDao.getById(permissionId);
+        AssertUtil.notNull(permission, "权限不存在");
+
+        // 转换为响应DTO
+        return convertToPermissionResponse(permission);
+    }
+
+    /**
+     * 分页查询权限列表
+     * 
+     * @param request 查询请求
+     * @return 分页结果
+     */
+    @Override
+    public PageResult<PermissionResponse> queryPermissions(PermissionQueryRequest request) {
+        // 参数校验
+        AssertUtil.notNull(request, ResultCode.BAD_REQUEST);
+
+        // 构建查询条件
+        LambdaQueryWrapper<PermissionEntity> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(request.getParentId() != null, PermissionEntity::getParentId, request.getParentId())
+               .like(StrUtil.isNotBlank(request.getPermissionCode()), PermissionEntity::getPermissionCode, request.getPermissionCode())
+               .like(StrUtil.isNotBlank(request.getPermissionName()), PermissionEntity::getPermissionName, request.getPermissionName())
+               .eq(request.getPermissionType() != null, PermissionEntity::getPermissionType, request.getPermissionType())
+               .eq(request.getStatus() != null, PermissionEntity::getStatus, request.getStatus())
+               .orderByAsc(PermissionEntity::getSortOrder)
+               .orderByDesc(PermissionEntity::getCreateTime);
+
+        // 分页查询
+        Page<PermissionEntity> page = new Page<>(
+                request.getCurrent() != null ? request.getCurrent() : 1,
+                request.getSize() != null ? request.getSize() : 10
+        );
+        // 执行分页查询
+        Page<PermissionEntity> resultPage = permissionDao.page(page, wrapper);
+
+        // 转换为响应DTO
+        List<PermissionResponse> responseList = resultPage.getRecords().stream()
+                .map(this::convertToPermissionResponse)
+                .collect(Collectors.toList());
+
+        // 返回分页结果
+        return new PageResult<>(
+                responseList,
+                resultPage.getTotal(),
+                resultPage.getCurrent(),
+                resultPage.getSize()
+        );
+    }
+
+    /**
+     * 查询所有权限列表（不分页）
+     * 
+     * @return 权限列表
+     */
+    @Override
+    public List<PermissionResponse> listAllPermissions() {
+        // 查询所有权限
+        List<PermissionEntity> permissions = permissionDao.lambdaQuery()
+                .orderByAsc(PermissionEntity::getParentId)
+                .orderByAsc(PermissionEntity::getSortOrder)
+                .list();
+
+        // 转换为响应DTO
+        return permissions.stream()
+                .map(this::convertToPermissionResponse)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 查询所有权限树（包含所有权限，不论状态）
+     * 
+     * @return 权限树节点列表
+     */
+    @Override
+    public List<PermissionTreeNodeResponse> getAllPermissionTree() {
+        // 查询所有权限
+        List<PermissionEntity> permissions = permissionDao.lambdaQuery()
+                .orderByAsc(PermissionEntity::getSortOrder)
+                .list();
+
+        // 构建权限树
+        return buildPermissionTree(permissions);
+    }
+
+    /**
+     * 递归收集权限ID及其所有子权限ID
+     * 
+     * @param permissionId 权限ID
+     * @param allPermissionIds 收集的权限ID列表
+     */
+    private void collectAllPermissionIds(Long permissionId, List<Long> allPermissionIds) {
+        // 添加当前权限ID
+        allPermissionIds.add(permissionId);
+
+        // 查询子权限
+        List<PermissionEntity> childPermissions = permissionDao.listByParentId(permissionId);
+        if (CollUtil.isNotEmpty(childPermissions)) {
+            // 递归收集子权限ID
+            for (PermissionEntity childPermission : childPermissions) {
+                collectAllPermissionIds(childPermission.getId(), allPermissionIds);
+            }
+        }
+    }
+
+    /**
+     * 将权限实体转换为响应DTO
+     * 
+     * @param permission 权限实体
+     * @return 权限响应DTO
+     */
+    private PermissionResponse convertToPermissionResponse(PermissionEntity permission) {
+        return PermissionResponse.builder()
+                .id(permission.getId())
+                .parentId(permission.getParentId())
+                .permissionCode(permission.getPermissionCode())
+                .permissionName(permission.getPermissionName())
+                .permissionType(permission.getPermissionType())
+                .url(permission.getUrl())
+                .method(permission.getMethod())
+                .description(permission.getDescription())
+                .sortOrder(permission.getSortOrder())
+                .status(permission.getStatus())
+                .createTime(permission.getCreateTime())
+                .updateTime(permission.getUpdateTime())
                 .build();
     }
 }

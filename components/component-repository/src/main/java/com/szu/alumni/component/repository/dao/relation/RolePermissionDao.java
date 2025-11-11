@@ -35,5 +35,7 @@ public interface RolePermissionDao extends IService<RolePermissionEntity> {
      * @return 是否成功
      */
     boolean deleteByRoleId(Long roleId);
+
+    void deleteByPermissionIds(List<Long> allPermissionIds);
 }
 
