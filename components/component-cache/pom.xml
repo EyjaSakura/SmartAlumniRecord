@@ -14,19 +14,25 @@
     <artifactId>component-cache</artifactId>
 
     <name>component-cache</name>
-    <description>缓存访问层 - 缓存服务接口和实现</description>
+    <description>缓存组件 - 提供Redis缓存封装和缓存相关工具</description>
 
     <dependencies>
-        <!-- component-common -->
-        <dependency>
-            <groupId>com.szu.alumni</groupId>
-            <artifactId>component-common</artifactId>
-        </dependency>
-
         <!-- framework-redis -->
         <dependency>
             <groupId>com.szu.alumni</groupId>
             <artifactId>framework-redis</artifactId>
+        </dependency>
+
+        <!-- framework-threadpool (用于异步支持) -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-threadpool</artifactId>
+        </dependency>
+
+        <!-- framework-base -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-base</artifactId>
         </dependency>
 
         <!-- Lombok -->
@@ -36,4 +42,3 @@
         </dependency>
     </dependencies>
 </project>
-

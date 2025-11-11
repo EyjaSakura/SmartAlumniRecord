@@ -363,6 +363,11 @@
                 <artifactId>framework-excel</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.szu.alumni</groupId>
+                <artifactId>framework-threadpool</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- 项目内部模块 - components -->
             <dependency>

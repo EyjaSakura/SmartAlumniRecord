@@ -27,6 +27,7 @@
         <module>framework-oss</module>
         <module>framework-wx</module>
         <module>framework-excel</module>
+        <module>framework-threadpool</module>
     </modules>
 </project>
 
