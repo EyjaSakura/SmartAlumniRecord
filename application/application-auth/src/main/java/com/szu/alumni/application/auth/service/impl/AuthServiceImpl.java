@@ -121,6 +121,7 @@ public class AuthServiceImpl implements AuthService {
         UserContext userContext = UserContext.builder()
                 .userId(user.getId())
                 .username(user.getUsername())
+                .collegeLeaderId(user.getCollegeLeaderId())
                 .build();
         
         // 生成Token

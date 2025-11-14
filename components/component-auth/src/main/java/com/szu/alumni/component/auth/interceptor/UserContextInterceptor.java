@@ -27,6 +27,7 @@ public class UserContextInterceptor implements HandlerInterceptor {
         // 从请求头中获取用户信息
         String userIdStr = request.getHeader(AuthHeaderConstants.HEADER_USER_ID);
         String username = request.getHeader(AuthHeaderConstants.HEADER_USERNAME);
+        String collegeLeaderIdStr = request.getHeader(AuthHeaderConstants.HEADER_COLLEGE_LEADER_ID);
 
         // 验证用户信息，如果为空则返回true
         if(StringUtils.isBlank(userIdStr) || StringUtils.isBlank(username)){
@@ -35,15 +36,17 @@ public class UserContextInterceptor implements HandlerInterceptor {
 
         try {
             Long userId = Long.parseLong(userIdStr);
+            Long collegeLeaderId = StringUtils.isBlank(collegeLeaderIdStr) ? null : Long.parseLong(collegeLeaderIdStr);
             // 构建用户上下文
             UserContext userContext = UserContext.builder()
                     .userId(userId)
                     .username(username)
+                    .collegeLeaderId(collegeLeaderId)
                     .build();
 
             // 存储到ThreadLocal
             UserContextHolder.setContext(userContext);
-            log.debug("用户上下文已设置：userId={}, username={}", userId, username);
+            log.debug("用户上下文已设置：userId={}, username={}, collegeLeaderId ={}", userId, username, collegeLeaderId);
             return true;
         } catch (Exception e) {
             log.error("用户ID格式错误：{}", userIdStr, e);

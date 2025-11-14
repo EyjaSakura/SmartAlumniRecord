@@ -41,9 +41,6 @@ public class ClassEntity extends BaseEntity {
     @Schema(description = "班级类型（1-本科，2-硕士，3-博士）", example = "1", allowableValues = {"1", "2", "3"})
     private Integer classType;
 
-    @Schema(description = "档长用户ID", example = "123")
-    private Long leaderUserId;
-
     @Schema(description = "成员数量", example = "50")
     private Integer memberCount;
 
