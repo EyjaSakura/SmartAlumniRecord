@@ -91,6 +91,15 @@
 
         <!-- JWT -->
         <jjwt.version>0.12.3</jjwt.version>
+
+        <!-- Spring-AI -->
+        <spring-ai.version>1.0.0</spring-ai.version>
+        <spring-ai-alibaba.version>1.0.0.2</spring-ai-alibaba.version>
+        <jedis.version>7.0.0</jedis.version>
+        <redis-stack-spring-boot-starter.version>1.0.1</redis-stack-spring-boot-starter.version>
+        <spring-ai-starter-mcp-server-webflux.version>1.0.3</spring-ai-starter-mcp-server-webflux.version>
+        <spring-ai-starter-mcp-client.version>1.0.0</spring-ai-starter-mcp-client.version>
+
     </properties>
 
     <!-- 依赖版本管理 -->
@@ -320,6 +329,66 @@
                 <groupId>com.aliyun.oss</groupId>
                 <artifactId>aliyun-sdk-oss</artifactId>
                 <version>${aliyun-oss.version}</version>
+            </dependency>
+
+            <!-- Spring-AI -->
+            <dependency>
+                <groupId>com.alibaba.cloud.ai</groupId>
+                <artifactId>spring-ai-alibaba-bom</artifactId>
+                <version>${spring-ai-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>com.alibaba.cloud.ai</groupId>
+                <artifactId>spring-ai-alibaba-starter-dashscope</artifactId>
+                <version>${spring-ai-alibaba.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.alibaba.cloud.ai</groupId>
+                <artifactId>spring-ai-alibaba-autoconfigure-dashscope</artifactId>
+                <version>${spring-ai-alibaba.version}</version>
+            </dependency>
+
+            <!--spring-ai-alibaba memory-redis-->
+            <dependency>
+                <groupId>com.alibaba.cloud.ai</groupId>
+                <artifactId>spring-ai-alibaba-starter-memory-redis</artifactId>
+                <version>${spring-ai-alibaba.version}</version>
+            </dependency>
+            <!--jedis-->
+            <dependency>
+                <groupId>redis.clients</groupId>
+                <artifactId>jedis</artifactId>
+                <version>${jedis.version}</version>
+            </dependency>
+            <!--向量数据库-->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-starter-vector-store-redis</artifactId>
+                <version>${redis-stack-spring-boot-starter.version}</version>
+            </dependency>
+            <!-- 本地mcp服务依赖-->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
+                <version>${spring-ai-starter-mcp-server-webflux.version}</version>
+            </dependency>
+            <!-- mcp调用依赖 -->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-starter-mcp-client</artifactId>
+                <version>${spring-ai-starter-mcp-client.version}</version>
             </dependency>
 
             <!-- 项目内部模块 - framework -->

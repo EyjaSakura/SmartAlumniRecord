@@ -14,6 +14,6 @@ spring:
         server-addr: 49.235.189.33:8848
   config:
     import:
-      - nacos:application.yml
+      - nacos:application-agent.yml
       - nacos:${spring.application.name}.yml
 
