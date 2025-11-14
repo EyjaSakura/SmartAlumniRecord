@@ -19,4 +19,7 @@ public class ClassPagesRequest implements Serializable {
 
     @Schema(description = "每页大小", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
     private Integer size;
+
+    @Schema(description = "年级", example = "2022")
+    private Integer grade;
 }

@@ -2,6 +2,7 @@ package com.szu.alumni.component.repository.dao.clazz.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.szu.alumni.component.common.dto.community.request.ClassPagesRequest;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
 import com.szu.alumni.component.repository.mapper.ClassMapper;
@@ -45,10 +46,28 @@ public class ClassDaoImpl extends ServiceImpl<ClassMapper, ClassEntity> implemen
     }
 
     @Override
-    public Page<ClassEntity> pageByLeaderUserId(Long leaderUserId, Page<ClassEntity> page) {
+    public Page<ClassEntity> pageByCollegeLeaderId(Long collegeLeaderId, ClassPagesRequest request) {
+        // 管理学院id (0-全部 -1 - 无数据权限 其它对应相应学院id)
         return lambdaQuery()
-                .eq(ClassEntity::getLeaderUserId, leaderUserId)
-                .page(page);
+                .eq(collegeLeaderId != 0, ClassEntity::getCollegeId, collegeLeaderId)
+                .eq(request.getGrade() != null, ClassEntity::getGrade, request.getGrade())
+                .page(new Page<>(request.getCurrent(), request.getSize()));
+    }
+
+    @Override
+    public Boolean deleteClassByLeader(Long collegeLeaderId, Long classId) {
+        return lambdaUpdate()
+                .eq(collegeLeaderId != 0,ClassEntity::getCollegeId, collegeLeaderId)
+                .eq(ClassEntity::getId, classId)
+                .remove();
+    }
+
+    @Override
+    public Boolean updateByIdByLeader(Long collegeLeaderId, ClassEntity classEntity) {
+        return lambdaUpdate()
+                .eq(collegeLeaderId != 0,ClassEntity::getCollegeId, collegeLeaderId)
+                .eq(ClassEntity::getId, classEntity.getId())
+                .update(classEntity);
     }
 }
 

@@ -20,6 +20,12 @@ public final class AuthHeaderConstants {
      */
     public static final String HEADER_USERNAME = "X-Username";
 
+    /**
+     * 仅在用户为学院管理员角色下使用
+     * 管理学院id (0-全部 其它对应相应学院id)请求头Key
+     */
+    public static final String HEADER_COLLEGE_LEADER_ID = "X-College-Leader";
+
 
     /**
      * 私有构造函数，禁止外部实例化

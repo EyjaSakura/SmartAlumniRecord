@@ -52,6 +52,14 @@ public class UserContextHolder {
     }
 
     /**
+     * 管理学院id (0-全部 -1 - 无数据权限 其它对应相应学院id)
+     */
+    public static Long getCollegeLeaderId() {
+        UserContext context = getContext();
+        return context != null ? context.getCollegeLeaderId() : null;
+    }
+
+    /**
      * 清除用户上下文
      */
     public static void clear() {

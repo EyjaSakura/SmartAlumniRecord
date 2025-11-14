@@ -26,6 +26,11 @@ public class AlumniController {
 
     private final AlumniService alumniService;
 
+    /**
+     * 批量上传校友信息
+     * @param alumniList 校友信息 excel导入
+     * @return 错误信息
+     */
     @PostMapping("/batch")
     public Result<List<String>> batchAddAlumni(@RequestExcel List<AlumniExcelVO> alumniList) {
         List<String> errorMessages = alumniService.batchAddAlumni(alumniList);

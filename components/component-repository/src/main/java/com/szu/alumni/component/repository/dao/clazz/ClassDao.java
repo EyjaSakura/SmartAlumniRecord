@@ -2,6 +2,7 @@ package com.szu.alumni.component.repository.dao.clazz;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.szu.alumni.component.common.dto.community.request.ClassPagesRequest;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 
 import java.util.List;
@@ -38,12 +39,23 @@ public interface ClassDao extends IService<ClassEntity> {
     List<ClassEntity> listByGrade(Integer grade);
 
     /**
-     * 根据档长id 对应学院管理员id 查询班级分页
+     * 根据学院管理员的 管理学院id 查询班级分页
      *
-     * @param leaderUserId 档长id
+     * @param collegeLeaderId 档长id
      * @return 班级列表
      */
-    Page<ClassEntity> pageByLeaderUserId(Long leaderUserId, Page<ClassEntity> page);
+    Page<ClassEntity> pageByCollegeLeaderId(Long collegeLeaderId, ClassPagesRequest request);
+
+    /**
+     * 根据管理员的 管理学院id（是否有操作权限） 和班级id 删除班级
+     */
+    Boolean deleteClassByLeader(Long collegeLeaderId, Long classId);
+
+    /**
+     * 根据管理员的 管理学院id（是否有操作权限） 和班级id 修改班级信息
+     */
+    Boolean updateByIdByLeader(Long collegeLeaderId, ClassEntity classEntity);
+
 
 }
 

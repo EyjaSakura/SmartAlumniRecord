@@ -31,5 +31,11 @@ public class UserContext implements Serializable {
      */
     private String username;
 
+    /**
+     * 仅在用户为学院管理员角色下使用
+     * 管理学院id (0-全部 -1 - 无数据权限 其它对应相应学院id)
+     */
+    private Long collegeLeaderId;
+
 }
 

@@ -38,6 +38,7 @@ public class JwtUtil {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userContext.getUserId());
         claims.put("username", userContext.getUsername());
+        claims.put("collegeLeaderId", userContext.getCollegeLeaderId());
 
         // 当前时间
         Date now = new Date();
@@ -79,6 +80,7 @@ public class JwtUtil {
             UserContext userContext = new UserContext();
             userContext.setUserId(claims.get("userId", Long.class));
             userContext.setUsername(claims.get("username", String.class));
+            userContext.setCollegeLeaderId(claims.get("collegeLeaderId", Long.class));
 
             return userContext;
         } catch (Exception e) {

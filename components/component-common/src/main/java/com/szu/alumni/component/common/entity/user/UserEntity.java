@@ -121,6 +121,6 @@ public class UserEntity extends BaseEntity {
 
     // ==================== 权限标识 ====================
     
-    @Schema(description = "是否为档长（0-否，1-是）", example = "0", allowableValues = {"0", "1"})
-    private Integer isClassLeader;
+    @Schema(description = "管理学院id (0-全部 -1 - 无数据权限 其它对应相应学院id)", example = "0")
+    private Long collegeLeaderId;
 }
