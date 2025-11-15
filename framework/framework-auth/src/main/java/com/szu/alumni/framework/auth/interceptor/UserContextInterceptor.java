@@ -1,9 +1,10 @@
-package com.szu.alumni.component.auth.interceptor;
+package com.szu.alumni.framework.auth.interceptor;
 
-import com.baomidou.mybatisplus.core.toolkit.StringUtils;
+import cn.hutool.core.util.StrUtil;
 import com.szu.alumni.framework.auth.constant.AuthHeaderConstants;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
+import io.micrometer.common.util.StringUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;

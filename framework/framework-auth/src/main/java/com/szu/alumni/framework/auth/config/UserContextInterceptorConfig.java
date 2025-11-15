@@ -1,6 +1,6 @@
-package com.szu.alumni.component.auth.config;
+package com.szu.alumni.framework.auth.config;
 
-import com.szu.alumni.component.auth.interceptor.UserContextInterceptor;
+import com.szu.alumni.framework.auth.interceptor.UserContextInterceptor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.lang.NonNull;

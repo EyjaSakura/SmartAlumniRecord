@@ -19,7 +19,6 @@ public class RedisConfig {
 
     /**
      * 创建 RedisChatMemoryRepository
-     * @return
      */
     @Bean
     public RedisChatMemoryRepository redisChatMemoryRepository() {

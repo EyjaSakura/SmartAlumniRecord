@@ -5,6 +5,7 @@ import com.szu.alumni.application.auth.service.AuthService;
 import com.szu.alumni.component.common.dto.auth.request.LoginRequest;
 import com.szu.alumni.component.common.dto.auth.request.RegisterRequest;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
+import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.Result;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -63,7 +64,8 @@ public class AuthController {
      */
     @GetMapping("/test")
     public Result<String> test() {
-        return Result.success("认证服务正常运行！");
+        Long userId = UserContextHolder.getUserId();
+            return Result.success("认证服务正常运行！");
     }
 }
 
