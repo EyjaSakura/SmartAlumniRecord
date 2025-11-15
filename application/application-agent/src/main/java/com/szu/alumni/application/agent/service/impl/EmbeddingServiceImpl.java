@@ -5,6 +5,7 @@ import com.szu.alumni.framework.base.util.JsonUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingRequest;
 import org.springframework.ai.embedding.EmbeddingResponse;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -18,17 +19,17 @@ public class EmbeddingServiceImpl implements EmbeddingService {
 
     private final EmbeddingModel embeddingModel;
     private final VectorStore vectorStore;
-    private final JsonUtil jsonUtil;
     @Override
     public <T> EmbeddingResponse embedding(T data) {
-
-//        return embeddingModel.call(new EmbeddingRequest(List.of(data), null));
+        String json = JsonUtil.toJson(data);
+        return embeddingModel.call(new EmbeddingRequest(List.of(json), null));
     }
 
     @Override
     public <T> void addEmbedding(T data) {
-//        List<Document> documents = List.of(new Document(data));
-//        vectorStore.add(documents);
+        String json = JsonUtil.toJson(data);
+        List<Document> documents = List.of(new Document(json));
+        vectorStore.add(documents);
     }
 
     @Override
@@ -38,6 +39,10 @@ public class EmbeddingServiceImpl implements EmbeddingService {
                 .topK(5)
                 .build();
         return vectorStore.similaritySearch(searchRequest);
+    }
 
+    @Override
+    public void deleteEmbedding() {
+        // TODO: 删除向量
     }
 }

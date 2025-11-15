@@ -10,9 +10,30 @@ import java.util.List;
  */
 public interface EmbeddingService {
 
+    /**
+     * 向量化
+     * @param data
+     * @return
+     * @param <T>
+     */
     <T> EmbeddingResponse embedding(T data);
 
+    /**
+     * 添加向量
+     * @param data
+     * @param <T>
+     */
     <T> void addEmbedding(T data);
 
+    /**
+     * 搜索向量
+     * @param msg
+     * @return
+     */
     List<Document> searchEmbedding(String msg);
+
+    /**
+     * 删除向量
+     */
+    void deleteEmbedding();
 }

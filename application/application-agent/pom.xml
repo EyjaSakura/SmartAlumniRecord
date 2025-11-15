@@ -35,6 +35,12 @@
             <artifactId>framework-base</artifactId>
         </dependency>
 
+        <!-- framework-auth -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-auth</artifactId>
+        </dependency>
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>

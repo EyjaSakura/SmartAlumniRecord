@@ -1,21 +1,20 @@
-package com.szu.alumni.application.agent.controller;
+package com.szu.alumni.application.agent.service.impl;
+
 
 import com.szu.alumni.application.agent.config.image.ImageModelConfig;
-import jakarta.annotation.Resource;
+import com.szu.alumni.application.agent.service.ImageModelService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.ai.image.ImageModel;
 import org.springframework.ai.image.ImagePrompt;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.stereotype.Service;
 
-@RestController
-public class ImageModelController {
-//    @Resource
-//    private DashScopeImageOptions dashScopeImageOptions;
+@Service
+@RequiredArgsConstructor
+public class ImageModelServiceImpl implements ImageModelService {
 
-    @Resource
-    private ImageModel imageModel;
+    private final ImageModel imageModel;
 
-    @GetMapping("/generateImage")
+    @Override
     public String generateImage(String prompt) {
         // 创建 图片提示词模板
         ImagePrompt imagePrompt = new ImagePrompt(prompt, ImageModelConfig.getDashScopeImageOptions());
