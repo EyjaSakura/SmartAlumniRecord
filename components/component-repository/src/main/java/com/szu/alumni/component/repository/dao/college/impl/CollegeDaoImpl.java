@@ -1,7 +1,9 @@
 package com.szu.alumni.component.repository.dao.college.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.repository.dao.college.CollegeDao;
 import com.szu.alumni.component.repository.mapper.CollegeMapper;
@@ -35,9 +37,22 @@ public class CollegeDaoImpl extends ServiceImpl<CollegeMapper, CollegeEntity> im
     }
 
     @Override
-    public Page<CollegeEntity> PageColleges(Page<CollegeEntity> page) {
+    public Page<CollegeEntity> PageColleges(CollegePagesRequest request) {
         // 分页查询学院列表
-        return lambdaQuery().page(page);
+        return lambdaQuery()
+                .like(StrUtil.isNotBlank(request.getCollegeCode()), CollegeEntity::getCollegeCode, request.getCollegeCode())
+                .like(StrUtil.isNotBlank(request.getCollegeName()), CollegeEntity::getCollegeName, request.getCollegeName())
+                .like(StrUtil.isNotBlank(request.getDean()), CollegeEntity::getDean, request.getDean())
+                .eq(request.getStatus() != null, CollegeEntity::getStatus, request.getStatus())
+                .page(new Page<>(request.getCurrent(), request.getSize()));
+    }
+
+    @Override
+    public List<CollegeEntity> dictListEnabledColleges() {
+        return lambdaQuery()
+                .select(CollegeEntity::getId, CollegeEntity::getCollegeName)
+                .list();
+
     }
 }
 

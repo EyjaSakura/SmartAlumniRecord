@@ -41,21 +41,10 @@ public interface ClassDao extends IService<ClassEntity> {
     /**
      * 根据学院管理员的 管理学院id 查询班级分页
      *
-     * @param collegeLeaderId 档长id
+     * @param requestCollegeId 档长id
      * @return 班级列表
      */
-    Page<ClassEntity> pageByCollegeLeaderId(Long collegeLeaderId, ClassPagesRequest request);
-
-    /**
-     * 根据管理员的 管理学院id（是否有操作权限） 和班级id 删除班级
-     */
-    Boolean deleteClassByLeader(Long collegeLeaderId, Long classId);
-
-    /**
-     * 根据管理员的 管理学院id（是否有操作权限） 和班级id 修改班级信息
-     */
-    Boolean updateByIdByLeader(Long collegeLeaderId, ClassEntity classEntity);
-
+    Page<ClassEntity> pageByCollegeId(Long requestCollegeId, ClassPagesRequest request);
 
 }
 

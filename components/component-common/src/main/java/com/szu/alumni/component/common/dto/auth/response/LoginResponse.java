@@ -47,6 +47,11 @@ public class LoginResponse implements Serializable {
     private String avatar;
 
     /**
+     * 管理学院ID
+     */
+    private Long collegeLeaderId;
+
+    /**
      * 权限树
      * 支持前端根据权限标识动态生成页面元素
      */

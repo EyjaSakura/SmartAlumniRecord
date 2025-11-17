@@ -46,28 +46,15 @@ public class ClassDaoImpl extends ServiceImpl<ClassMapper, ClassEntity> implemen
     }
 
     @Override
-    public Page<ClassEntity> pageByCollegeLeaderId(Long collegeLeaderId, ClassPagesRequest request) {
+    public Page<ClassEntity> pageByCollegeId(Long requestCollegeId, ClassPagesRequest request) {
         // 管理学院id (0-全部 -1 - 无数据权限 其它对应相应学院id)
         return lambdaQuery()
-                .eq(collegeLeaderId != 0, ClassEntity::getCollegeId, collegeLeaderId)
+                .eq(requestCollegeId != 0, ClassEntity::getCollegeId, requestCollegeId)
                 .eq(request.getGrade() != null, ClassEntity::getGrade, request.getGrade())
+                .like(request.getClassName() != null, ClassEntity::getClassName, request.getClassName())
+                .eq(request.getClassType() != null, ClassEntity::getClassType, request.getClassType())
+                .eq(request.getStatus() != null, ClassEntity::getStatus, request.getStatus())
                 .page(new Page<>(request.getCurrent(), request.getSize()));
-    }
-
-    @Override
-    public Boolean deleteClassByLeader(Long collegeLeaderId, Long classId) {
-        return lambdaUpdate()
-                .eq(collegeLeaderId != 0,ClassEntity::getCollegeId, collegeLeaderId)
-                .eq(ClassEntity::getId, classId)
-                .remove();
-    }
-
-    @Override
-    public Boolean updateByIdByLeader(Long collegeLeaderId, ClassEntity classEntity) {
-        return lambdaUpdate()
-                .eq(collegeLeaderId != 0,ClassEntity::getCollegeId, collegeLeaderId)
-                .eq(ClassEntity::getId, classEntity.getId())
-                .update(classEntity);
     }
 }
 
