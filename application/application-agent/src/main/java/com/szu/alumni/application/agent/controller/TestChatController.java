@@ -34,7 +34,7 @@ public class TestChatController {
                 "其他的回答：我不太清楚哦！";
         return qwenClient.prompt()
                 .system(systemPrompt)
-                .user(message)
+                .user("以html格式返回我的问题：" + message)
                 .advisors(advisorSpec -> advisorSpec.param(CONVERSATION_ID, userId))
                 .stream()
                 .content();
