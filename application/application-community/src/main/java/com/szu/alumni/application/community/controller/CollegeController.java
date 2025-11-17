@@ -3,12 +3,15 @@ package com.szu.alumni.application.community.controller;
 import com.szu.alumni.application.community.service.CollegeService;
 import com.szu.alumni.component.auth.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
+import com.szu.alumni.component.common.dto.community.response.CollegeDictResponse;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.common.vo.PageResult;
 import com.szu.alumni.framework.base.response.Result;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 学院信息控制器
@@ -64,5 +67,9 @@ public class CollegeController {
     @RequirePermission("college:update")
     public Result<Boolean> updateCollege(@RequestBody CollegeEntity college) {
         return Result.success(collegeService.updateCollege(college));
+    }
+    @GetMapping("/dict")
+    public Result<CollegeDictResponse> getCollegeDict() {
+        return Result.success(collegeService.getCollegeDict());
     }
 }

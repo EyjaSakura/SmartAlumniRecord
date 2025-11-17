@@ -3,12 +3,16 @@ package com.szu.alumni.application.community.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.community.service.CollegeService;
 import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
+import com.szu.alumni.component.common.dto.community.response.CollegeDictResponse;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.common.vo.PageResult;
 import com.szu.alumni.component.repository.dao.college.CollegeDao;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.List;
 
 /**
  * Created by IntelliJ IDEA.
@@ -30,7 +34,7 @@ public class CollegeServiceImpl implements CollegeService {
     @Override
     public PageResult<CollegeEntity> getCollegePages(CollegePagesRequest request) {
 
-        Page<CollegeEntity> collegeEntityPage = collegeDao.PageColleges(new Page<>(request.getCurrent(), request.getSize()));
+        Page<CollegeEntity> collegeEntityPage = collegeDao.PageColleges(request);
         return new PageResult<>(collegeEntityPage.getRecords(), collegeEntityPage.getTotal(), collegeEntityPage.getCurrent(), collegeEntityPage.getSize());
     }
 
@@ -62,5 +66,18 @@ public class CollegeServiceImpl implements CollegeService {
     @Override
     public Boolean updateCollege(CollegeEntity college) {
         return collegeDao.updateById(college);
+    }
+
+    @Override
+    public CollegeDictResponse getCollegeDict() {
+        // 获取学院列表
+        List<CollegeEntity> collegeEntities = collegeDao.dictListEnabledColleges();
+        // 构造学院字典
+        CollegeDictResponse collegeDictResponse = new CollegeDictResponse();
+        collegeDictResponse.setCollegeDict(new HashMap<>());
+        for (CollegeEntity collegeEntity : collegeEntities){
+            collegeDictResponse.getCollegeDict().put(collegeEntity.getId(), collegeEntity.getCollegeName());
+        }
+        return collegeDictResponse;
     }
 }

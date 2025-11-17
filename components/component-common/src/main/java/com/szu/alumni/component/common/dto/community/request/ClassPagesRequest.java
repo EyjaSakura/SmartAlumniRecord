@@ -22,4 +22,16 @@ public class ClassPagesRequest implements Serializable {
 
     @Schema(description = "年级", example = "2022")
     private Integer grade;
+
+    @Schema(description = "所属学院ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
+    private Long collegeId;
+
+    @Schema(description = "班级名称", example = "计算机2020级1班", requiredMode = Schema.RequiredMode.REQUIRED)
+    private String className;
+
+    @Schema(description = "班级类型（1-本科，2-硕士，3-博士）", example = "1", allowableValues = {"1", "2", "3"})
+    private Integer classType;
+
+    @Schema(description = "状态（0-禁用，1-启用）", example = "1", allowableValues = {"0", "1"})
+    private Integer status;
 }
