@@ -581,6 +581,37 @@ public class RedisClient {
     }
 
     /**
+     * 从Set集合中移除元素
+     * 注意：如果Set中存储的是序列化后的JSON字符串，这里也需要序列化要删除的元素
+     *
+     * @param key    Set键
+     * @param values 要移除的元素
+     */
+    public void srem(String key, String... values) {
+        try {
+            if (values == null || values.length == 0) {
+                return;
+            }
+            // 序列化要删除的元素（与sset存储时保持一致）
+            List<String> jsonValues = new ArrayList<>();
+            for (String value : values) {
+                String jsonValue = JsonUtil.toJson(value);
+                if (jsonValue != null) {
+                    jsonValues.add(jsonValue);
+                }
+            }
+            if (jsonValues.isEmpty()) {
+                return;
+            }
+            // 调用RedisUtil从Set集合中移除元素
+            redisUtil.srem(key, jsonValues.toArray());
+        } catch (Exception e) {
+            log.error("Redis srem失败, key: {}, values: {}", key, Arrays.toString(values), e);
+        }
+    }
+
+
+    /**
      * 删除缓存
      *
      * @param keys 键集合

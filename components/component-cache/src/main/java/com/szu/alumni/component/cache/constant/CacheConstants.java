@@ -127,5 +127,46 @@ public class CacheConstants {
     public static String getUserPermissionCacheKey(Long userId) {
         return USER_PERMISSION_STRING_KEY + userId;
     }
+
+    /**
+     * 生成用户Token缓存键（单设备模式）
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getUserTokenKey(Long userId) {
+        return USER_CACHE_PREFIX + "token:" + userId;
+    }
+
+    /**
+     * Token反向索引缓存键
+     *
+     * @param token Token值
+     * @return 缓存键
+     */
+    public static String getTokenUserKey(String token) {
+        return TOKEN_CACHE_PREFIX + "user:" + token;
+    }
+
+    /**
+     * 用户设备列表缓存键（多设备模式）
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getUserDevicesKey(Long userId) {
+        return USER_CACHE_PREFIX + "devices:" + userId;
+    }
+
+    /**
+     * 设备详情缓存键（多设备模式）
+     *
+     * @param userId   用户ID
+     * @param deviceId 设备ID
+     * @return 缓存键
+     */
+    public static String getDeviceKey(Long userId, String deviceId) {
+        return USER_CACHE_PREFIX + "device:" + userId + ":" + deviceId;
+    }
 }
 

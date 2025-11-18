@@ -2,11 +2,14 @@ package com.szu.alumni.application.auth.controller;
 
 import cn.hutool.core.util.StrUtil;
 import com.szu.alumni.application.auth.service.AuthService;
+import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.common.dto.auth.request.LoginRequest;
 import com.szu.alumni.component.common.dto.auth.request.RegisterRequest;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
+import com.szu.alumni.framework.auth.jwt.JwtUtil;
 import com.szu.alumni.framework.base.response.Result;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +28,8 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final TokenService tokenService;
+    private final JwtUtil jwtUtil;
 
 
     /**
@@ -55,6 +60,27 @@ public class AuthController {
         Boolean result = authService.register(registerRequest.getUsername(), registerRequest.getPassword(), registerRequest.getNickname(), null);
         // 返回成功响应
         return Result.success("注册成功", result);
+    }
+
+    /**
+     * 用户登出接口
+     *
+     * @param request HTTP请求
+     * @return 登出结果
+     */
+    @PostMapping("/logout")
+    public Result<Boolean> logout(HttpServletRequest request) {
+        // 从请求头中提取Token
+        String authHeader = request.getHeader("Authorization");
+        String token = jwtUtil.extractToken(authHeader);
+
+        if (token != null) {
+            // 调用TokenService删除Token
+            tokenService.logout(token);
+            log.info("用户登出成功: userId={}", UserContextHolder.getUserId());
+        }
+
+        return Result.success("登出成功", true);
     }
 
     /**
