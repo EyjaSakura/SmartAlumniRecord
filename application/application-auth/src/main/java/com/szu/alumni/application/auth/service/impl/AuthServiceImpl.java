@@ -4,6 +4,7 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.crypto.digest.DigestUtil;
 import com.szu.alumni.application.auth.service.AuthService;
 import com.szu.alumni.component.auth.service.PermissionService;
+import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;
 import com.szu.alumni.component.cache.utils.RedisClient;
@@ -19,6 +20,8 @@ import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.jwt.JwtUtil;
+import com.szu.alumni.framework.auth.util.DeviceInfo;
+import com.szu.alumni.framework.auth.util.DeviceUtil;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import com.szu.alumni.framework.wx.model.WxJscode2SessionResult;
@@ -53,6 +56,7 @@ public class AuthServiceImpl implements AuthService {
     private final RedisClient redisClient;
     private final PermissionService permissionService;
     private final WxService wxService;
+    private final TokenService tokenService;
 
 
     /**
@@ -123,9 +127,20 @@ public class AuthServiceImpl implements AuthService {
                 .username(user.getUsername())
                 .collegeLeaderId(user.getCollegeLeaderId())
                 .build();
-        
+
+        // 获取设备对象
+        DeviceInfo deviceInfo = DeviceUtil.getDeviceInfo();
+
+        // 检查设备是否登录
+        DeviceInfo deviceInfoByCache = redisClient.get(CacheConstants.getDeviceKey(user.getId(), deviceInfo.getDeviceId()), DeviceInfo.class);
+        AssertUtil.isTrue(deviceInfoByCache == null, ResultCode.ALREADY_LOGGED_IN);
+
         // 生成Token
         String token = jwtUtil.generateToken(userContext);
+        deviceInfo.setToken(token);
+
+        // 存储Token到Redis（通过TokenService，支持多设备登录）
+        tokenService.saveToken(user.getId(), deviceInfo);
 
         // 构建登录响应
         return LoginResponse.builder()

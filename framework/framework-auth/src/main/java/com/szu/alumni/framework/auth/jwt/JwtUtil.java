@@ -1,6 +1,5 @@
 package com.szu.alumni.framework.auth.jwt;
 
-import cn.hutool.core.date.DateUtil;
 import com.szu.alumni.framework.auth.context.UserContext;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -29,6 +28,8 @@ public class JwtUtil {
 
     /**
      * 生成JWT Token
+     * 注意：设置过期时间用于续期判断，但Token的有效性由Redis中的TTL控制
+     * JWT的过期时间仅用于判断是否需要续期，实际有效性由Redis TTL决定
      *
      * @param userContext 用户上下文
      * @return Token字符串
@@ -42,24 +43,25 @@ public class JwtUtil {
 
         // 当前时间
         Date now = new Date();
-        // 过期时间
-        Date expirationDate = DateUtil.offsetMillisecond(now, jwtProperties.getExpiration().intValue());
+        // 过期时间（用于续期判断，但实际有效性由Redis TTL控制）
+        Date expirationDate = new Date(now.getTime() + jwtProperties.getExpiration());
 
         // 生成密钥
         SecretKey key = Keys.hmacShaKeyFor(jwtProperties.getSecret().getBytes(StandardCharsets.UTF_8));
 
-        // 生成Token
+        // 生成Token（设置过期时间用于续期判断，但实际有效性由Redis控制）
         return Jwts.builder()
                 .claims(claims)
                 .subject(userContext.getUserId().toString())
                 .issuedAt(now)
-                .expiration(expirationDate)
+                .expiration(expirationDate)  // 设置过期时间，用于续期判断
                 .signWith(key)
                 .compact();
     }
 
     /**
      * 解析JWT Token
+     * 注意：不检查过期时间，Token的有效性由Redis中的TTL控制
      *
      * @param token Token字符串
      * @return 用户上下文
@@ -69,9 +71,10 @@ public class JwtUtil {
             // 生成密钥
             SecretKey key = Keys.hmacShaKeyFor(jwtProperties.getSecret().getBytes(StandardCharsets.UTF_8));
 
-            // 解析Token获取Claims
+            // 解析Token获取Claims（不验证过期时间）
             Claims claims = Jwts.parser()
                     .verifyWith(key)
+                    .clockSkewSeconds(Long.MAX_VALUE / 1000) // 设置时钟偏移为最大值，避免过期校验
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
@@ -90,25 +93,28 @@ public class JwtUtil {
     }
 
     /**
-     * 验证Token是否有效
+     * 验证Token签名是否有效（不检查过期时间）
+     * Token的有效性由Redis中的TTL控制，不依赖JWT的过期时间
      *
      * @param token Token字符串
-     * @return true-有效，false-无效
+     * @return true-签名有效，false-签名无效
      */
     public boolean validateToken(String token) {
         try {
             // 生成密钥
             SecretKey key = Keys.hmacShaKeyFor(jwtProperties.getSecret().getBytes(StandardCharsets.UTF_8));
 
-            // 解析Token（会自动验证签名和过期时间）
+            // 解析Token（只验证签名，不验证过期时间）
+            // 使用clockSkew设置为Long.MAX_VALUE，避免过期时间校验
             Jwts.parser()
                     .verifyWith(key)
+                    .clockSkewSeconds(Long.MAX_VALUE / 1000) // 设置时钟偏移为最大值，避免过期校验
                     .build()
                     .parseSignedClaims(token);
 
             return true;
         } catch (Exception e) {
-            log.error("Token验证失败：{}", e.getMessage());
+            log.error("Token签名验证失败：{}", e.getMessage());
             return false;
         }
     }

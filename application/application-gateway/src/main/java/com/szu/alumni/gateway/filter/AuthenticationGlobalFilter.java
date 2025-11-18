@@ -2,6 +2,7 @@ package com.szu.alumni.gateway.filter;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.framework.auth.constant.AuthHeaderConstants;
 import com.szu.alumni.framework.auth.context.UserContext;
@@ -41,6 +42,7 @@ public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
     private final JwtUtil jwtUtil;
     private final ObjectMapper objectMapper;
     private final AuthWhiteListProperties whiteListProperties;
+    private final TokenService tokenService;
     
     /**
      * 路径匹配器，支持通配符匹配
@@ -63,14 +65,30 @@ public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
         String authHeader = request.getHeaders().getFirst(SystemConstants.TOKEN_HEADER);
         String token = jwtUtil.extractToken(authHeader);
 
-        // 验证Token是否有效
+        // 1. 验证Token格式和签名（JWT验证）
         if (!jwtUtil.validateToken(token)) {
             log.warn("Token验证失败：{}", token);
             // 拦截请求，返回401未授权
             return unauthorizedResponse(exchange);
         }
 
-        // 解析Token获取用户信息
+        // 2. 从Redis查询Token是否存在（Token有效性由Redis TTL控制）
+        if (!tokenService.validateToken(token)) {
+            log.warn("Token不存在于Redis：{}", token);
+            // 拦截请求，返回401未授权
+            return unauthorizedResponse(exchange);
+        }
+
+        // 3. 检查Token是否需要续期（根据JWT过期时间和配置的刷新阈值）
+        if (tokenService.shouldRefreshToken(token)) {
+            tokenService.refreshToken(token);
+            log.debug("Token已续期: token={}", token);
+        }
+
+        // 4. 更新最后访问时间
+        tokenService.updateLastAccessTime(token);
+
+        // 5. 解析Token获取用户信息
         UserContext userContext = jwtUtil.parseToken(token);
 
         // 将用户信息添加到请求头，传递给下游服务

@@ -17,10 +17,3 @@ spring:
       - nacos:application.yml
       - nacos:${spring.application.name}.yml
 
-# JWT配置
-jwt:
-  secret: SmartAlumniRecordSecretKeyForJWT2024
-  expiration: 604800000
-  header: Authorization
-  token-prefix: "Bearer "
-
