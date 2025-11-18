@@ -5,7 +5,6 @@ import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.cache.TokenInfo;
-import com.szu.alumni.framework.auth.jwt.JwtUtil;
 import com.szu.alumni.framework.auth.util.DeviceInfo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +24,6 @@ public class TokenServiceImpl implements TokenService {
 
     private final RedisClient redisClient;
     private final TokenProperties tokenProperties;
-    private final JwtUtil jwtUtil;
 
     @Override
     public void saveToken(Long userId, DeviceInfo deviceInfo) {
@@ -100,19 +98,11 @@ public class TokenServiceImpl implements TokenService {
     @Override
     public boolean shouldRefreshToken(String token) {
         try {
-            // 获取JWT Token的过期时间
-            Long expirationTime = jwtUtil.getExpirationTime(token);
-            if (expirationTime == null) {
-                return false;
-            }
-
-            // 计算剩余时间
-            long currentTime = System.currentTimeMillis();
-            long remainingTime = expirationTime - currentTime;
-            long refreshThreshold = tokenProperties.getRefreshThreshold();
+            // Token的剩余过期时间
+            Long expire = redisClient.getExpire(CacheConstants.getTokenUserKey(token));
 
             // 如果剩余时间小于刷新阈值，则需要续期
-            return remainingTime > 0 && remainingTime < refreshThreshold;
+            return expire < tokenProperties.getRefreshThreshold();
         } catch (Exception e) {
             log.error("检查Token是否需要续期失败: token={}", token, e);
             return false;

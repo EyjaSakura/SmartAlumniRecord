@@ -132,35 +132,5 @@ public class JwtUtil {
         }
         return null;
     }
-
-    /**
-     * 获取Token的过期时间
-     * 注意：如果Token生成时没有设置过期时间，此方法返回null
-     * Token的有效性由Redis中的TTL控制，不依赖JWT的过期时间
-     *
-     * @param token Token字符串
-     * @return 过期时间（时间戳，毫秒），如果Token无效或没有过期时间返回null
-     */
-    public Long getExpirationTime(String token) {
-        try {
-            // 生成密钥
-            SecretKey key = Keys.hmacShaKeyFor(jwtProperties.getSecret().getBytes(StandardCharsets.UTF_8));
-
-            // 解析Token获取Claims（不验证过期时间）
-            Claims claims = Jwts.parser()
-                    .verifyWith(key)
-                    .clockSkewSeconds(Long.MAX_VALUE / 1000) // 设置时钟偏移为最大值，避免过期校验
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
-
-            // 获取过期时间（可能为null，因为Token生成时可能没有设置过期时间）
-            Date expiration = claims.getExpiration();
-            return expiration != null ? expiration.getTime() : null;
-        } catch (Exception e) {
-            log.error("获取Token过期时间失败：{}", e.getMessage());
-            return null;
-        }
-    }
 }
 
