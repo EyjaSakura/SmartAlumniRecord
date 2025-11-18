@@ -676,6 +676,22 @@ public class RedisClient {
     }
 
     /**
+     * 获取Key的剩余过期时间
+     *
+     * @param key 缓存键
+     * @return 剩余过期时间（秒），-1表示永不过期，-2表示key不存在
+     */
+    public Long getExpire(String key) {
+        try {
+            // 调用RedisUtil获取Key的剩余过期时间
+            return redisUtil.getExpire(key);
+        } catch (Exception e) {
+            log.error("Redis getExpire失败, key: {}", key, e);
+            return -2L;
+        }
+    }
+
+    /**
      * 根据前缀删除所有匹配的key
      *
      * @param prefix 前缀
