@@ -133,14 +133,18 @@ public class AuthServiceImpl implements AuthService {
 
         // 检查设备是否登录
         DeviceInfo deviceInfoByCache = redisClient.get(CacheConstants.getDeviceKey(user.getId(), deviceInfo.getDeviceId()), DeviceInfo.class);
-        AssertUtil.isTrue(deviceInfoByCache == null, ResultCode.ALREADY_LOGGED_IN);
+        //AssertUtil.isTrue(deviceInfoByCache == null, ResultCode.ALREADY_LOGGED_IN);
+        String token = null;
+        if (deviceInfoByCache != null) {
+            token = deviceInfoByCache.getToken();
+        } else {
+            // 生成Token
+            token = jwtUtil.generateToken(userContext);
+            deviceInfo.setToken(token);
 
-        // 生成Token
-        String token = jwtUtil.generateToken(userContext);
-        deviceInfo.setToken(token);
-
-        // 存储Token到Redis（通过TokenService，支持多设备登录）
-        tokenService.saveToken(user.getId(), deviceInfo);
+            // 存储Token到Redis（通过TokenService，支持多设备登录）
+            tokenService.saveToken(user.getId(), deviceInfo);
+        }
 
         // 构建登录响应
         return LoginResponse.builder()
