@@ -25,6 +25,10 @@ public class UpdateUserRolesRequest implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    @NotNull(message = "用户ID不能为空")
+    @Schema(description = "用户ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
+    private Long userId;
+
     /**
      * 角色ID列表（会覆盖用户现有的所有角色）
      */

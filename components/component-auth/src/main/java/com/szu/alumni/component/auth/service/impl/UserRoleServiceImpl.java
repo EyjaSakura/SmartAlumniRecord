@@ -4,11 +4,10 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import com.szu.alumni.component.auth.service.UserRoleService;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
-import com.szu.alumni.component.common.dto.user.request.AssignRolesRequest;
-import com.szu.alumni.component.common.dto.user.request.RemoveRolesRequest;
 import com.szu.alumni.component.common.dto.user.request.UpdateUserRolesRequest;
 import com.szu.alumni.component.common.entity.relation.UserRoleEntity;
 import com.szu.alumni.component.common.entity.role.RoleEntity;
+import com.szu.alumni.component.common.enums.RoleEnum;
 import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
 import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.framework.base.response.ResultCode;
@@ -36,116 +35,35 @@ public class UserRoleServiceImpl implements UserRoleService {
     private final RoleDao roleDao;
 
     /**
-     * 给用户分配角色
-     * 添加用户的角色（不会删除原有角色）
-     * 
-     * @param request 分配角色请求
-     * @return 是否成功
-     */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Boolean assignRoles(AssignRolesRequest request) {
-        log.info("开始给用户分配角色：userId={}, roleIds={}", request.getUserId(), request.getRoleIds());
-        
-        // 参数校验
-        AssertUtil.notNull(request.getUserId(), ResultCode.BAD_REQUEST);
-        AssertUtil.notEmpty(request.getRoleIds(), ResultCode.BAD_REQUEST);
-        
-        // 验证角色是否存在
-        List<RoleEntity> roles = roleDao.listByIds(request.getRoleIds());
-        AssertUtil.isTrue(
-                roles.size() == request.getRoleIds().size(),
-                "存在不存在的角色ID"
-        );
-        
-        // 查询用户已有的角色ID
-        List<Long> existingRoleIds = userRoleDao.listRoleIdsByUserId(request.getUserId());
-        
-        // 过滤掉已经存在的角色，只添加新角色
-        List<Long> newRoleIds = request.getRoleIds().stream()
-                .filter(roleId -> !existingRoleIds.contains(roleId))
-                .collect(Collectors.toList());
-        
-        if (CollUtil.isEmpty(newRoleIds)) {
-            log.info("用户已拥有所有指定角色，无需重复分配：userId={}", request.getUserId());
-            return Boolean.TRUE;
-        }
-        
-        // 批量插入用户角色关联记录
-        List<UserRoleEntity> userRoleEntities = newRoleIds.stream()
-                .map(roleId -> UserRoleEntity.builder()
-                        .userId(request.getUserId())
-                        .roleId(roleId)
-                        .build())
-                .collect(Collectors.toList());
-        
-        // 保存用户角色关联
-        boolean success = userRoleDao.saveBatch(userRoleEntities);
-        AssertUtil.isTrue(success, ResultCode.INTERNAL_SERVER_ERROR);
-        
-        log.info("用户角色分配成功：userId={}, 新增角色数量={}", request.getUserId(), newRoleIds.size());
-        return Boolean.TRUE;
-    }
-
-    /**
-     * 移除用户角色
-     * 移除用户的指定角色
-     * 
-     * @param request 移除角色请求
-     * @return 是否成功
-     */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Boolean removeRoles(RemoveRolesRequest request) {
-        log.info("开始移除用户角色：userId={}, roleIds={}", request.getUserId(), request.getRoleIds());
-        
-        // 参数校验
-        AssertUtil.notNull(request.getUserId(), ResultCode.BAD_REQUEST);
-        AssertUtil.notEmpty(request.getRoleIds(), ResultCode.BAD_REQUEST);
-        
-        // 删除用户角色关联
-        boolean success = userRoleDao.lambdaUpdate()
-                .eq(UserRoleEntity::getUserId, request.getUserId())
-                .in(UserRoleEntity::getRoleId, request.getRoleIds())
-                .remove();
-        
-        log.info("用户角色移除成功：userId={}, roleIds={}, result={}", 
-                request.getUserId(), request.getRoleIds(), success);
-        
-        return Boolean.TRUE;
-    }
-
-    /**
      * 更新用户角色（覆盖式更新）
      * 先清空用户现有角色，再分配新角色
-     * 
-     * @param userId 用户ID
+     *
      * @param request 更新用户角色请求
      * @return 是否成功
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean updateUserRoles(Long userId, UpdateUserRolesRequest request) {
+    public Boolean updateUserRoles(UpdateUserRolesRequest request) {
+        Long userId = request.getUserId();
         log.info("开始更新用户角色（覆盖式）：userId={}, newRoleIds={}", userId, request.getRoleIds());
-        
-        // 参数校验
-        AssertUtil.notNull(userId, ResultCode.BAD_REQUEST);
-        AssertUtil.notNull(request.getRoleIds(), ResultCode.BAD_REQUEST);
-        
-        // 如果新角色列表为空，只删除现有角色
+        // 如果新角色列表为空，只删除现有角色，新增普通角色
         if (CollUtil.isEmpty(request.getRoleIds())) {
             // 删除用户的所有角色
             userRoleDao.deleteByUserId(userId);
-            log.info("用户角色已清空：userId={}", userId);
+            // 添加普通角色
+            RoleEntity oneByRoleCode = roleDao.getOneByRoleCode(RoleEnum.USER.getRoleCode());
+            UserRoleEntity userRole = UserRoleEntity.builder()
+                    .userId(userId)
+                    .roleId(oneByRoleCode.getId())
+                    .build();
+            userRoleDao.save(userRole);
+            log.info("用户角色已重置：userId={}", userId);
             return Boolean.TRUE;
         }
         
         // 验证角色是否存在
         List<RoleEntity> roles = roleDao.listByIds(request.getRoleIds());
-        AssertUtil.isTrue(
-                roles.size() == request.getRoleIds().size(),
-                "存在不存在的角色ID"
-        );
+        AssertUtil.isTrue(roles.size() == request.getRoleIds().size(), "存在不存在的角色ID");
         
         // 先删除用户的所有角色
         userRoleDao.deleteByUserId(userId);
