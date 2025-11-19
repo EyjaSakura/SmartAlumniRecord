@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
+import lombok.experimental.Accessors;
 
 /**
  * 角色实体类
@@ -16,6 +17,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @TableName("tb_role")
+@Accessors(chain = true)
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "角色实体")
 public class RoleEntity extends BaseEntity {

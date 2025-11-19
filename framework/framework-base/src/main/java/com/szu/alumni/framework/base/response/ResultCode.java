@@ -52,6 +52,7 @@ public enum ResultCode {
     PERMISSION_NOT_FOUND(1010, "权限不足"),
     NO_LOGIN(1011, "用户未登录，请先登录"),
     ALREADY_LOGGED_IN(1012, "当前设备已登录，请勿重复登录"),
+    BASE_ROLE_CANNOT_BE_DELETED(1013, "基础角色无法删除"),
 
 
     /**

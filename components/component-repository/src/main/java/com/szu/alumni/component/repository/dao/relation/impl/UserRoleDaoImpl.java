@@ -46,5 +46,12 @@ public class UserRoleDaoImpl extends ServiceImpl<UserRoleMapper, UserRoleEntity>
                 .eq(UserRoleEntity::getUserId, userId)
                 .remove();
     }
+
+    @Override
+    public void deleteByRoleId(Long roleId) {
+        lambdaUpdate()
+                .eq(UserRoleEntity::getRoleId, roleId)
+                .remove();
+    }
 }
 

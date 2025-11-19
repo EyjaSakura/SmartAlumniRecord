@@ -27,13 +27,13 @@ public class RoleQueryRequest implements Serializable {
      * 当前页码（从1开始）
      */
     @Schema(description = "当前页码（从1开始）", example = "1")
-    private Long current;
+    private Long current = 1L;
 
     /**
      * 每页大小
      */
     @Schema(description = "每页大小", example = "10")
-    private Long size;
+    private Long size = 10L;
 
     /**
      * 角色编码（模糊查询）
