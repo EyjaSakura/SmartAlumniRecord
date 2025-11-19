@@ -1,7 +1,7 @@
 package com.szu.alumni.application.community.controller;
 
 import com.szu.alumni.application.community.service.CollegeService;
-import com.szu.alumni.component.auth.annotation.RequirePermission;
+import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
 import com.szu.alumni.component.common.dto.community.response.CollegeDictResponse;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;

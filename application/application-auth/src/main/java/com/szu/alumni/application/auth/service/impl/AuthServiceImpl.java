@@ -3,7 +3,7 @@ package com.szu.alumni.application.auth.service.impl;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.crypto.digest.DigestUtil;
 import com.szu.alumni.application.auth.service.AuthService;
-import com.szu.alumni.component.auth.service.PermissionService;
+import com.szu.alumni.application.auth.service.PermissionService;
 import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;

@@ -1,7 +1,7 @@
 package com.szu.alumni.application.community.controller;
 
 import com.szu.alumni.application.community.service.AlumniService;
-import com.szu.alumni.component.auth.annotation.RequirePermission;
+import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.entity.alumni.AlumniEntity;
 import com.szu.alumni.component.common.vo.AlumniExcelVO;
 import com.szu.alumni.framework.base.response.Result;

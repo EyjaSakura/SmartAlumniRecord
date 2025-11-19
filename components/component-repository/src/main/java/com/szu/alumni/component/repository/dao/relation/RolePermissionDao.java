@@ -58,5 +58,12 @@ public interface RolePermissionDao extends IService<RolePermissionEntity> {
      * @return
      */
     List<Long> listIdsByRoleId(Long roleId);
+
+    /**
+     * 根据角色ID列表查询权限ID列表
+     * @param roleIds
+     * @return
+     */
+    List<Long> listPermissionIdsByRoleIds(List<Long> roleIds);
 }
 

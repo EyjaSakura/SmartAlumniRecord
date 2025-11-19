@@ -1,4 +1,4 @@
-package com.szu.alumni.component.auth.annotation;
+package com.szu.alumni.component.aop.annotation;
 
 import java.lang.annotation.*;
 

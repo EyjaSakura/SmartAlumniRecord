@@ -1,8 +1,10 @@
-package com.szu.alumni.component.auth.service.impl;
+package com.szu.alumni.application.auth.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
-import com.szu.alumni.component.auth.service.UserRoleService;
+import com.szu.alumni.application.auth.service.UserRoleService;
+import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
+import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UpdateUserRolesRequest;
 import com.szu.alumni.component.common.entity.relation.UserRoleEntity;
@@ -43,6 +45,7 @@ public class UserRoleServiceImpl implements UserRoleService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @CacheDoubleDelete(prefix = CacheConstants.USER_PERMISSION_STRING_KEY)
     public Boolean updateUserRoles(UpdateUserRolesRequest request) {
         Long userId = request.getUserId();
         log.info("开始更新用户角色（覆盖式）：userId={}, newRoleIds={}", userId, request.getRoleIds());

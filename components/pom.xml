@@ -23,6 +23,7 @@
         <module>component-repository</module>
         <module>component-cache</module>
         <module>component-auth</module>
+        <module>component-aop</module>
     </modules>
 </project>
 
