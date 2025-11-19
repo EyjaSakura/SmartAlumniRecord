@@ -3,7 +3,7 @@ package com.szu.alumni.application.auth.service.impl;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.crypto.digest.DigestUtil;
 import com.szu.alumni.application.auth.service.AuthService;
-import com.szu.alumni.component.auth.service.PermissionService;
+import com.szu.alumni.application.auth.service.PermissionService;
 import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;
@@ -82,6 +82,7 @@ public class AuthServiceImpl implements AuthService {
      * @return 登录响应
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public LoginResponse login(String wxMpCode) {
         AssertUtil.isTrue(StringUtil.isNotBlank(wxMpCode), ResultCode.WX_MP_CODE_NULL);
         WxJscode2SessionResult wxJscode2SessionResult = wxService.jsCode2Session(wxMpCode);
@@ -119,7 +120,7 @@ public class AuthServiceImpl implements AuthService {
 
         // 获取用户权限字符串并存到redis
         Set<String> permissionsByPermissionTree = permissionService.getPermissionsByPermissionTree(permissionTree);
-        redisClient.set(CacheConstants.getUserPermissionCacheKey(user.getId()), permissionsByPermissionTree);
+        redisClient.set(CacheConstants.getUserPermissionCacheKey(user.getId()), permissionsByPermissionTree, 60 * 60 * 24);
 
         // 构建用户上下文
         UserContext userContext = UserContext.builder()
@@ -134,7 +135,7 @@ public class AuthServiceImpl implements AuthService {
         // 检查设备是否登录
         DeviceInfo deviceInfoByCache = redisClient.get(CacheConstants.getDeviceKey(user.getId(), deviceInfo.getDeviceId()), DeviceInfo.class);
         //AssertUtil.isTrue(deviceInfoByCache == null, ResultCode.ALREADY_LOGGED_IN);
-        String token = null;
+        String token;
         if (deviceInfoByCache != null) {
             token = deviceInfoByCache.getToken();
         } else {
@@ -231,7 +232,8 @@ public class AuthServiceImpl implements AuthService {
      * 
      * @param openId 微信小程序登录凭证
      */
-    private void registerByWxOpenId(String openId) {
+    @Transactional(rollbackFor = Exception.class)
+    public void registerByWxOpenId(String openId) {
         // 生成唯一的用户名（使用UUID的简化形式）
         String password = "123456";
         String nickname = "微信用户_" + IdUtil.simpleUUID().substring(0, 8);

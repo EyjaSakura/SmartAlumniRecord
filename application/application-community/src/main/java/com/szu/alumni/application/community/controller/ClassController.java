@@ -1,7 +1,7 @@
 package com.szu.alumni.application.community.controller;
 
 import com.szu.alumni.application.community.service.ClassService;
-import com.szu.alumni.component.auth.annotation.RequirePermission;
+import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.community.request.ClassPagesRequest;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.common.vo.PageResult;

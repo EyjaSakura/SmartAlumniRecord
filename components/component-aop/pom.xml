@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 继承父模块 -->
+    <parent>
+        <groupId>com.szu.alumni</groupId>
+        <artifactId>components</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>component-aop</artifactId>
+
+    <name>component-aop</name>
+    <description>AOP组件 - 提供注解和AOP切面功能，包括缓存双删、权限校验等</description>
+
+    <dependencies>
+        <!-- component-cache (依赖缓存相关功能，CacheDoubleDeleteAspect需要RedisClient和CacheAsyncHelper) -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-cache</artifactId>
+        </dependency>
+
+        <!-- component-auth (依赖权限服务，PermissionAspect需要PermissionService) -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-auth</artifactId>
+        </dependency>
+
+        <!-- framework-base -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-base</artifactId>
+        </dependency>
+
+        <!-- Spring Boot Starter AOP (用于AOP切面支持) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+        </dependency>
+    </dependencies>
+</project>
+

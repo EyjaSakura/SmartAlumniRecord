@@ -1,6 +1,6 @@
 package com.szu.alumni.application.auth.controller;
 
-import com.szu.alumni.component.auth.annotation.RequirePermission;
+import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.auth.util.DeviceInfo;

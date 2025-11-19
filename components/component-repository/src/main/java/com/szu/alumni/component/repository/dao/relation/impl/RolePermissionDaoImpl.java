@@ -72,5 +72,16 @@ public class RolePermissionDaoImpl extends ServiceImpl<RolePermissionMapper, Rol
                 .map(RolePermissionEntity::getId)
                 .toList();
     }
+
+    @Override
+    public List<Long> listPermissionIdsByRoleIds(List<Long> roleIds) {
+        return lambdaQuery()
+                .in(RolePermissionEntity::getRoleId, roleIds)
+                .list()
+                .stream()
+                .map(RolePermissionEntity::getPermissionId)
+                .distinct()
+                .toList();
+    }
 }
 

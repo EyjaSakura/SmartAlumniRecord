@@ -1,4 +1,4 @@
-package com.szu.alumni.component.auth.service;
+package com.szu.alumni.application.auth.service;
 
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
 import com.szu.alumni.component.common.dto.permission.request.CreatePermissionRequest;

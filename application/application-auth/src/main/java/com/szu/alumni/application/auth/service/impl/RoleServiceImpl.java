@@ -1,9 +1,9 @@
-package com.szu.alumni.component.auth.service.impl;
+package com.szu.alumni.application.auth.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.szu.alumni.component.auth.service.RoleService;
+import com.szu.alumni.application.auth.service.RoleService;
 import com.szu.alumni.component.common.dto.role.request.CreateRoleRequest;
 import com.szu.alumni.component.common.dto.role.request.RoleQueryRequest;
 import com.szu.alumni.component.common.dto.role.request.UpdateRoleRequest;

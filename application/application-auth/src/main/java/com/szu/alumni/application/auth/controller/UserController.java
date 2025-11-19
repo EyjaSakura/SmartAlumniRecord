@@ -1,8 +1,8 @@
 package com.szu.alumni.application.auth.controller;
 
-import com.szu.alumni.component.auth.annotation.RequirePermission;
-import com.szu.alumni.component.auth.service.PermissionService;
-import com.szu.alumni.component.auth.service.UserRoleService;
+import com.szu.alumni.component.aop.annotation.RequirePermission;
+import com.szu.alumni.application.auth.service.PermissionService;
+import com.szu.alumni.application.auth.service.UserRoleService;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UpdateUserRolesRequest;
