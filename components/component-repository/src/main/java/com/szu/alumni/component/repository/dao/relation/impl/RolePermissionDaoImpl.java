@@ -25,7 +25,7 @@ public class RolePermissionDaoImpl extends ServiceImpl<RolePermissionMapper, Rol
                 .list()
                 .stream()
                 .map(RolePermissionEntity::getPermissionId)
-                .collect(Collectors.toList());
+                .toList();
     }
     
     @Override
@@ -60,6 +60,17 @@ public class RolePermissionDaoImpl extends ServiceImpl<RolePermissionMapper, Rol
                 .eq(RolePermissionEntity::getRoleId, roleId)
                 .in(RolePermissionEntity::getPermissionId, permissionIds)
                 .remove();
+    }
+
+    @Override
+    public List<Long> listIdsByRoleId(Long roleId) {
+        // 根据角色ID查询权限ID列表
+        return lambdaQuery()
+                .eq(RolePermissionEntity::getRoleId, roleId)
+                .list()
+                .stream()
+                .map(RolePermissionEntity::getId)
+                .toList();
     }
 }
 

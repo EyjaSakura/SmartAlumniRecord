@@ -66,68 +66,30 @@ public class PermissionServiceImpl implements PermissionService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean grantPermissionsToRole(Long roleId, List<Long> permissionIds) {
-        // 参数校验
-        AssertUtil.notNull(roleId, ResultCode.BAD_REQUEST);
-        AssertUtil.notEmpty(permissionIds, ResultCode.BAD_REQUEST);
-        
         // 查询角色已有的权限ID
-        List<Long> existingPermissionIds = rolePermissionDao.listPermissionIdsByRoleId(roleId);
-        
-        // 过滤掉已经存在的权限，只添加新权限
-        List<Long> newPermissionIds = permissionIds.stream()
-                .filter(permissionId -> !existingPermissionIds.contains(permissionId))
-                .collect(Collectors.toList());
-        
-        if (CollUtil.isEmpty(newPermissionIds)) {
-            log.info("角色已拥有所有指定权限，无需重复授权：roleId={}", roleId);
-            return Boolean.TRUE;
-        }
+        List<Long> existingPermissionIds = rolePermissionDao.listIdsByRoleId(roleId);
 
         // 缓存双删模板执行
         cacheDoubleDeleteTemplate.asyncDelayDelete(
                 () -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY),
                 () ->{
-                    // 批量插入角色权限关联记录
-                    List<RolePermissionEntity> rolePermissionEntities = newPermissionIds.stream()
+                    // 删除角色已拥有的权限
+                    rolePermissionDao.removeByIds(existingPermissionIds);
+                    // 构建新增实体列表
+                    List<RolePermissionEntity> rolePermissionEntities = permissionIds.stream()
                             .map(permissionId -> RolePermissionEntity.builder()
                                     .roleId(roleId)
                                     .permissionId(permissionId)
-                                    .build())
-                            .collect(Collectors.toList());
-
-                    boolean success = rolePermissionDao.saveBatch(rolePermissionEntities);
-                    AssertUtil.isTrue(success, ResultCode.INTERNAL_SERVER_ERROR);
+                                    .build()
+                            )
+                            .toList();
+                    rolePermissionDao.saveBatch(rolePermissionEntities);
                     return Boolean.TRUE;
                 }
         );
-        
-        log.info("角色授权成功：roleId={}, 新增权限数量={}", roleId, newPermissionIds.size());
         return Boolean.TRUE;
     }
 
-    /**
-     * 给角色取消授权
-     * 移除角色的指定权限
-     * 
-     * @param roleId 角色ID
-     * @param permissionIds 权限ID列表
-     * @return 是否成功
-     */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Boolean revokePermissionsFromRole(Long roleId, List<Long> permissionIds) {
-        // 参数校验
-        AssertUtil.notNull(roleId, ResultCode.BAD_REQUEST);
-        AssertUtil.notEmpty(permissionIds, ResultCode.BAD_REQUEST);
-
-        // 缓存双删模板执行
-        cacheDoubleDeleteTemplate.asyncDelayDelete(
-                () -> redisClient.deleteByPrefix(CacheConstants.USER_PERMISSION_STRING_KEY),
-                () -> rolePermissionDao.removeByRoleIdAndPermissionIds(roleId, permissionIds));
-        
-        log.info("角色取消授权成功：roleId={}, 移除权限数量={}", roleId, permissionIds.size());
-        return Boolean.TRUE;
-    }
 
     /**
      * 查询角色权限树
@@ -142,18 +104,14 @@ public class PermissionServiceImpl implements PermissionService {
         AssertUtil.notNull(roleId, ResultCode.BAD_REQUEST);
         
         // 查询角色拥有的权限ID列表
-        List<Long> permissionIds = rolePermissionDao.listPermissionIdsByRoleId(roleId);
-        
-        if (CollUtil.isEmpty(permissionIds)) {
-            log.info("角色暂无权限：roleId={}", roleId);
-            return new ArrayList<>();
-        }
-        
-        // 查询权限详细信息
-        List<PermissionEntity> permissions = permissionDao.listByIdsAndStatus(permissionIds, StatusEnum.ENABLE.getCode());
-        
-        // 构建权限树
-        return buildPermissionTree(permissions);
+        Set<Long> permissionIdSet = new HashSet<>(rolePermissionDao.listPermissionIdsByRoleId(roleId));
+
+        // 查询所有的权限树
+        List<PermissionTreeNodeResponse> allPermissionTree = getAllPermissionTree();
+
+        // 筛选出角色拥有的权限标注为true
+        allPermissionTree.forEach(rootNode -> this.markPermission(rootNode, permissionIdSet));
+        return allPermissionTree;
     }
 
     /**
@@ -363,6 +321,23 @@ public class PermissionServiceImpl implements PermissionService {
                 .sortOrder(permission.getSortOrder())
                 .children(new ArrayList<>())
                 .build();
+    }
+
+    /**
+     * 递归地为树形节点设置 hasPermission 属性
+     * @param node 当前要处理的节点
+     * @param permissionIdSet 角色拥有的权限ID集合
+     */
+    private void markPermission(PermissionTreeNodeResponse node, Set<Long> permissionIdSet) {
+        // 1. 处理当前节点：判断其 ID 是否在权限集合中
+        node.setHasPermission(permissionIdSet.contains(node.getId()));
+
+        // 2. 递归处理所有子节点
+        if (node.getChildren() != null && !node.getChildren().isEmpty()) {
+            for (PermissionTreeNodeResponse childNode : node.getChildren()) {
+                this.markPermission(childNode, permissionIdSet);
+            }
+        }
     }
 
     // ========================= CRUD方法实现 =========================

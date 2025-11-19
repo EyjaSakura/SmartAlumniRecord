@@ -28,15 +28,6 @@ public interface PermissionService {
      */
     Boolean grantPermissionsToRole(Long roleId, List<Long> permissionIds);
 
-    /**
-     * 给角色取消授权
-     * 移除角色的指定权限
-     * 
-     * @param roleId 角色ID
-     * @param permissionIds 权限ID列表
-     * @return 是否成功
-     */
-    Boolean revokePermissionsFromRole(Long roleId, List<Long> permissionIds);
 
     /**
      * 查询角色权限树

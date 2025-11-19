@@ -35,5 +35,11 @@ public interface UserRoleDao extends IService<UserRoleEntity> {
      * @return 是否成功
      */
     boolean deleteByUserId(Long userId);
+
+    /**
+     * 删除角色的所有用户关联
+     * @param roleId
+     */
+    void deleteByRoleId(Long roleId);
 }
 

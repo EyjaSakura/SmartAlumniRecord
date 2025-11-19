@@ -2,8 +2,6 @@ package com.szu.alumni.component.auth.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.component.auth.service.RoleService;
 import com.szu.alumni.component.common.dto.role.request.CreateRoleRequest;
@@ -11,6 +9,7 @@ import com.szu.alumni.component.common.dto.role.request.RoleQueryRequest;
 import com.szu.alumni.component.common.dto.role.request.UpdateRoleRequest;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.entity.role.RoleEntity;
+import com.szu.alumni.component.common.enums.RoleEnum;
 import com.szu.alumni.component.common.enums.StatusEnum;
 import com.szu.alumni.component.common.vo.PageResult;
 import com.szu.alumni.component.repository.dao.relation.RolePermissionDao;
@@ -24,7 +23,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 角色服务实现类
@@ -103,16 +101,12 @@ public class RoleServiceImpl implements RoleService {
         }
         
         // 更新角色信息
-        existingRole.setRoleCode(request.getRoleCode());
-        existingRole.setRoleName(request.getRoleName());
-        existingRole.setDescription(request.getDescription());
-        if (ObjectUtil.isNotNull(request.getSortOrder())) {
-            existingRole.setSortOrder(request.getSortOrder());
-        }
-        if (ObjectUtil.isNotNull(request.getStatus())) {
-            existingRole.setStatus(request.getStatus());
-        }
-        
+        existingRole.setRoleCode(request.getRoleCode())
+                .setRoleName(request.getRoleName())
+                .setDescription(request.getDescription())
+                .setSortOrder(request.getSortOrder())
+                .setStatus(request.getStatus());
+
         // 保存到数据库
         boolean success = roleDao.updateById(existingRole);
         AssertUtil.isTrue(success, ResultCode.INTERNAL_SERVER_ERROR);
@@ -138,18 +132,16 @@ public class RoleServiceImpl implements RoleService {
         // 检查角色是否存在
         RoleEntity role = roleDao.getById(roleId);
         AssertUtil.notNull(role, "角色不存在");
+        AssertUtil.isFalse(role.getRoleCode().equals(RoleEnum.USER.getRoleCode()), ResultCode.BASE_ROLE_CANNOT_BE_DELETED);
         
         // 删除角色关联的权限
         rolePermissionDao.deleteByRoleId(roleId);
         log.info("已删除角色的权限关联：roleId={}", roleId);
         
-        // 删除用户与角色的关联（通过角色ID删除用户角色关联）
-        // 注意：UserRoleDao 没有 deleteByRoleId 方法，需要手动删除
-        userRoleDao.lambdaUpdate()
-                .eq(com.szu.alumni.component.common.entity.relation.UserRoleEntity::getRoleId, roleId)
-                .remove();
+        // 删除用户与角色的关联
+        userRoleDao.deleteByRoleId(roleId);
         log.info("已删除角色的用户关联：roleId={}", roleId);
-        
+
         // 软删除角色
         boolean success = roleDao.removeById(roleId);
         AssertUtil.isTrue(success, ResultCode.INTERNAL_SERVER_ERROR);
@@ -188,51 +180,21 @@ public class RoleServiceImpl implements RoleService {
     public PageResult<RoleResponse> queryRoles(RoleQueryRequest request) {
         log.info("分页查询角色列表：current={}, size={}", request.getCurrent(), request.getSize());
         
-        // 构建查询条件
-        LambdaQueryWrapper<RoleEntity> queryWrapper = new LambdaQueryWrapper<>();
+        // 构建分页对象
+        Page<RoleEntity> page = new Page<>(request.getCurrent(), request.getSize());
         
-        // 角色编码模糊查询
-        if (StrUtil.isNotBlank(request.getRoleCode())) {
-            queryWrapper.like(RoleEntity::getRoleCode, request.getRoleCode());
-        }
-        
-        // 角色名称模糊查询
-        if (StrUtil.isNotBlank(request.getRoleName())) {
-            queryWrapper.like(RoleEntity::getRoleName, request.getRoleName());
-        }
-        
-        // 状态筛选
-        if (ObjectUtil.isNotNull(request.getStatus())) {
-            queryWrapper.eq(RoleEntity::getStatus, request.getStatus());
-        }
-        
-        // 排序：按排序字段升序，创建时间降序
-        queryWrapper.orderByAsc(RoleEntity::getSortOrder)
-                .orderByDesc(RoleEntity::getCreateTime);
-        
-        // 分页查询
-        Page<RoleEntity> page = new Page<>(
-                ObjectUtil.defaultIfNull(request.getCurrent(), 1L),
-                ObjectUtil.defaultIfNull(request.getSize(), 10L)
-        );
-        
-        // 执行查询
-        Page<RoleEntity> resultPage = roleDao.page(page, queryWrapper);
+        // 调用RoleDao的查询方法
+        Page<RoleEntity> resultPage = roleDao.queryRoles(page,request);
         
         // 转换为响应对象
         List<RoleResponse> roleResponses = resultPage.getRecords().stream()
                 .map(this::convertToResponse)
-                .collect(Collectors.toList());
+                .toList();
         
         log.info("角色列表查询成功：total={}, records={}", resultPage.getTotal(), roleResponses.size());
         
         // 构建分页结果
-        return new PageResult<>(
-                roleResponses,
-                resultPage.getTotal(),
-                resultPage.getCurrent(),
-                resultPage.getSize()
-        );
+        return new PageResult<>(roleResponses, resultPage.getTotal(), resultPage.getCurrent(), resultPage.getSize());
     }
 
     /**
@@ -246,16 +208,12 @@ public class RoleServiceImpl implements RoleService {
         log.info("查询所有角色列表");
         
         // 查询所有启用状态的角色
-        List<RoleEntity> roles = roleDao.lambdaQuery()
-                .eq(RoleEntity::getStatus, StatusEnum.ENABLE.getCode())
-                .orderByAsc(RoleEntity::getSortOrder)
-                .orderByDesc(RoleEntity::getCreateTime)
-                .list();
-        
+        List<RoleEntity> roles = roleDao.listAll();
+
         // 转换为响应对象
         List<RoleResponse> roleResponses = roles.stream()
                 .map(this::convertToResponse)
-                .collect(Collectors.toList());
+                .toList();
         
         log.info("角色列表查询成功：total={}", roleResponses.size());
         return roleResponses;

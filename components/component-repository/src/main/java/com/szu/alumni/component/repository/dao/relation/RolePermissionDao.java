@@ -51,5 +51,12 @@ public interface RolePermissionDao extends IService<RolePermissionEntity> {
      * @param permissionIds
      */
     Boolean removeByRoleIdAndPermissionIds(Long roleId, List<Long> permissionIds);
+
+    /**
+     * 根据角色ID查询角色-权限挂关联ID列表
+     * @param roleId
+     * @return
+     */
+    List<Long> listIdsByRoleId(Long roleId);
 }
 

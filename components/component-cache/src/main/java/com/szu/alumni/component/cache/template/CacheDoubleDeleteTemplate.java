@@ -1,11 +1,9 @@
 package com.szu.alumni.component.cache.template;
 
-import com.szu.alumni.component.cache.utils.RedisClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
@@ -45,7 +43,7 @@ public class CacheDoubleDeleteTemplate {
     public <T> void asyncDelayDelete(Supplier<T> deleteCacheTask, Supplier<T> updateDbTask) {
         // 第一次删除缓存
         deleteCacheTask.get();
-        // 执行数据库更新操作TODO
+        // 执行数据库更新操作
         updateDbTask.get();
         try {
             cacheAsyncHelper.delayExecute(deleteCacheTask::get, DEFAULT_DELAY_TIME);
