@@ -69,6 +69,11 @@ public class PermissionTreeNodeResponse implements Serializable {
     private Integer sortOrder;
 
     /**
+     * 角色是否拥有该权限
+     */
+    private Boolean hasPermission;
+
+    /**
      * 子权限列表
      * 使用默认初始化避免序列化时出现空指针
      */

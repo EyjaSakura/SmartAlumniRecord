@@ -39,7 +39,6 @@ public interface RoleDao extends IService<RoleEntity> {
 
     /**
      * 获取所有角色
-     * @return
      */
     List<RoleEntity> listAll();
 }

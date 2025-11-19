@@ -171,23 +171,6 @@ public class RoleController {
         return Result.success("授权成功", result);
     }
 
-    /**
-     * 给角色取消授权
-     * 移除角色的指定权限
-     *
-     * @param request 取消授权请求
-     * @return 是否成功
-     */
-    @PostMapping("/permission/revoke")
-    @Operation(summary = "角色取消授权", description = "[role:revoke] 移除角色的指定权限")
-    @RequirePermission("role:revoke")
-    public Result<Boolean> revokePermissionsFromRole(@Valid @RequestBody GrantPermissionsRequest request) {
-        log.info("给角色取消授权：roleId={}, permissionIds={}", request.getRoleId(), request.getPermissionIds());
-        // 调用权限服务取消授权
-        Boolean result = permissionService.revokePermissionsFromRole(request.getRoleId(), request.getPermissionIds());
-        // 返回成功响应
-        return Result.success("取消授权成功", result);
-    }
 
     /**
      * 查询角色权限树
