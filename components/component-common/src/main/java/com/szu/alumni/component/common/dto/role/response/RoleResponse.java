@@ -61,6 +61,12 @@ public class RoleResponse implements Serializable {
     private Integer status;
 
     /**
+     * 用户是否绑定这个角色
+     */
+    @Schema(description = "用户是否绑定这个角色", example = "true")
+    private Boolean isBind;
+
+    /**
      * 创建时间
      */
     @Schema(description = "创建时间", example = "2024-01-01 12:00:00")
