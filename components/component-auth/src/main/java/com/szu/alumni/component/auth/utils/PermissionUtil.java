@@ -25,6 +25,9 @@ public class PermissionUtil {
     private final RedisClient redisClient;
     private final CacheAsyncHelper cacheAsyncHelper;
 
+    /**
+     * 通过用户id获取权限标识
+     */
     public Set<String> getPermissions(Long userId) {
         // 获取缓存
         String key = CacheConstants.getUserPermissionCacheKey(userId);
@@ -44,14 +47,11 @@ public class PermissionUtil {
                 .collect(Collectors.toSet());
         // 异步缓存
         cacheAsyncHelper.delayExecute(() -> redisClient.set(key, collect, 60 * 60 * 24), 0L);
-        return permissionCodes;
+        return collect;
     }
 
     /**
      * 判断用户是否拥有任意一个权限
-     * @param userId
-     * @param permissionCodes
-     * @return
      */
     public boolean hasAnyPermission(Long userId, String[] permissionCodes) {
         // 获取用户权限标识
@@ -67,9 +67,6 @@ public class PermissionUtil {
 
     /**
      * 判断用户是否拥有所有权限
-     * @param userId
-     * @param permissionCodes
-     * @return
      */
     public boolean hasAllPermissions(Long userId, String[] permissionCodes) {
         // 获取用户权限标识
