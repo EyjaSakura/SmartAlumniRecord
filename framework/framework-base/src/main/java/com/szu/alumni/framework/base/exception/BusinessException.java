@@ -2,6 +2,8 @@ package com.szu.alumni.framework.base.exception;
 
 import com.szu.alumni.framework.base.response.ResultCode;
 
+import java.io.Serial;
+
 /**
  * 业务异常类
  * 用于业务逻辑处理中的异常情况
@@ -10,6 +12,7 @@ import com.szu.alumni.framework.base.response.ResultCode;
  */
 public class BusinessException extends BaseException {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**

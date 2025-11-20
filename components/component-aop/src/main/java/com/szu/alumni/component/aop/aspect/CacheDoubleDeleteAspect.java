@@ -42,11 +42,6 @@ public class CacheDoubleDeleteAspect {
     private final CacheAsyncHelper cacheAsyncHelper;
     private final SpELExpressionParser spELExpressionParser;
 
-    {
-        // 实例初始化块，用于验证Aspect是否被正确加载
-        log.info("CacheDoubleDeleteAspect 实例已创建");
-    }
-
     /**
      * 环绕通知：实现缓存双删逻辑
      *

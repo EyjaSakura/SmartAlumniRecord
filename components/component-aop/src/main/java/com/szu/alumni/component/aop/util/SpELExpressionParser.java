@@ -57,10 +57,6 @@ public class SpELExpressionParser {
         try {
             // 创建安全的SpEL上下文（只允许访问方法参数，不允许访问系统属性）
             EvaluationContext context = createEvaluationContext(joinPoint);
-            if (context == null) {
-                log.warn("SpEL上下文创建失败，返回原表达式: expression={}", expression);
-                return expression;
-            }
 
             // 提取SpEL表达式部分（#{...}）
             // 支持格式：prefix#{#param}suffix 或 #{#param}
