@@ -4,6 +4,8 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.RoleService;
+import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
+import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.common.dto.role.request.CreateRoleRequest;
 import com.szu.alumni.component.common.dto.role.request.RoleQueryRequest;
 import com.szu.alumni.component.common.dto.role.request.UpdateRoleRequest;
@@ -126,6 +128,7 @@ public class RoleServiceImpl implements RoleService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @CacheDoubleDelete(prefix = CacheConstants.USER_PERMISSION_STRING_KEY)
     public Boolean deleteRole(Long roleId) {
         log.info("开始删除角色：roleId={}", roleId);
         

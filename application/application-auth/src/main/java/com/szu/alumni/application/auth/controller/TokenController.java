@@ -73,7 +73,7 @@ public class TokenController {
         if (currentDeviceId == null) {
             List<DeviceInfo> devices = tokenService.getDeviceList(userId);
             if (!devices.isEmpty()) {
-                currentDeviceId = devices.get(0).getDeviceId();
+                currentDeviceId = devices.getFirst().getDeviceId();
             }
         }
         

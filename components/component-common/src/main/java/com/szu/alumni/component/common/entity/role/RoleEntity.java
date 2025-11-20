@@ -6,12 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
 
-/**
- * 角色实体类
- * 对应数据库表：tb_role
- * 
- * @author SmartAlumniRecord
- */
+import java.io.Serial;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -22,6 +18,7 @@ import lombok.experimental.Accessors;
 @Schema(description = "角色实体")
 public class RoleEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "角色编码（唯一）", example = "ADMIN", requiredMode = Schema.RequiredMode.REQUIRED)

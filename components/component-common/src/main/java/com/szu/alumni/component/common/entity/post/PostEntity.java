@@ -5,15 +5,10 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
+import java.io.Serial;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 帖子实体类
- * 对应数据库表：tb_post
- * 
- * @author SmartAlumniRecord
- */
 @Data
 @Builder
 @NoArgsConstructor
@@ -23,6 +18,7 @@ import java.time.LocalDateTime;
 @Schema(description = "帖子实体")
 public class PostEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "发帖用户ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)

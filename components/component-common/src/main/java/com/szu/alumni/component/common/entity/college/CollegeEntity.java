@@ -5,12 +5,8 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-/**
- * 学院实体类
- * 对应数据库表：tb_college
- * 
- * @author SmartAlumniRecord
- */
+import java.io.Serial;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -20,6 +16,7 @@ import lombok.*;
 @Schema(description = "学院实体")
 public class CollegeEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "学院编码（唯一）", example = "CS", requiredMode = Schema.RequiredMode.REQUIRED)

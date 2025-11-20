@@ -3,9 +3,9 @@ package com.szu.alumni.application.agent.service.impl;
 import com.szu.alumni.application.agent.records.StudentRecords;
 import com.szu.alumni.application.agent.service.CommonChatService;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
+import com.szu.alumni.framework.base.response.ResultCode;
+import com.szu.alumni.framework.base.util.AssertUtil;
 import jakarta.annotation.Resource;
-import lombok.RequiredArgsConstructor;
-import org.apache.poi.ss.formula.functions.T;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
@@ -28,6 +28,7 @@ public class CommonChatServiceImpl implements CommonChatService {
     public Flux<String> chat(String msg) {
         // 获取用户id
         Long userId = UserContextHolder.getUserId();
+        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
         // 系统提示词
         String systemPrompt = "你是深圳大学校友录的智能助手 “荔宝”" +
                 "，只能回答有关深圳大学或者社区活动，生活帖子相关的内容；" +

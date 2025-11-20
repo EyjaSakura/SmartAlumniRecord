@@ -5,11 +5,7 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-/**
- * Created by IntelliJ IDEA.
- * &#064;Author : Zys
- * &#064;create 2025/11/11 18:43
- */
+import java.io.Serial;
 
 @Data
 @Builder
@@ -19,6 +15,8 @@ import lombok.*;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "校友档案实体")
 public class AlumniEntity extends BaseEntity {
+    
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "姓名", example = "张三", requiredMode = Schema.RequiredMode.REQUIRED)

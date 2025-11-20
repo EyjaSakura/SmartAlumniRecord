@@ -5,13 +5,8 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-/**
- * 班级实体类
- * 对应数据库表：tb_class
- * 注意：由于class是Java关键字，使用clazz作为包名
- * 
- * @author SmartAlumniRecord
- */
+import java.io.Serial;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -21,6 +16,7 @@ import lombok.*;
 @Schema(description = "班级实体")
 public class ClassEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "所属学院ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)

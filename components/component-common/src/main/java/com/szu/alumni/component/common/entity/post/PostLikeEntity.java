@@ -6,15 +6,10 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-/**
- * 帖子点赞实体类
- * 对应数据库表：tb_post_like
- * 
- * @author SmartAlumniRecord
- */
 @Data
 @Builder
 @NoArgsConstructor
@@ -23,6 +18,7 @@ import java.time.LocalDateTime;
 @Schema(description = "帖子点赞实体")
 public class PostLikeEntity implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "主键ID", example = "1")

@@ -5,14 +5,9 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
+import java.io.Serial;
 import java.time.LocalDateTime;
 
-/**
- * 用户班级关联实体类
- * 对应数据库表：tb_user_class
- * 
- * @author SmartAlumniRecord
- */
 @Data
 @Builder
 @NoArgsConstructor
@@ -22,6 +17,7 @@ import java.time.LocalDateTime;
 @Schema(description = "用户班级关联实体")
 public class UserClassEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "用户ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)

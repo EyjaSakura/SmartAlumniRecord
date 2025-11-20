@@ -19,8 +19,7 @@ public class DateTimeTools {
     @Tool(
             description = "获取当前的系统时间，包括日期和时间。" +
                          "当用户询问现在几点、当前时间、今天日期、星期几等时间相关问题时使用此工具。" +
-                         "返回格式为：yyyy-MM-dd HH:mm:ss",
-            returnDirect = false
+                         "返回格式为：yyyy-MM-dd HH:mm:ss"
     )
     public String getCurrentTime() {
         // 格式化当前时间为易读格式

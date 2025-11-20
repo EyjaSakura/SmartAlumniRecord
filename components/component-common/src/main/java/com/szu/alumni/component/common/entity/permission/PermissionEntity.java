@@ -6,12 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
 
-/**
- * 权限实体类
- * 对应数据库表：tb_permission
- * 
- * @author SmartAlumniRecord
- */
+import java.io.Serial;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -22,6 +18,7 @@ import lombok.experimental.Accessors;
 @Schema(description = "权限实体")
 public class PermissionEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "父权限ID（0表示顶级权限）", example = "0")

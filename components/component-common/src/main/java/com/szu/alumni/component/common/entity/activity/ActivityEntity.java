@@ -5,15 +5,10 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
+import java.io.Serial;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 活动实体类
- * 对应数据库表：tb_activity
- * 
- * @author SmartAlumniRecord
- */
 @Data
 @Builder
 @NoArgsConstructor
@@ -23,6 +18,7 @@ import java.time.LocalDateTime;
 @Schema(description = "活动实体")
 public class ActivityEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "活动名称", example = "校友迎新会", requiredMode = Schema.RequiredMode.REQUIRED)

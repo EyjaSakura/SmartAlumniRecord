@@ -5,15 +5,10 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
+import java.io.Serial;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/**
- * 企业实体类
- * 对应数据库表：tb_company
- * 
- * @author SmartAlumniRecord
- */
 @Data
 @Builder
 @NoArgsConstructor
@@ -23,6 +18,7 @@ import java.time.LocalDate;
 @Schema(description = "企业实体")
 public class CompanyEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "企业名称", example = "腾讯科技有限公司", requiredMode = Schema.RequiredMode.REQUIRED)

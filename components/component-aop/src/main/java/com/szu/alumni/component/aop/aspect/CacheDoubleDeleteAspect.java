@@ -10,12 +10,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.reflect.MethodSignature;
-import org.springframework.core.annotation.Order;
 import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -86,9 +84,7 @@ public class CacheDoubleDeleteAspect {
 
         // 5. 异步延迟删除缓存（第二次删除）
         long delayMillis = cacheDoubleDelete.delayMillis();
-        cacheAsyncHelper.delayExecute(() -> {
-            deleteCache(cacheKeys, cachePrefix, "第二次删除");
-        }, delayMillis);
+        cacheAsyncHelper.delayExecute(() -> deleteCache(cacheKeys, cachePrefix, "第二次删除"), delayMillis);
 
         log.debug("缓存双删执行完成: method={}, delayMillis={}ms", 
                 joinPoint.getSignature().getName(), delayMillis);

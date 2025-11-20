@@ -1,60 +1,44 @@
 package com.szu.alumni.component.common.dto.auth.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
 
-/**
- * 登录响应DTO
- * 
- * @author SmartAlumniRecord
- */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Schema(description = "登录响应")
 public class LoginResponse implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
-    /**
-     * 访问令牌
-     */
+    @Schema(description = "访问令牌")
     private String token;
 
-    /**
-     * 用户ID
-     */
+    @Schema(description = "用户ID")
     private Long userId;
 
-    /**
-     * 用户名
-     */
+    @Schema(description = "用户名")
     private String username;
 
-    /**
-     * 昵称
-     */
+    @Schema(description = "昵称")
     private String nickname;
 
-    /**
-     * 头像
-     */
+    @Schema(description = "头像")
     private String avatar;
 
-    /**
-     * 管理学院ID
-     */
+    @Schema(description = "管理学院ID")
     private Long collegeLeaderId;
 
-    /**
-     * 权限树
-     * 支持前端根据权限标识动态生成页面元素
-     */
+    @Schema(description = "权限树")
     private List<PermissionTreeNodeResponse> permissionTree;
 }
 

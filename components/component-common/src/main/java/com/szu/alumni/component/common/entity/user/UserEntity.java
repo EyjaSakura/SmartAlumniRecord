@@ -5,15 +5,10 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
+import java.io.Serial;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/**
- * 用户实体类
- * 对应数据库表：tb_user
- * 
- * @author SmartAlumniRecord
- */
 @Data
 @Builder
 @NoArgsConstructor
@@ -23,9 +18,8 @@ import java.time.LocalDate;
 @Schema(description = "用户实体")
 public class UserEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
-
-    // ==================== 基础信息 ====================
     
     @Schema(description = "用户名（唯一）", example = "zhangsan", requiredMode = Schema.RequiredMode.REQUIRED)
     private String username;

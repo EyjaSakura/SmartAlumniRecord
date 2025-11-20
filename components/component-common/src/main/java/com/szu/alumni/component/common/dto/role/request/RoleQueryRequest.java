@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -21,6 +22,7 @@ import java.io.Serializable;
 @Schema(description = "角色查询请求")
 public class RoleQueryRequest implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**

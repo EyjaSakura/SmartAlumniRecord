@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -22,6 +23,7 @@ import java.time.LocalDateTime;
 @Schema(description = "权限响应")
 public class PermissionResponse implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**

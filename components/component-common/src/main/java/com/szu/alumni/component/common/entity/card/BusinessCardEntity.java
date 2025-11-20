@@ -5,12 +5,8 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-/**
- * 名片实体类
- * 对应数据库表：tb_business_card
- * 
- * @author SmartAlumniRecord
- */
+import java.io.Serial;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -20,6 +16,7 @@ import lombok.*;
 @Schema(description = "名片实体")
 public class BusinessCardEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "用户ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)

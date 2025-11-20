@@ -1,10 +1,10 @@
 package com.szu.alumni.application.agent.config.vactor;
 
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 import org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever;
 import org.springframework.ai.vectorstore.VectorStore;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -12,10 +12,10 @@ import org.springframework.context.annotation.Configuration;
  * 向量数据库的配置和初始化数据配置
  */
 @Configuration
+@RequiredArgsConstructor
 public class VectorDataBaseConfig {
 
-    @Autowired
-    private VectorStore vectorStore;
+    private final VectorStore vectorStore;
 
 //    @Autowired
 //    private RedisTemplate<String, String> redisTemplate;

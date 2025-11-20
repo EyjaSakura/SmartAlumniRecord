@@ -5,12 +5,8 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-/**
- * 帖子评论实体类
- * 对应数据库表：tb_post_comment
- * 
- * @author SmartAlumniRecord
- */
+import java.io.Serial;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -20,6 +16,7 @@ import lombok.*;
 @Schema(description = "帖子评论实体")
 public class PostCommentEntity extends BaseEntity {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "帖子ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)

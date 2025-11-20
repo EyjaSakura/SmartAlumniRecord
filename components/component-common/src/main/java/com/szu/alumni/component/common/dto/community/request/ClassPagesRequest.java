@@ -3,6 +3,7 @@ package com.szu.alumni.component.common.dto.community.request;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -12,6 +13,7 @@ import java.io.Serializable;
  */
 @Data
 public class ClassPagesRequest implements Serializable {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "当前页码", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
