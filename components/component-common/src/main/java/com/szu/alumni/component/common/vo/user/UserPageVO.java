@@ -14,6 +14,9 @@ import java.util.List;
 @Data
 public class UserPageVO {
 
+    @Schema(description = "用户ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
+    private Long id;
+
     @Schema(description = "用户名（唯一）", example = "zhangsan", requiredMode = Schema.RequiredMode.REQUIRED)
     private String username;
 
