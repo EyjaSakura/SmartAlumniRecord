@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.auth.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -74,6 +75,11 @@ public class PermissionTreeNodeResponse implements Serializable {
      * 角色是否拥有该权限
      */
     private Boolean hasPermission;
+
+    /**
+     * 状态（0-禁用，1-启用）
+     */
+    private Integer status;
 
     /**
      * 子权限列表
