@@ -1,6 +1,8 @@
 package com.szu.alumni.component.repository.dao.user;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 
 /**
@@ -31,4 +33,12 @@ public interface UserDao extends IService<UserEntity> {
      * @return 用户实体
      */
     UserEntity getOneByWxOpenId(String wxMpCode);
+
+    /**
+     * 分页查询用户信息
+     *
+     * @param request 分页查询条件
+     * @return 分页结果
+     */
+    Page<UserEntity> selectUserPages(UserPagesRequest request);
 }
