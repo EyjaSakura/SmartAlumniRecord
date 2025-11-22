@@ -35,6 +35,7 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
     @Override
     public Page<UserEntity> selectUserPages(UserPagesRequest request) {
         return lambdaQuery()
+                .like(UserEntity::getUsername, request.getUsername())
                 .page(new Page<>(request.getCurrent(), request.getSize()));
     }
 }
