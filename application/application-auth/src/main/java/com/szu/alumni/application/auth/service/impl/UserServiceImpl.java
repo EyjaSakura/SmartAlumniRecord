@@ -43,6 +43,7 @@ public class UserServiceImpl implements UserService {
         List<UserPageVO> userPageVOList = page.getRecords().stream()
                 .map(userEntity -> {
                     UserPageVO vo = new UserPageVO();
+                    vo.setId(userEntity.getId());
                     vo.setUsername(userEntity.getUsername());
                     vo.setWxMpCode(userEntity.getWxMpCode());
                     vo.setAvatar(userEntity.getAvatar());
