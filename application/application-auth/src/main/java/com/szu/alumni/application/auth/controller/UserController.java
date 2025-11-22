@@ -100,7 +100,7 @@ public class UserController {
     }
     @PostMapping("pages")
     @Operation(summary = "获取用户分页", description = "[user:page] 获取用户分页")
-    //@RequirePermission("user:page")
+    @RequirePermission("user:page")
     public Result<PageResult<UserPageVO>> getUserPages(@RequestBody UserPagesRequest request){
         return Result.success(userService.getUserPages(request));
     }
