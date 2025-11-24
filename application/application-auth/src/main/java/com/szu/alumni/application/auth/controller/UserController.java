@@ -8,6 +8,7 @@ import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeRespo
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UpdateUserRolesRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
+import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.vo.PageResult;
 import com.szu.alumni.component.common.vo.user.UserPageVO;
 import com.szu.alumni.framework.base.response.Result;
@@ -98,11 +99,40 @@ public class UserController {
         // 返回成功响应
         return Result.success(permissionTree);
     }
+
+    /**
+     * 获取用户分页
+     * @param request 请求
+     * @return 分页结果
+     */
     @PostMapping("pages")
     @Operation(summary = "获取用户分页", description = "[user:page] 获取用户分页")
     @RequirePermission("user:page")
     public Result<PageResult<UserPageVO>> getUserPages(@RequestBody UserPagesRequest request){
         return Result.success(userService.getUserPages(request));
+    }
+
+    /**
+     * 获取用户信息
+     * @param userId 用户ID
+     * @return 用户信息
+     */
+    @GetMapping("/{userId}")
+    @Operation(summary = "获取用户信息", description = "获取用户信息")
+    public Result<UserEntity> getUserById(@PathVariable Long userId){
+        return Result.success(userService.getUserById(userId));
+    }
+
+    /**
+     * 重置用户密码
+     * @param userId 用户ID
+     * @return 是否成功
+     */
+    @PutMapping("/{userId}/resetPassword")
+    @Operation(summary = "重置用户密码", description = "[user:reset-password] 重置用户密码")
+    @RequirePermission("user:reset-password")
+    public Result<Boolean> resetPassword(@PathVariable Long userId){
+        return Result.success(userService.resetPassword(userId));
     }
 }
 
