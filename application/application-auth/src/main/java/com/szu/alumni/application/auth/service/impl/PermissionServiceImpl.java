@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.szu.alumni.application.auth.service.PermissionService;
 import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
+import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
@@ -349,6 +350,7 @@ public class PermissionServiceImpl implements PermissionService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @CacheDoubleDelete(prefix = CacheConstants.USER_PERMISSION_STRING_KEY)
+    @Log(module = "权限管理", action = "新增", description = "新增权限")
     public PermissionResponse createPermission(CreatePermissionRequest request) {
         // 参数校验（防止直接调用Service时传入null）
         AssertUtil.notNull(request, ResultCode.BAD_REQUEST);
@@ -398,6 +400,7 @@ public class PermissionServiceImpl implements PermissionService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @CacheDoubleDelete(prefix = CacheConstants.USER_PERMISSION_STRING_KEY)
+    @Log(module = "权限管理", action = "更新", description = "更新权限")
     public PermissionResponse updatePermission(UpdatePermissionRequest request) {
         // 参数校验（防止直接调用Service时传入null）
         AssertUtil.notNull(request, ResultCode.BAD_REQUEST);
@@ -443,6 +446,7 @@ public class PermissionServiceImpl implements PermissionService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @CacheDoubleDelete(prefix = CacheConstants.USER_PERMISSION_STRING_KEY)
+    @Log(module = "权限管理", action = "删除", description = "删除权限")
     public Boolean deletePermission(Long permissionId) {
         // 参数校验（防止直接调用Service时传入null）
         AssertUtil.notNull(permissionId, ResultCode.BAD_REQUEST);

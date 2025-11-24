@@ -5,6 +5,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.RoleService;
 import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
+import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.common.dto.role.request.CreateRoleRequest;
 import com.szu.alumni.component.common.dto.role.request.RoleQueryRequest;
@@ -50,6 +51,7 @@ public class RoleServiceImpl implements RoleService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Log(module = "角色管理", action = "新增", description = "新增角色")
     public RoleResponse createRole(CreateRoleRequest request) {
         log.info("开始创建角色：roleCode={}, roleName={}", request.getRoleCode(), request.getRoleName());
         
@@ -85,6 +87,7 @@ public class RoleServiceImpl implements RoleService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Log(module = "角色管理", action = "更新", description = "更新角色")
     public RoleResponse updateRole(UpdateRoleRequest request) {
         log.info("开始更新角色：roleId={}, roleCode={}", request.getId(), request.getRoleCode());
         
@@ -129,6 +132,7 @@ public class RoleServiceImpl implements RoleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @CacheDoubleDelete(prefix = CacheConstants.USER_PERMISSION_STRING_KEY)
+    @Log(module = "角色管理", action = "删除", description = "删除角色")
     public Boolean deleteRole(Long roleId) {
         log.info("开始删除角色：roleId={}", roleId);
         
