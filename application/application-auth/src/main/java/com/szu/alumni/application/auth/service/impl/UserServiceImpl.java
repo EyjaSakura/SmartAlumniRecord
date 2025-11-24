@@ -1,7 +1,9 @@
 package com.szu.alumni.application.auth.service.impl;
 
+import cn.hutool.crypto.digest.DigestUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.UserService;
+import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.entity.role.RoleEntity;
@@ -11,6 +13,7 @@ import com.szu.alumni.component.common.vo.user.UserPageVO;
 import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
 import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
+import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +34,13 @@ public class UserServiceImpl implements UserService {
     private final UserDao userDao;
     private final UserRoleDao userRoleDao;
     private final RoleDao roleDao;
+
+    /**
+     * 获取用户分页信息
+     * 返回基本信息+角色信息
+     * @param request 请求参数
+     * @return 分页结果
+     */
     @Override
     public PageResult<UserPageVO> getUserPages(UserPagesRequest request) {
         // 调用 UserDao 的分页查询方法
@@ -68,5 +78,31 @@ public class UserServiceImpl implements UserService {
         // 构造返回结果
         return new PageResult<UserPageVO>(userPageVOList, page.getTotal(), page.getCurrent(), page.getSize());
 
+    }
+
+    /**
+     * 根据用户ID获取用户信息
+     * @param userId 用户ID
+     * @return 用户信息
+     */
+    @Override
+    public UserEntity getUserById(Long userId) {
+        UserEntity user = userDao.getById(userId);
+        AssertUtil.notNull(user, "用户不存在");
+        return user;
+    }
+
+    /**
+     * 重置密码
+     * 重置密码为默认密码 SystemConstants.DEFAULT_RESET_PASSWORD
+     * @param userId 用户ID
+     * @return 重置结果
+     */
+    @Override
+    public Boolean resetPassword(Long userId) {
+        UserEntity user = userDao.getById(userId);
+        AssertUtil.notNull(user, "用户不存在");
+        user.setPassword(DigestUtil.md5Hex(SystemConstants.DEFAULT_RESET_PASSWORD));
+        return userDao.updateById(user);
     }
 }

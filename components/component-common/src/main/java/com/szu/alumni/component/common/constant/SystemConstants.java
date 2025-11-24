@@ -52,5 +52,10 @@ public class SystemConstants {
      * 校友角色
      */
     public static final String ROLE_ALUMNI = "ALUMNI";
+
+    /**
+     * 默认重置密码
+     */
+    public static final String DEFAULT_RESET_PASSWORD = "123456";
 }
 

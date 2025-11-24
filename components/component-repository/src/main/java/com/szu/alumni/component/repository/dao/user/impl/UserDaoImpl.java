@@ -1,5 +1,6 @@
 package com.szu.alumni.component.repository.dao.user.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
@@ -35,7 +36,7 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
     @Override
     public Page<UserEntity> selectUserPages(UserPagesRequest request) {
         return lambdaQuery()
-                .like(UserEntity::getUsername, request.getUsername())
+                .like(StrUtil.isNotBlank(request.getUsername()),UserEntity::getUsername, request.getUsername())
                 .page(new Page<>(request.getCurrent(), request.getSize()));
     }
 }
