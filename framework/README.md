@@ -157,39 +157,32 @@ spring:
 
 ---
 
-### 6. framework-oss（对象存储Starter）
+### 6. framework-cos（对象存储Starter）
 
-**功能：** 提供阿里云OSS文件上传下载
+**功能：** 提供腾讯云Cos对象存储服务
 
 **主要内容：**
-- `OssService` - OSS服务（自动注册）
-- `OssProperties` - OSS配置属性
-- `OSS` - OSS客户端（自动注册）
+- `CosService` - Cos服务（自动注册）
+- `CosProperties` - Cos配置属性
+- `cosClient` - Cos客户端（自动注册）
 
 **使用方式：**
 ```xml
 <dependency>
     <groupId>com.szu.alumni</groupId>
-    <artifactId>framework-oss</artifactId>
+    <artifactId>framework-cos</artifactId>
 </dependency>
 ```
 
 **配置示例：**
 ```yaml
-oss:
-  enabled: true  # 是否启用OSS（默认false）
-  endpoint: oss-cn-hangzhou.aliyuncs.com
-  access-key-id: your-access-key-id
-  access-key-secret: your-access-key-secret
-  bucket-name: your-bucket-name
-  prefix: uploads/  # 文件前缀
-  domain: https://your-domain.com  # 可选：自定义域名
+qcloud:
+  cos:
+    accessKey: *
+    secretKey: *
+    region: ap-shanghai
+    bucketName: xiaoyoulu-1256990023
 ```
-
-**自动配置：**
-- ✅ `OssService` 自动注册（需要配置`oss.enabled=true`）
-- ✅ `OSS` 客户端自动创建
-- ✅ 条件配置：只有启用时才注册
 
 ---
 
@@ -201,7 +194,7 @@ framework-base (基础，无依赖)
     ├── framework-auth (依赖base)
     ├── framework-mybatis (依赖base)
     ├── framework-json (依赖base)
-    ├── framework-oss (依赖base)
+    ├── framework-cos (依赖base)
     └── framework-redis (依赖base + json)
 ```
 
@@ -257,7 +250,7 @@ A: 确保你的启动类在正确的包路径下，Spring Boot会自动扫描`ME
 ### Q: 如何禁用某个自动配置？
 A: 在启动类上使用`@SpringBootApplication(exclude = XXXAutoConfiguration.class)`：
 ```java
-@SpringBootApplication(exclude = OssAutoConfiguration.class)
+@SpringBootApplication(exclude = CosAutoConfiguration.class)
 public class Application {
     // ...
 }
