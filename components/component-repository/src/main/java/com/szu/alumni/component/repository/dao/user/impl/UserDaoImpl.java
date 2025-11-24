@@ -1,6 +1,9 @@
 package com.szu.alumni.component.repository.dao.user.impl;
 
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.component.repository.mapper.UserMapper;
@@ -28,5 +31,12 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
         return lambdaQuery()
                 .eq(UserEntity::getWxMpCode, wxMpCode)
                 .one();
+    }
+
+    @Override
+    public Page<UserEntity> selectUserPages(UserPagesRequest request) {
+        return lambdaQuery()
+                .like(StrUtil.isNotBlank(request.getUsername()),UserEntity::getUsername, request.getUsername())
+                .page(new Page<>(request.getCurrent(), request.getSize()));
     }
 }

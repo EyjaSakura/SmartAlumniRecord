@@ -317,6 +317,7 @@ public class PermissionServiceImpl implements PermissionService {
                 .method(permission.getMethod())
                 .description(permission.getDescription())
                 .sortOrder(permission.getSortOrder())
+                .status(permission.getStatus())
                 .children(new ArrayList<>())
                 .build();
     }
