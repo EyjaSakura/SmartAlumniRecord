@@ -70,6 +70,12 @@
             <artifactId>framework-redis</artifactId>
         </dependency>
 
+        <!-- framework-cos -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-cos</artifactId>
+        </dependency>
+
         <!-- MySQL驱动 -->
         <dependency>
             <groupId>com.mysql</groupId>

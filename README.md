@@ -12,7 +12,7 @@
 - Redis（缓存）
 - Jackson（JSON序列化）
 - JWT（认证授权）
-- OSS（对象存储）
+- COS（对象存储）
 - Hutool（工具类库）
 - Maven（项目构建）
 
@@ -115,11 +115,11 @@ framework/
 │   ├── pom.xml
 │   └── src/main/java/com/szu/alumni/framework/json/
 │       └── config/ (Jackson配置：JacksonConfig)
-└── framework-oss/ (对象存储Starter)
+└── framework-cos/ (对象存储Starter)
     ├── pom.xml
-    └── src/main/java/com/szu/alumni/framework/oss/
-        ├── service/ (OSS服务接口：OssService)
-        └── properties/ (OSS属性配置：OssProperties)
+    └── src/main/java/com/szu/alumni/framework/cos/
+        ├── service/ (Cos服务接口：CosService)
+        └── properties/ (Cos属性配置：CosProperties)
 ```
 
 **技术特点：**
@@ -134,7 +134,7 @@ framework/
 - framework-mybatis: 依赖framework-base + MyBatis Plus
 - framework-redis: 依赖framework-base + Redisson
 - framework-json: 依赖framework-base + Jackson
-- framework-oss: 依赖framework-base + OSS SDK
+- framework-cos: 依赖framework-base + COS SDK
 
 ### 三、components 模块（公共组件层 - 带业务的公用模块）
 
@@ -264,7 +264,7 @@ application/
 │   - framework-mybatis (数据库)           │
 │   - framework-redis (缓存)               │
 │   - framework-json (JSON)                │
-│   - framework-oss (对象存储)             │
+│   - framework-cos (对象存储)             │
 └─────────────────────────────────────────┘
 ```
 

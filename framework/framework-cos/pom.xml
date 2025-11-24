@@ -11,9 +11,9 @@
         <version>1.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>framework-oss</artifactId>
+    <artifactId>framework-cos</artifactId>
 
-    <name>framework-oss</name>
+    <name>framework-cos</name>
     <description>对象存储模块 - 提供文件上传、下载等功能</description>
 
     <dependencies>
@@ -42,10 +42,10 @@
             <artifactId>spring-context</artifactId>
         </dependency>
 
-        <!-- 阿里云OSS -->
+        <!-- 腾讯云cos-->
         <dependency>
-            <groupId>com.aliyun.oss</groupId>
-            <artifactId>aliyun-sdk-oss</artifactId>
+            <groupId>com.qcloud</groupId>
+            <artifactId>cos_api</artifactId>
         </dependency>
 
         <!-- Hutool -->

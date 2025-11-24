@@ -80,7 +80,7 @@
         <guava.version>33.3.1-jre</guava.version>
 
         <!-- OSS -->
-        <cos-api.version>5.6.245</cos-api.version>
+        <cos-api.version>5.6.133</cos-api.version>
         <aliyun-oss.version>3.18.1</aliyun-oss.version>
 
         <!-- Hutool -->
@@ -331,6 +331,13 @@
                 <version>${aliyun-oss.version}</version>
             </dependency>
 
+            <!-- 腾讯云Cos-->
+            <dependency>
+                <groupId>com.qcloud</groupId>
+                <artifactId>cos_api</artifactId>
+                <version>${cos-api.version}</version>
+            </dependency>
+
             <!-- Spring-AI -->
             <dependency>
                 <groupId>com.alibaba.cloud.ai</groupId>
@@ -419,7 +426,7 @@
             </dependency>
             <dependency>
                 <groupId>com.szu.alumni</groupId>
-                <artifactId>framework-oss</artifactId>
+                <artifactId>framework-cos</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
