@@ -23,6 +23,7 @@
         <module>application-auth</module>
         <module>application-community</module>
         <module>application-agent</module>
+        <module>application-manager</module>
     </modules>
 
     <dependencies>
