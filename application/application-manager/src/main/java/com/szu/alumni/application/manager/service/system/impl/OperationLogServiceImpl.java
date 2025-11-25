@@ -1,8 +1,8 @@
-package com.szu.alumni.application.manager.service.impl;
+package com.szu.alumni.application.manager.service.system.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.szu.alumni.application.manager.service.OperationLogService;
+import com.szu.alumni.application.manager.service.system.OperationLogService;
 import com.szu.alumni.component.common.dto.log.request.OperationLogQueryRequest;
 import com.szu.alumni.component.common.dto.log.response.OperationLogResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;

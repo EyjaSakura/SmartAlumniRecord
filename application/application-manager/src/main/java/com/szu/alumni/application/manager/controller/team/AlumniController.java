@@ -1,6 +1,6 @@
-package com.szu.alumni.application.community.controller;
+package com.szu.alumni.application.manager.controller.team;
 
-import com.szu.alumni.application.community.service.AlumniService;
+import com.szu.alumni.application.manager.service.team.AlumniService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.user.request.AlumniExcelRequest;
 import com.szu.alumni.framework.base.response.Result;
@@ -18,7 +18,7 @@ import java.util.List;
  */
 @Slf4j
 @RestController
-@RequestMapping("/community/alumni")
+@RequestMapping("/manager/alumni")
 @RequiredArgsConstructor
 @RequirePermission("alumni")
 public class AlumniController {

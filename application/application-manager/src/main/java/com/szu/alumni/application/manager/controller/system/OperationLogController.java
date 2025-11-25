@@ -1,6 +1,6 @@
-package com.szu.alumni.application.manager.controller;
+package com.szu.alumni.application.manager.controller.system;
 
-import com.szu.alumni.application.manager.service.OperationLogService;
+import com.szu.alumni.application.manager.service.system.OperationLogService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.log.request.OperationLogQueryRequest;
 import com.szu.alumni.component.common.entity.log.OperationLogEntity;

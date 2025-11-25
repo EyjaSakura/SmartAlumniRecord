@@ -8,8 +8,8 @@ import com.qcloud.cos.model.PutObjectRequest;
 import com.szu.alumni.framework.oss.properties.CosProperties;
 import com.szu.alumni.framework.oss.util.UploadUtil;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.joda.time.LocalDateTime;
+import org.slf4j.Logger;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
@@ -18,14 +18,15 @@ import java.io.*;
  * 腾讯云Cos对象存储服务
  * 提供文件上传到腾讯云Cos的功能
  */
-@Slf4j
 @RequiredArgsConstructor
 public class CosService {
+    private static final Logger log = org.slf4j.LoggerFactory.getLogger(CosService.class);
     private final COSClient cosClient;
     private final CosProperties cosProperties;
 
     /**
      * 上传文件（MultipartFile）
+     *
      * @param file MultipartFile 文件
      * @return 文件访问 URL
      */
@@ -70,8 +71,9 @@ public class CosService {
 
     /**
      * 上传文件（InputStream）
+     *
      * @param inputStream 文件输入流
-     * @param key 文件在 COS 中的路径
+     * @param key         文件在 COS 中的路径
      * @return 文件访问 URL
      */
     public String uploadFile(InputStream inputStream, String key) {
@@ -98,7 +100,8 @@ public class CosService {
 
     /**
      * 下载文件
-     * @param key 文件在 COS 中的路径
+     *
+     * @param key           文件在 COS 中的路径
      * @param localFilePath 下载到本地的路径
      */
     public void downloadFile(String key, String localFilePath) {
@@ -119,6 +122,7 @@ public class CosService {
 
     /**
      * 删除文件
+     *
      * @param key 文件在 COS 中的路径
      */
     public void deleteFile(String key) {
@@ -133,6 +137,7 @@ public class CosService {
 
     /**
      * 判断文件是否存在
+     *
      * @param key 文件在 COS 中的路径
      * @return 是否存在
      */
@@ -147,6 +152,7 @@ public class CosService {
 
     /**
      * 获取文件访问 URL（公开访问）
+     *
      * @param key 文件在 COS 中的路径
      * @return 文件 URL
      */

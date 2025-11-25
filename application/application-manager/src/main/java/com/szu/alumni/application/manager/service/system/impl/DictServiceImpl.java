@@ -1,7 +1,7 @@
-package com.szu.alumni.application.manager.service.impl;
+package com.szu.alumni.application.manager.service.system.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.szu.alumni.application.manager.service.DictService;
+import com.szu.alumni.application.manager.service.system.DictService;
 import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.common.dto.dict.request.*;
 import com.szu.alumni.component.common.dto.page.PageResult;
