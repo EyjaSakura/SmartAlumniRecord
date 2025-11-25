@@ -1,0 +1,19 @@
+server:
+  port: 9004
+
+spring:
+  application:
+    name: alumni-manager
+  cloud:
+    nacos:
+      username: nacos
+      password: a8Xk2mN9pL
+      discovery:
+        server-addr: 49.235.189.33:8848
+      config:
+        server-addr: 49.235.189.33:8848
+  config:
+    import:
+      - nacos:application.yml
+      - nacos:${spring.application.name}.yml
+
