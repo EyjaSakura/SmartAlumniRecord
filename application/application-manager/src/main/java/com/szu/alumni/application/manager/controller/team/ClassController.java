@@ -1,10 +1,10 @@
-package com.szu.alumni.application.community.controller;
+package com.szu.alumni.application.manager.controller.team;
 
-import com.szu.alumni.application.community.service.ClassService;
+import com.szu.alumni.application.manager.service.team.ClassService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.community.request.ClassPagesRequest;
-import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.framework.base.response.Result;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @Slf4j
 @RestController
-@RequestMapping("/community/class")
+@RequestMapping("/manager/class")
 @RequiredArgsConstructor
 @RequirePermission("class")
 public class ClassController {

@@ -1,6 +1,6 @@
-package com.szu.alumni.application.manager.controller;
+package com.szu.alumni.application.manager.controller.system;
 
-import com.szu.alumni.application.manager.service.DictService;
+import com.szu.alumni.application.manager.service.system.DictService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.dict.request.*;
 import com.szu.alumni.component.common.dto.page.PageResult;

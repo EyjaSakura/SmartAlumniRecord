@@ -1,11 +1,12 @@
-package com.szu.alumni.application.community.service.impl;
+package com.szu.alumni.application.manager.service.team.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.szu.alumni.application.community.service.CollegeService;
+import com.szu.alumni.application.manager.service.team.CollegeService;
+import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
 import com.szu.alumni.component.common.dto.community.response.CollegeDictResponse;
-import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.repository.dao.college.CollegeDao;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +45,7 @@ public class CollegeServiceImpl implements CollegeService {
      * @return 是否成功
      */
     @Override
+    @Log(module = "学院管理", action = "添加", description = "添加学院：#{#college.collegeName}")
     public Boolean addCollege(CollegeEntity college) {
         return collegeDao.save(college);
     }
@@ -54,6 +56,7 @@ public class CollegeServiceImpl implements CollegeService {
      * @return 是否成功
      */
     @Override
+    @Log(module = "学院管理", action = "删除", description = "删除学院：ID=#{#id}")
     public Boolean deleteCollege(Long id) {
         return collegeDao.removeById(id);
     }
@@ -64,6 +67,7 @@ public class CollegeServiceImpl implements CollegeService {
      * @return 是否成功
      */
     @Override
+    @Log(module = "学院管理", action = "修改", description = "修改学院：#{#college.collegeName}")
     public Boolean updateCollege(CollegeEntity college) {
         return collegeDao.updateById(college);
     }

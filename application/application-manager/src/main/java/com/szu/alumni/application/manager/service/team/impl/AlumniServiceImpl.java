@@ -1,11 +1,12 @@
-package com.szu.alumni.application.community.service.impl;
+package com.szu.alumni.application.manager.service.team.impl;
 
 import cn.hutool.core.util.StrUtil;
-import com.szu.alumni.application.community.service.AlumniService;
+import com.szu.alumni.application.manager.service.team.AlumniService;
+import com.szu.alumni.component.aop.annotation.Log;
+import com.szu.alumni.component.common.dto.user.request.AlumniExcelRequest;
 import com.szu.alumni.component.common.entity.alumni.AlumniEntity;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.common.enums.StatusEnum;
-import com.szu.alumni.component.common.dto.user.request.AlumniExcelRequest;
 import com.szu.alumni.component.repository.dao.alumni.AlumniDao;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
 import com.szu.alumni.component.repository.dao.college.CollegeDao;
@@ -33,7 +34,15 @@ public class AlumniServiceImpl implements AlumniService {
     private final ClassDao classDao;
     private final AlumniDao alumniDao;
 
+    /**
+     * 批量导入校友信息
+     * 从Excel文件批量导入校友档案数据
+     *
+     * @param alumniList 校友信息列表
+     * @return 错误信息列表
+     */
     @Override
+    @Log(module = "校友管理", action = "批量导入", description = "批量导入校友信息")
     public List<String> batchAddAlumni(List<AlumniExcelRequest> alumniList) {
 
         // 获取所有启用的学院信息

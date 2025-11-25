@@ -1,4 +1,4 @@
-package com.szu.alumni.application.manager.service;
+package com.szu.alumni.application.manager.service.system;
 
 import com.szu.alumni.component.common.dto.log.request.OperationLogQueryRequest;
 import com.szu.alumni.component.common.entity.log.OperationLogEntity;
