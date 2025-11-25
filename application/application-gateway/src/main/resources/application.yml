@@ -14,53 +14,7 @@ spring:
         server-addr: 49.235.189.33:8848
       config:
         server-addr: 49.235.189.33:8848
-    gateway:
-      routes:
-        # 认证服务路由
-        - id: auth-service
-          uri: http://localhost:9001
-          predicates:
-            - Path=/api/auth/**
-          filters:
-            - StripPrefix=1
-
-        # 社区服务路由
-        - id: community-service
-          uri: http://localhost:9002
-          predicates:
-            - Path=/api/community/**
-          filters:
-            - StripPrefix=1
-
-        # AI服务路由
-        - id: agent-service
-          uri: http://localhost:9003
-          predicates:
-            - Path=/api/agent/**
-          filters:
-            - StripPrefix=1
-
-        # 管理服务路由
-        - id: manager-service
-          uri: http://localhost:9004
-          predicates:
-            - Path=/api/manager/**
-          filters:
-            - StripPrefix=1
   config:
     import:
       - nacos:application.yml
       - nacos:${spring.application.name}.yml
-
-# ========================= 认证白名单配置 =========================
-gateway:
-  auth:
-    whitelist:
-      # 是否启用白名单
-      enabled: true
-      # 白名单路径列表（支持通配符）
-      paths:
-        # 认证相关接口
-        - /api/auth/login
-        - /api/auth/register
-
