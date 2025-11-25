@@ -1,4 +1,4 @@
-package com.szu.alumni.component.common.vo;
+package com.szu.alumni.component.common.dto.page;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;

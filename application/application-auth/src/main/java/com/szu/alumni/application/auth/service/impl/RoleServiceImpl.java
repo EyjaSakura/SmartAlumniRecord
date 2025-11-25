@@ -14,7 +14,7 @@ import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.entity.role.RoleEntity;
 import com.szu.alumni.component.common.enums.RoleEnum;
 import com.szu.alumni.component.common.enums.StatusEnum;
-import com.szu.alumni.component.common.vo.PageResult;
+import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.repository.dao.relation.RolePermissionDao;
 import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
 import com.szu.alumni.component.repository.dao.role.RoleDao;

@@ -3,7 +3,7 @@ package com.szu.alumni.application.community.service;
 import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
 import com.szu.alumni.component.common.dto.community.response.CollegeDictResponse;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
-import com.szu.alumni.component.common.vo.PageResult;
+import com.szu.alumni.component.common.dto.page.PageResult;
 
 /**
  * Created by IntelliJ IDEA.

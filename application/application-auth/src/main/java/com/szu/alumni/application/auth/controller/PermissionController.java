@@ -7,7 +7,7 @@ import com.szu.alumni.component.common.dto.permission.request.CreatePermissionRe
 import com.szu.alumni.component.common.dto.permission.request.PermissionQueryRequest;
 import com.szu.alumni.component.common.dto.permission.request.UpdatePermissionRequest;
 import com.szu.alumni.component.common.dto.permission.response.PermissionResponse;
-import com.szu.alumni.component.common.vo.PageResult;
+import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

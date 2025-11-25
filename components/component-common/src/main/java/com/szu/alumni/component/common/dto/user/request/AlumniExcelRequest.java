@@ -1,4 +1,4 @@
-package com.szu.alumni.component.common.vo;
+package com.szu.alumni.component.common.dto.user.request;
 
 import com.alibaba.excel.annotation.ExcelIgnore;
 import com.alibaba.excel.annotation.ExcelProperty;
@@ -11,7 +11,7 @@ import java.io.Serializable;
 
 @Data
 @Schema(description = "校友Excel导入VO")
-public class AlumniExcelVO implements Serializable {
+public class AlumniExcelRequest implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;

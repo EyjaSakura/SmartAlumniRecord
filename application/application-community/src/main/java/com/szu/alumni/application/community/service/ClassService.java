@@ -2,7 +2,7 @@ package com.szu.alumni.application.community.service;
 
 import com.szu.alumni.component.common.dto.community.request.ClassPagesRequest;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
-import com.szu.alumni.component.common.vo.PageResult;
+import com.szu.alumni.component.common.dto.page.PageResult;
 
 /**
  * Created by IntelliJ IDEA.

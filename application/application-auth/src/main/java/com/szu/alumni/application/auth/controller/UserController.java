@@ -9,8 +9,8 @@ import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UpdateUserRolesRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.entity.user.UserEntity;
-import com.szu.alumni.component.common.vo.PageResult;
-import com.szu.alumni.component.common.vo.user.UserPageVO;
+import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.user.response.UserPageResponse;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -108,7 +108,7 @@ public class UserController {
     @PostMapping("pages")
     @Operation(summary = "获取用户分页", description = "[user:page] 获取用户分页")
     @RequirePermission("user:page")
-    public Result<PageResult<UserPageVO>> getUserPages(@RequestBody UserPagesRequest request){
+    public Result<PageResult<UserPageResponse>> getUserPages(@RequestBody UserPagesRequest request){
         return Result.success(userService.getUserPages(request));
     }
 

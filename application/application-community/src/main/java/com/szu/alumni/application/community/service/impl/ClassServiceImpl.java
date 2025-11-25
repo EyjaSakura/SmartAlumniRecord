@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.community.service.ClassService;
 import com.szu.alumni.component.common.dto.community.request.ClassPagesRequest;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
-import com.szu.alumni.component.common.vo.PageResult;
+import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.util.AssertUtil;

@@ -5,13 +5,11 @@ import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
 import com.szu.alumni.component.common.dto.community.response.CollegeDictResponse;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
-import com.szu.alumni.component.common.vo.PageResult;
+import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.framework.base.response.Result;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 学院信息控制器

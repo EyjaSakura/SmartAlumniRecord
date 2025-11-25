@@ -5,11 +5,10 @@ import com.szu.alumni.application.community.service.AlumniService;
 import com.szu.alumni.component.common.entity.alumni.AlumniEntity;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.common.enums.StatusEnum;
-import com.szu.alumni.component.common.vo.AlumniExcelVO;
+import com.szu.alumni.component.common.dto.user.request.AlumniExcelRequest;
 import com.szu.alumni.component.repository.dao.alumni.AlumniDao;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
 import com.szu.alumni.component.repository.dao.college.CollegeDao;
-import com.szu.alumni.framework.base.response.Result;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -35,7 +34,7 @@ public class AlumniServiceImpl implements AlumniService {
     private final AlumniDao alumniDao;
 
     @Override
-    public List<String> batchAddAlumni(List<AlumniExcelVO> alumniList) {
+    public List<String> batchAddAlumni(List<AlumniExcelRequest> alumniList) {
 
         // 获取所有启用的学院信息
         List<CollegeEntity> collegeEntities = collegeDao.listEnabledColleges();
@@ -49,7 +48,7 @@ public class AlumniServiceImpl implements AlumniService {
         List<String> errorMessages = new ArrayList<>();
 
         // 校验每个校友数据的学院信息 分离合法和非法数据
-        for (AlumniExcelVO alumni : alumniList) {
+        for (AlumniExcelRequest alumni : alumniList) {
 
             String collegeName = alumni.getCollegeName();
 

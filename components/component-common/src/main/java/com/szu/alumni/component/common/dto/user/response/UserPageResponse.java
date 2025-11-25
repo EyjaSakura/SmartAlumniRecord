@@ -1,4 +1,4 @@
-package com.szu.alumni.component.common.vo.user;
+package com.szu.alumni.component.common.dto.user.response;
 
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,7 +12,7 @@ import java.util.List;
  * &#064;create 2025/11/22 19:55
  */
 @Data
-public class UserPageVO {
+public class UserPageResponse {
 
     @Schema(description = "用户ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long id;

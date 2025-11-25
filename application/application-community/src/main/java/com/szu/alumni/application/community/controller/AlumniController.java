@@ -2,8 +2,7 @@ package com.szu.alumni.application.community.controller;
 
 import com.szu.alumni.application.community.service.AlumniService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
-import com.szu.alumni.component.common.entity.alumni.AlumniEntity;
-import com.szu.alumni.component.common.vo.AlumniExcelVO;
+import com.szu.alumni.component.common.dto.user.request.AlumniExcelRequest;
 import com.szu.alumni.framework.base.response.Result;
 import com.szu.alumni.framework.excel.annotation.RequestExcel;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +31,7 @@ public class AlumniController {
      * @return 错误信息
      */
     @PostMapping("/batch")
-    public Result<List<String>> batchAddAlumni(@RequestExcel List<AlumniExcelVO> alumniList) {
+    public Result<List<String>> batchAddAlumni(@RequestExcel List<AlumniExcelRequest> alumniList) {
         List<String> errorMessages = alumniService.batchAddAlumni(alumniList);
         return Result.success(errorMessages);
     }

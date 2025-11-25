@@ -2,7 +2,8 @@ package com.szu.alumni.application.manager.service;
 
 import com.szu.alumni.component.common.dto.log.request.OperationLogQueryRequest;
 import com.szu.alumni.component.common.entity.log.OperationLogEntity;
-import com.szu.alumni.component.common.vo.PageResult;
+import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.log.response.OperationLogVO;
 
 /**
  * 操作日志服务接口
@@ -19,7 +20,7 @@ public interface OperationLogService {
      * @param request 查询请求参数
      * @return 分页结果
      */
-    PageResult<OperationLogEntity> getOperationLogPages(OperationLogQueryRequest request);
+    PageResult<OperationLogVO> getOperationLogPages(OperationLogQueryRequest request);
 
     /**
      * 根据ID获取操作日志详情

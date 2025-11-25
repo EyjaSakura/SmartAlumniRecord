@@ -4,7 +4,7 @@ import com.szu.alumni.component.common.dto.role.request.CreateRoleRequest;
 import com.szu.alumni.component.common.dto.role.request.RoleQueryRequest;
 import com.szu.alumni.component.common.dto.role.request.UpdateRoleRequest;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
-import com.szu.alumni.component.common.vo.PageResult;
+import com.szu.alumni.component.common.dto.page.PageResult;
 
 import java.util.List;
 

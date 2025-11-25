@@ -6,10 +6,10 @@ import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
+import com.szu.alumni.component.common.dto.user.response.UserPageResponse;
 import com.szu.alumni.component.common.entity.role.RoleEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
-import com.szu.alumni.component.common.vo.PageResult;
-import com.szu.alumni.component.common.vo.user.UserPageVO;
+import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
 import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
@@ -42,17 +42,17 @@ public class UserServiceImpl implements UserService {
      * @return 分页结果
      */
     @Override
-    public PageResult<UserPageVO> getUserPages(UserPagesRequest request) {
+    public PageResult<UserPageResponse> getUserPages(UserPagesRequest request) {
         // 调用 UserDao 的分页查询方法
         Page<UserEntity> page = userDao.selectUserPages(request);
 
         // 获取所有角色
         List<RoleEntity> roleEntityList = roleDao.list();
 
-        // 将 UserEntity 转换为 UserPageVO
-        List<UserPageVO> userPageVOList = page.getRecords().stream()
+        // 将 UserEntity 转换为 UserPageResponse
+        List<UserPageResponse> userPageResponseList = page.getRecords().stream()
                 .map(userEntity -> {
-                    UserPageVO vo = new UserPageVO();
+                    UserPageResponse vo = new UserPageResponse();
                     vo.setId(userEntity.getId());
                     vo.setUsername(userEntity.getUsername());
                     vo.setWxMpCode(userEntity.getWxMpCode());
@@ -76,7 +76,7 @@ public class UserServiceImpl implements UserService {
                 .collect(Collectors.toList());
 
         // 构造返回结果
-        return new PageResult<UserPageVO>(userPageVOList, page.getTotal(), page.getCurrent(), page.getSize());
+        return new PageResult<UserPageResponse>(userPageResponseList, page.getTotal(), page.getCurrent(), page.getSize());
 
     }
 
