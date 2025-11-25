@@ -28,10 +28,7 @@ public class OperationLogDaoImpl extends ServiceImpl<OperationLogMapper, Operati
     @Override
     public Page<OperationLogEntity> selectOperationLogPages(OperationLogQueryRequest request) {
         // 构建分页对象
-        Page<OperationLogEntity> page = new Page<>(
-                request.getCurrent() != null ? request.getCurrent() : 1L,
-                request.getSize() != null ? request.getSize() : 10L
-        );
+        Page<OperationLogEntity> page = new Page<>(request.getCurrent(), request.getSize());
 
         // 使用 lambdaQuery 构建查询条件并执行分页查询
         return lambdaQuery()

@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Schema(description = "操作日志视图对象")
-public class OperationLogVO implements Serializable {
+public class OperationLogResponse implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -43,30 +43,6 @@ public class OperationLogVO implements Serializable {
 
     @Schema(description = "操作人姓名/账号", example = "admin")
     private String operatorName;
-
-    @Schema(description = "操作IP地址", example = "192.168.1.100")
-    private String operatorIp;
-
-    @Schema(description = "操作地点（通过IP解析）", example = "广东省深圳市")
-    private String operatorLocation;
-
-    @Schema(description = "设备类型（WEB/MOBILE/TABLET）", example = "WEB")
-    private String deviceType;
-
-    @Schema(description = "请求URL", example = "/api/user/delete")
-    private String requestUrl;
-
-    @Schema(description = "请求方式（POST/PUT/DELETE/GET）", example = "DELETE")
-    private String requestMethod;
-
-    @Schema(description = "操作状态（1-成功，0-失败）", example = "1", allowableValues = {"0", "1"})
-    private Integer status;
-
-    @Schema(description = "错误信息（仅失败时记录）")
-    private String errorMsg;
-
-    @Schema(description = "耗时（毫秒）", example = "150")
-    private Long costTime;
 
     @Schema(description = "操作时间", example = "2024-01-01 12:00:00")
     private LocalDateTime createTime;

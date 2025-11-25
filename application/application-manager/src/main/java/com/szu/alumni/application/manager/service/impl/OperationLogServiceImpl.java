@@ -1,11 +1,12 @@
 package com.szu.alumni.application.manager.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.manager.service.OperationLogService;
 import com.szu.alumni.component.common.dto.log.request.OperationLogQueryRequest;
-import com.szu.alumni.component.common.entity.log.OperationLogEntity;
+import com.szu.alumni.component.common.dto.log.response.OperationLogResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.dto.log.response.OperationLogVO;
+import com.szu.alumni.component.common.entity.log.OperationLogEntity;
 import com.szu.alumni.component.repository.dao.log.OperationLogDao;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 操作日志服务实现类
@@ -36,22 +36,15 @@ public class OperationLogServiceImpl implements OperationLogService {
      * @return 分页结果
      */
     @Override
-    public PageResult<OperationLogVO> getOperationLogPages(OperationLogQueryRequest request) {
+    public PageResult<OperationLogResponse> getOperationLogPages(OperationLogQueryRequest request) {
         // 调用 DAO 层进行分页查询
         Page<OperationLogEntity> resultPage = operationLogDao.selectOperationLogPages(request);
-        
+
         // 将 Entity 转换为 VO
-        List<OperationLogVO> voList = resultPage.getRecords().stream()
-                .map(this::convertToVO)
-                .collect(Collectors.toList());
-        
+        List<OperationLogResponse> operationLogResponses = BeanUtil.copyToList(resultPage.getRecords(), OperationLogResponse.class);
+
         // 构造返回结果
-        return new PageResult<>(
-                voList,
-                resultPage.getTotal(),
-                resultPage.getCurrent(),
-                resultPage.getSize()
-        );
+        return new PageResult<>(operationLogResponses, resultPage.getTotal(), resultPage.getCurrent(), resultPage.getSize());
     }
 
     /**
@@ -67,33 +60,6 @@ public class OperationLogServiceImpl implements OperationLogService {
         // 验证日志是否存在
         AssertUtil.notNull(logEntity, "操作日志不存在");
         return logEntity;
-    }
-
-    /**
-     * 将操作日志实体转换为 VO
-     * 只包含需要展示给前端的字段
-     *
-     * @param entity 操作日志实体
-     * @return 操作日志 VO
-     */
-    private OperationLogVO convertToVO(OperationLogEntity entity) {
-        return OperationLogVO.builder()
-                .id(entity.getId())
-                .module(entity.getModule())
-                .action(entity.getAction())
-                .description(entity.getDescription())
-                .operatorId(entity.getOperatorId())
-                .operatorName(entity.getOperatorName())
-                .operatorIp(entity.getOperatorIp())
-                .operatorLocation(entity.getOperatorLocation())
-                .deviceType(entity.getDeviceType())
-                .requestUrl(entity.getRequestUrl())
-                .requestMethod(entity.getRequestMethod())
-                .status(entity.getStatus())
-                .errorMsg(entity.getErrorMsg())
-                .costTime(entity.getCostTime())
-                .createTime(entity.getCreateTime())
-                .build();
     }
 }
 

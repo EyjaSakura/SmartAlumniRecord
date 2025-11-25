@@ -5,7 +5,7 @@ import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.log.request.OperationLogQueryRequest;
 import com.szu.alumni.component.common.entity.log.OperationLogEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.dto.log.response.OperationLogVO;
+import com.szu.alumni.component.common.dto.log.response.OperationLogResponse;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -41,13 +41,13 @@ public class OperationLogController {
     @PostMapping("/pages")
     @Operation(summary = "分页查询操作日志", description = "[operation-log:page] 分页查询操作日志，支持多条件筛选")
     @RequirePermission("operation-log:page")
-    public Result<PageResult<OperationLogVO>> getOperationLogPages(
+    public Result<PageResult<OperationLogResponse>> getOperationLogPages(
             @Valid @RequestBody OperationLogQueryRequest request) {
         log.info("分页查询操作日志：current={}, size={}, module={}, action={}, operatorName={}, status={}",
                 request.getCurrent(), request.getSize(), request.getModule(), 
                 request.getAction(), request.getOperatorName(), request.getStatus());
         // 调用服务层查询日志
-        PageResult<OperationLogVO> result = operationLogService.getOperationLogPages(request);
+        PageResult<OperationLogResponse> result = operationLogService.getOperationLogPages(request);
         // 返回成功响应
         return Result.success(result);
     }
