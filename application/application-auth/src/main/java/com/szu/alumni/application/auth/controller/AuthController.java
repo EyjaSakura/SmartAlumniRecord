@@ -6,13 +6,16 @@ import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.common.dto.auth.request.LoginRequest;
 import com.szu.alumni.component.common.dto.auth.request.RegisterRequest;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
+import com.szu.alumni.component.feign.client.agent.EmbeddingClient;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.auth.jwt.JwtUtil;
 import com.szu.alumni.framework.base.response.Result;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -30,6 +33,9 @@ public class AuthController {
     private final AuthService authService;
     private final TokenService tokenService;
     private final JwtUtil jwtUtil;
+    @Lazy
+    @Resource
+    private EmbeddingClient embeddingClient;
 
 
     /**
@@ -91,7 +97,8 @@ public class AuthController {
     @GetMapping("/test")
     public Result<String> test() {
         Long userId = UserContextHolder.getUserId();
-            return Result.success("认证服务正常运行！");
+        embeddingClient.addEmbedding("test");
+        return Result.success("认证服务正常运行！");
     }
 }
 

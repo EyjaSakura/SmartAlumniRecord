@@ -55,43 +55,26 @@ public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
         
-        // 白名单：登录、注册等接口不需要认证
+        // 1. 白名单：登录、注册等接口不需要认证
         if (isWhiteList(path)) {
             log.debug("白名单路径，跳过认证：{}", path);
             return chain.filter(exchange);
         }
         
-        // 从请求头中获取Token
+        // 2. 从请求头中获取Token
         String authHeader = request.getHeaders().getFirst(SystemConstants.TOKEN_HEADER);
         String token = jwtUtil.extractToken(authHeader);
 
-        // 1. 验证Token格式和签名（JWT验证）
-        if (!jwtUtil.validateToken(token)) {
-            log.warn("Token验证失败：{}", token);
-            // 拦截请求，返回401未授权
+        // 3. 验证Token,并续期
+        if (!tokenService.checkToken(token)) {
+            log.warn("Token已过期或无效：{}", token);
             return unauthorizedResponse(exchange);
         }
 
-        // 2. 从Redis查询Token是否存在（Token有效性由Redis TTL控制）
-        if (!tokenService.validateToken(token)) {
-            log.warn("Token不存在于Redis：{}", token);
-            // 拦截请求，返回401未授权
-            return unauthorizedResponse(exchange);
-        }
-
-        // 3. 检查Token是否需要续期（根据JWT过期时间和配置的刷新阈值）
-        if (tokenService.shouldRefreshToken(token)) {
-            tokenService.refreshToken(token);
-            log.debug("Token已续期: token={}", token);
-        }
-
-        // 4. 更新最后访问时间
-        tokenService.updateLastAccessTime(token);
-
-        // 5. 解析Token获取用户信息
+        // 4. 解析Token获取用户信息
         UserContext userContext = jwtUtil.parseToken(token);
 
-        // 将用户信息添加到请求头，传递给下游服务
+        // 5. 将用户信息添加到请求头，传递给下游服务
         ServerHttpRequest modifiedRequest = request.mutate()
                 .header(AuthHeaderConstants.HEADER_USER_ID, String.valueOf(userContext.getUserId()))
                 .header(AuthHeaderConstants.HEADER_USERNAME, userContext.getUsername())
@@ -101,7 +84,7 @@ public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
         log.debug("用户认证成功，用户信息已添加到请求头：userId={}, username={}", 
                 userContext.getUserId(), userContext.getUsername());
         
-        // 继续执行后续过滤器
+        // 6. 继续执行后续过滤器
         return chain.filter(exchange.mutate().request(modifiedRequest).build());
     }
 

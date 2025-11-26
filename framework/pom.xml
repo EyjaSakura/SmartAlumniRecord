@@ -28,6 +28,7 @@
         <module>framework-wx</module>
         <module>framework-excel</module>
         <module>framework-threadpool</module>
+        <module>framework-feign</module>
     </modules>
 </project>
 

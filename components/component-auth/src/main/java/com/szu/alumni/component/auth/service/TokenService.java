@@ -97,5 +97,12 @@ public interface TokenService {
      * @return 是否需要续期
      */
     boolean shouldRefreshToken(String token);
+
+    /**
+     * 检查Token有效性
+     * @param token
+     * @return
+     */
+    Boolean checkToken(String token);
 }
 

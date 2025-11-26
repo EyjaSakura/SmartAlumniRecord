@@ -9,14 +9,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.document.Document;
-import org.springframework.ai.embedding.EmbeddingResponse;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
-
-import java.util.List;
 
 /**
  * 智能体控制器
@@ -36,7 +32,6 @@ public class AgentController {
     private final ToolService toolService;
     private final RagService ragService;
     private final ImageModelService imageModelService;
-    private final EmbeddingService embeddingService;
 
     // ========================= 通用对话服务接口 =========================
 
@@ -145,73 +140,6 @@ public class AgentController {
         log.info("生成图片请求：prompt={}", prompt);
         String imageUrl = imageModelService.generateImage(prompt);
         return Result.success("图片生成成功", imageUrl);
-    }
-
-    // ========================= 向量化服务接口 =========================
-
-    /**
-     * 向量化
-     * 将数据转换为向量表示
-     *
-     * @param data 待向量化的数据
-     * @return 向量化响应
-     */
-    @PostMapping("/embedding")
-    @Operation(summary = "向量化", description = "[agent:embedding] 将数据转换为向量表示")
-    public Result<EmbeddingResponse> embedding(
-            @Parameter(description = "待向量化的数据", required = true)
-            @RequestBody @NotBlank(message = "数据不能为空") String data) {
-        log.info("向量化请求：data={}", data);
-        EmbeddingResponse response = embeddingService.embedding(data);
-        return Result.success(response);
-    }
-
-    /**
-     * 添加向量
-     * 将数据向量化并存储到向量数据库
-     *
-     * @param data 待添加的数据
-     * @return 是否成功
-     */
-    @PostMapping("/embedding/add")
-    @Operation(summary = "添加向量", description = "[agent:embedding:add] 将数据向量化并存储到向量数据库")
-    public Result<Boolean> addEmbedding(
-            @Parameter(description = "待添加的数据", required = true)
-            @RequestBody @NotBlank(message = "数据不能为空") String data) {
-        log.info("添加向量请求：data={}", data);
-        embeddingService.addEmbedding(data);
-        return Result.success("添加向量成功", true);
-    }
-
-    /**
-     * 搜索向量
-     * 在向量数据库中搜索相似文档
-     *
-     * @param query 搜索查询
-     * @return 相似文档列表
-     */
-    @PostMapping("/embedding/search")
-    @Operation(summary = "搜索向量", description = "[agent:embedding:search] 在向量数据库中搜索相似文档")
-    public Result<List<Document>> searchEmbedding(
-            @Parameter(description = "搜索查询", required = true)
-            @RequestParam @NotBlank(message = "查询不能为空") String query) {
-        log.info("搜索向量请求：query={}", query);
-        List<Document> documents = embeddingService.searchEmbedding(query);
-        return Result.success(documents);
-    }
-
-    /**
-     * 删除向量
-     * 清空向量数据库中的数据
-     *
-     * @return 是否成功
-     */
-    @DeleteMapping("/embedding")
-    @Operation(summary = "删除向量", description = "[agent:embedding:delete] 清空向量数据库中的数据")
-    public Result<Boolean> deleteEmbedding() {
-        log.info("删除向量请求");
-        embeddingService.deleteEmbedding();
-        return Result.success("删除向量成功", true);
     }
 }
 
