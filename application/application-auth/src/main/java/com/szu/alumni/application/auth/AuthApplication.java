@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 /**
  * 认证服务启动类
  * 使用@MapperScan扫描MyBatis的Mapper接口
+ * Feign客户端通过component-feign的自动配置类启用，无需手动添加@EnableFeignClients
  * 
  * @author SmartAlumniRecord
  */

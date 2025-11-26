@@ -1,0 +1,38 @@
+# Feign配置示例
+feign:
+  # 启用Feign客户端
+  client:
+    config:
+      default:
+        # 连接超时时间（毫秒）
+        connectTimeout: 5000
+        # 读取超时时间（毫秒）
+        readTimeout: 10000
+        # 日志级别：NONE, BASIC, HEADERS, FULL
+        loggerLevel: FULL
+  
+  # 启用OkHttp客户端（性能更好）
+  okhttp:
+    enabled: true
+  
+  # 启用HttpClient客户端（备选）
+  httpclient:
+    enabled: false
+  
+  # 压缩配置
+  compression:
+    request:
+      enabled: true
+      mime-types: text/xml,application/xml,application/json
+      min-request-size: 2048
+    response:
+      enabled: true
+
+# 日志配置（开发环境可以开启详细日志）
+logging:
+  level:
+    # Feign日志
+    com.szu.alumni.component.feign: DEBUG
+    # OpenFeign日志
+    feign: DEBUG
+

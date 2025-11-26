@@ -5,6 +5,7 @@ import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.cache.TokenInfo;
+import com.szu.alumni.framework.auth.jwt.JwtUtil;
 import com.szu.alumni.framework.auth.util.DeviceInfo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class TokenServiceImpl implements TokenService {
 
+    private final JwtUtil jwtUtil;
     private final RedisClient redisClient;
     private final TokenProperties tokenProperties;
 
@@ -107,6 +109,25 @@ public class TokenServiceImpl implements TokenService {
             log.error("检查Token是否需要续期失败: token={}", token, e);
             return false;
         }
+    }
+
+    @Override
+    public Boolean checkToken(String token) {
+        // 校验Token有效性
+        boolean validated = jwtUtil.validateToken(token);
+        // 校验Token是否过期
+        validated = validated && validateToken(token);
+        if (!validated) {
+            return false;
+        }
+        // 验证续期
+        if (shouldRefreshToken(token)) {
+            refreshToken(token);
+            log.debug("Token已续期: token={}", token);
+        }
+        // 更新Token最后访问时间
+        updateLastAccessTime(token);
+        return true;
     }
 
     @Override

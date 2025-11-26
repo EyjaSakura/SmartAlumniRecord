@@ -24,6 +24,7 @@
         <module>component-cache</module>
         <module>component-auth</module>
         <module>component-aop</module>
+        <module>component-feign</module>
     </modules>
 </project>
 
