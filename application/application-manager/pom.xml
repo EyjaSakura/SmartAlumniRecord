@@ -59,6 +59,11 @@
             <artifactId>component-aop</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-feign</artifactId>
+        </dependency>
+
         <!-- framework-auth -->
         <dependency>
             <groupId>com.szu.alumni</groupId>

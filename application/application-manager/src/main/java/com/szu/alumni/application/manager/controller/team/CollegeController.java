@@ -2,8 +2,9 @@ package com.szu.alumni.application.manager.controller.team;
 
 import com.szu.alumni.application.manager.service.team.CollegeService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
-import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
-import com.szu.alumni.component.common.dto.community.response.CollegeDictResponse;
+import com.szu.alumni.component.common.dto.college.request.CollegePagesRequest;
+import com.szu.alumni.component.common.dto.college.request.CreateCollegeRequest;
+import com.szu.alumni.component.common.dto.college.response.CollegeDictResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.framework.base.response.Result;
@@ -36,12 +37,13 @@ public class CollegeController {
 
     /**
      * 添加学院
+     * 创建学院对应管理员账号
      * @param college 新增的学院
      * @return 是否成功
      */
     @PostMapping("")
     @RequirePermission("college:create")
-    public Result<Boolean> addCollege(@RequestBody CollegeEntity college) {
+    public Result<Boolean> addCollege(@RequestBody CreateCollegeRequest college) {
         return Result.success(collegeService.addCollege(college));
     }
 
@@ -66,6 +68,11 @@ public class CollegeController {
     public Result<Boolean> updateCollege(@RequestBody CollegeEntity college) {
         return Result.success(collegeService.updateCollege(college));
     }
+
+    /**
+     * 获取学院字典
+     * @return 学院字典
+     */
     @GetMapping("/dict")
     public Result<CollegeDictResponse> getCollegeDict() {
         return Result.success(collegeService.getCollegeDict());

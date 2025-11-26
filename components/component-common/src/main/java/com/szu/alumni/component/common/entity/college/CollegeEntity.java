@@ -19,9 +19,6 @@ public class CollegeEntity extends BaseEntity {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "学院编码（唯一）", example = "CS", requiredMode = Schema.RequiredMode.REQUIRED)
-    private String collegeCode;
-
     @Schema(description = "学院名称", example = "计算机学院", requiredMode = Schema.RequiredMode.REQUIRED)
     private String collegeName;
 
@@ -31,9 +28,6 @@ public class CollegeEntity extends BaseEntity {
     @Schema(description = "学院Logo", example = "https://example.com/logo.jpg")
     private String logo;
 
-    @Schema(description = "院长姓名", example = "张教授")
-    private String dean;
-
     @Schema(description = "联系电话", example = "0755-12345678")
     private String contactPhone;
 
@@ -42,6 +36,12 @@ public class CollegeEntity extends BaseEntity {
 
     @Schema(description = "学院地址", example = "教学楼A座")
     private String address;
+
+    @Schema(description = "学院网址", example = "https://www.university.edu.cn/college/cs")
+    private String url;
+
+    @Schema(description = "管理员账号", example = "CSSE_admin")
+    private String adminAccount;
 
     @Schema(description = "排序顺序", example = "1")
     private Integer sortOrder;

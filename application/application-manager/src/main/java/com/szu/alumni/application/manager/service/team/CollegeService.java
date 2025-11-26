@@ -1,7 +1,8 @@
 package com.szu.alumni.application.manager.service.team;
 
-import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
-import com.szu.alumni.component.common.dto.community.response.CollegeDictResponse;
+import com.szu.alumni.component.common.dto.college.request.CollegePagesRequest;
+import com.szu.alumni.component.common.dto.college.request.CreateCollegeRequest;
+import com.szu.alumni.component.common.dto.college.response.CollegeDictResponse;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
 
@@ -14,7 +15,7 @@ import com.szu.alumni.component.common.dto.page.PageResult;
 public interface CollegeService {
     PageResult<CollegeEntity> getCollegePages(CollegePagesRequest request);
 
-    Boolean addCollege(CollegeEntity college);
+    Boolean addCollege(CreateCollegeRequest college);
 
     Boolean deleteCollege(Long id);
 

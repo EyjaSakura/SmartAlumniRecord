@@ -1,6 +1,6 @@
 package com.szu.alumni.application.manager.service.team;
 
-import com.szu.alumni.component.common.dto.community.request.ClassPagesRequest;
+import com.szu.alumni.component.common.dto.clazz.request.ClassPagesRequest;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
 

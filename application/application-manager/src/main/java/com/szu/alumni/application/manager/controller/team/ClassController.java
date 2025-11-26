@@ -2,7 +2,7 @@ package com.szu.alumni.application.manager.controller.team;
 
 import com.szu.alumni.application.manager.service.team.ClassService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
-import com.szu.alumni.component.common.dto.community.request.ClassPagesRequest;
+import com.szu.alumni.component.common.dto.clazz.request.ClassPagesRequest;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.framework.base.response.Result;

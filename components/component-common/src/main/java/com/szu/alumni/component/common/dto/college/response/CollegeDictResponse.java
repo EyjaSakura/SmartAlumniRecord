@@ -1,4 +1,4 @@
-package com.szu.alumni.component.common.dto.community.response;
+package com.szu.alumni.component.common.dto.college.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;

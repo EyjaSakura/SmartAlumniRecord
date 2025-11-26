@@ -1,4 +1,4 @@
-package com.szu.alumni.component.common.dto.community.request;
+package com.szu.alumni.component.common.dto.clazz.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;

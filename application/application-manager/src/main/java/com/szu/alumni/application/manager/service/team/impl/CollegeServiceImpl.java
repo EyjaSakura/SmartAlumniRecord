@@ -3,14 +3,20 @@ package com.szu.alumni.application.manager.service.team.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.manager.service.team.CollegeService;
 import com.szu.alumni.component.aop.annotation.Log;
-import com.szu.alumni.component.common.dto.community.request.CollegePagesRequest;
-import com.szu.alumni.component.common.dto.community.response.CollegeDictResponse;
+import com.szu.alumni.component.common.dto.college.request.CollegePagesRequest;
+import com.szu.alumni.component.common.dto.college.request.CreateCollegeRequest;
+import com.szu.alumni.component.common.dto.college.response.CollegeDictResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.user.request.CreateCollegeAdminRequest;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
+import com.szu.alumni.component.feign.client.auth.UserClient;
 import com.szu.alumni.component.repository.dao.college.CollegeDao;
+import com.szu.alumni.framework.base.response.Result;
+import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -26,6 +32,7 @@ import java.util.List;
 public class CollegeServiceImpl implements CollegeService {
 
     private final CollegeDao collegeDao;
+    private final UserClient userClient;
 
     /**
      * 获取学院分页
@@ -41,13 +48,32 @@ public class CollegeServiceImpl implements CollegeService {
 
     /**
      * 添加学院
-     * @param college 学院
+     * @param request 学院
      * @return 是否成功
      */
     @Override
-    @Log(module = "学院管理", action = "添加", description = "添加学院：#{#college.collegeName}")
-    public Boolean addCollege(CollegeEntity college) {
-        return collegeDao.save(college);
+    @Log(module = "学院管理", action = "添加", description = "添加学院：#{#request.collegeName}")
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean addCollege(CreateCollegeRequest request) {
+        // 构造学院
+        CollegeEntity college = CollegeEntity.builder()
+                .collegeName(request.getCollegeName())
+                .description(request.getDescription())
+                .logo(request.getLogo())
+                .contactPhone(request.getContactPhone())
+                .email(request.getEmail())
+                .address(request.getAddress())
+                .url(request.getUrl())
+                .adminAccount(request.getAdminAccount())
+                .sortOrder(request.getSortOrder())
+                .status(request.getStatus()).build();
+        boolean collegeSave = collegeDao.save(college);
+        AssertUtil.isTrue(collegeSave, "添加学院失败");
+        // 创建管理员账号 调用 用户服务
+        CreateCollegeAdminRequest collegeAdminRequest = new CreateCollegeAdminRequest(request.getAdminAccount(), college.getId());
+        Result<Boolean> collegeAdminResponse = userClient.createCollegeAdmin(collegeAdminRequest);
+        AssertUtil.isTrue(collegeAdminResponse.isSuccess(), collegeAdminResponse.getMessage());
+        return true;
     }
 
     /**

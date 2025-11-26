@@ -2,7 +2,7 @@ package com.szu.alumni.component.repository.dao.clazz.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.szu.alumni.component.common.dto.community.request.ClassPagesRequest;
+import com.szu.alumni.component.common.dto.clazz.request.ClassPagesRequest;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
 import com.szu.alumni.component.repository.mapper.ClassMapper;

@@ -44,6 +44,11 @@ public class SystemConstants {
     public static final String ROLE_ADMIN = "ADMIN";
 
     /**
+     *  学院管理员角色
+     */
+    public static final String ROLE_COLLEGE_ADMIN = "COLLEGE_ADMIN";
+
+    /**
      * 普通用户角色
      */
     public static final String ROLE_USER = "USER";
