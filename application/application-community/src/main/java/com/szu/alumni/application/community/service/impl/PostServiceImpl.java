@@ -8,8 +8,8 @@ import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.request.PostUpdateRequest;
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.dto.post.response.PostDetailVO;
-import com.szu.alumni.component.common.dto.post.response.PostVO;
+import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
+import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.application.community.service.PostService;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
@@ -118,7 +118,7 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override
-    public PageResult<PostVO> getPostList(PostQueryRequest request) {
+    public PageResult<PostResponse> getPostList(PostQueryRequest request) {
         // 记录日志
         log.debug("查询帖子列表：pageNum={}, pageSize={}, sortBy={}", 
                 request.getPageNum(), request.getPageSize(), request.getSortBy());
@@ -127,9 +127,9 @@ public class PostServiceImpl implements PostService {
         String cacheKey = buildPostListCacheKey(request);
         
         // 尝试从缓存获取（使用TypeReference避免类型擦除问题）
-        com.fasterxml.jackson.core.type.TypeReference<PageResult<PostVO>> typeRef = 
-                new com.fasterxml.jackson.core.type.TypeReference<PageResult<PostVO>>() {};
-        PageResult<PostVO> cachedResult = redisClient.get(cacheKey, typeRef);
+        com.fasterxml.jackson.core.type.TypeReference<PageResult<PostResponse>> typeRef =
+                new com.fasterxml.jackson.core.type.TypeReference<PageResult<PostResponse>>() {};
+        PageResult<PostResponse> cachedResult = redisClient.get(cacheKey, typeRef);
         if (cachedResult != null && cachedResult.getRecords() != null) {
             log.debug("从缓存中获取帖子列表：cacheKey={}", cacheKey);
             // 填充用户信息和点赞状态（缓存中不存储这些动态信息）
@@ -145,13 +145,13 @@ public class PostServiceImpl implements PostService {
         Page<PostEntity> resultPage = postDao.pagePosts(page, queryWrapper);
         
         // 转换为VO
-        List<PostVO> voList = postConverter.toVOList(resultPage.getRecords());
+        List<PostResponse> voList = postConverter.toVOList(resultPage.getRecords());
         
         // 填充用户信息、班级信息、点赞状态等
         enrichPostList(voList);
         
         // 构建分页结果（使用 common 中的 PageResult 构造函数）
-        PageResult<PostVO> result = new PageResult<>(
+        PageResult<PostResponse> result = new PageResult<>(
                 voList,
                 resultPage.getTotal(),
                 resultPage.getCurrent(),
@@ -165,12 +165,12 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override
-    public PostDetailVO getPostDetail(Long postId) {
+    public PostDetailResponse getPostDetail(Long postId) {
         // 构建缓存Key
         String cacheKey = CACHE_POST_DETAIL + postId;
         
         // 尝试从缓存获取
-        PostDetailVO cachedDetail = redisClient.get(cacheKey, PostDetailVO.class);
+        PostDetailResponse cachedDetail = redisClient.get(cacheKey, PostDetailResponse.class);
         if (cachedDetail != null) {
             log.debug("从缓存中获取帖子详情：postId={}", postId);
             // 填充当前用户相关信息（点赞状态、权限等）
@@ -190,7 +190,7 @@ public class PostServiceImpl implements PostService {
         }
         
         // 转换为VO
-        PostDetailVO detail = postConverter.toDetailVO(post);
+        PostDetailResponse detail = postConverter.toDetailVO(post);
         
         // 填充用户信息、班级信息等
         enrichPostDetail(detail);
@@ -447,7 +447,7 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override
-    public PageResult<PostVO> getMyLikedPosts(Integer pageNum, Integer pageSize) {
+    public PageResult<PostResponse> getMyLikedPosts(Integer pageNum, Integer pageSize) {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
         if (userId == null) {
@@ -474,7 +474,7 @@ public class PostServiceImpl implements PostService {
         List<PostEntity> posts = postDao.listByIds(pagedPostIds);
         
         // 转换为VO
-        List<PostVO> voList = postConverter.toVOList(posts);
+        List<PostResponse> voList = postConverter.toVOList(posts);
         
         // 填充用户信息等
         enrichPostList(voList);
@@ -662,7 +662,7 @@ public class PostServiceImpl implements PostService {
     /**
      * 填充帖子列表信息（用户信息、点赞状态等）
      */
-    private void enrichPostList(List<PostVO> voList) {
+    private void enrichPostList(List<PostResponse> voList) {
         if (voList == null || voList.isEmpty()) {
             return;
         }
@@ -671,7 +671,7 @@ public class PostServiceImpl implements PostService {
         // TODO: 批量查询点赞状态
         
         Long currentUserId = UserContextHolder.getUserId();
-        for (PostVO vo : voList) {
+        for (PostResponse vo : voList) {
             // 填充点赞状态
             if (currentUserId != null && vo.getPostId() != null) {
                 vo.setIsLiked(checkIsLiked(vo.getPostId(), currentUserId));
@@ -684,7 +684,7 @@ public class PostServiceImpl implements PostService {
     /**
      * 填充帖子详情信息
      */
-    private void enrichPostDetail(PostDetailVO detail) {
+    private void enrichPostDetail(PostDetailResponse detail) {
         // TODO: 查询用户信息
         // TODO: 查询班级信息
         

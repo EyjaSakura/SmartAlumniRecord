@@ -19,7 +19,7 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 @Schema(description = "帖子视图对象")
-public class PostVO implements Serializable {
+public class PostResponse implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;

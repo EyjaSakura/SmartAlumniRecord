@@ -4,8 +4,8 @@ import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.request.PostUpdateRequest;
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.dto.post.response.PostDetailVO;
-import com.szu.alumni.component.common.dto.post.response.PostVO;
+import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
+import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.application.community.service.PostService;
 import com.szu.alumni.framework.auth.annotation.RequireLogin;
 import com.szu.alumni.framework.base.response.Result;
@@ -61,13 +61,13 @@ public class PostController {
      */
     @GetMapping
     @Operation(summary = "查询帖子列表", description = "分页查询帖子列表，支持多种筛选和排序")
-    public Result<PageResult<PostVO>> getPostList(@Valid @ModelAttribute PostQueryRequest request) {
+    public Result<PageResult<PostResponse>> getPostList(@Valid @ModelAttribute PostQueryRequest request) {
         // 记录日志
         log.debug("查询帖子列表：pageNum={}, pageSize={}, sortBy={}", 
                 request.getPageNum(), request.getPageSize(), request.getSortBy());
         
         // 调用服务查询帖子列表
-        PageResult<PostVO> result = postService.getPostList(request);
+        PageResult<PostResponse> result = postService.getPostList(request);
         
         // 返回成功响应
         return Result.success(result);
@@ -81,14 +81,14 @@ public class PostController {
      */
     @GetMapping("/{postId}")
     @Operation(summary = "查询帖子详情", description = "根据ID查询帖子完整信息")
-    public Result<PostDetailVO> getPostDetail(
+    public Result<PostDetailResponse> getPostDetail(
             @Parameter(description = "帖子ID", required = true)
             @PathVariable Long postId) {
         // 记录日志
         log.debug("查询帖子详情：postId={}", postId);
         
         // 调用服务查询帖子详情
-        PostDetailVO detail = postService.getPostDetail(postId);
+        PostDetailResponse detail = postService.getPostDetail(postId);
         
         // 返回成功响应
         return Result.success(detail);
@@ -238,14 +238,14 @@ public class PostController {
     @GetMapping("/liked")
     @RequireLogin
     @Operation(summary = "我的点赞列表", description = "查询当前用户点赞过的帖子列表")
-    public Result<PageResult<PostVO>> getMyLikedPosts(
+    public Result<PageResult<PostResponse>> getMyLikedPosts(
             @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer pageNum,
             @Parameter(description = "每页大小") @RequestParam(defaultValue = "10") Integer pageSize) {
         // 记录日志
         log.debug("查询我的点赞列表：pageNum={}, pageSize={}", pageNum, pageSize);
         
         // 调用服务查询点赞列表
-        PageResult<PostVO> result = postService.getMyLikedPosts(pageNum, pageSize);
+        PageResult<PostResponse> result = postService.getMyLikedPosts(pageNum, pageSize);
         
         // 返回成功响应
         return Result.success(result);

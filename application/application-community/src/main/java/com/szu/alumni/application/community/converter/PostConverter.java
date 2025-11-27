@@ -1,8 +1,8 @@
 package com.szu.alumni.application.community.converter;
 
 import cn.hutool.core.util.StrUtil;
-import com.szu.alumni.component.common.dto.post.response.PostDetailVO;
-import com.szu.alumni.component.common.dto.post.response.PostVO;
+import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
+import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import lombok.extern.slf4j.Slf4j;
@@ -22,12 +22,12 @@ import java.util.stream.Collectors;
 public class PostConverter {
 
     /**
-     * 将 PostEntity 转换为 PostVO（列表用）
+     * 将 PostEntity 转换为 PostResponse（列表用）
      * 
      * @param post 帖子实体
      * @return 帖子视图对象
      */
-    public PostVO toVO(PostEntity post) {
+    public PostResponse toVO(PostEntity post) {
         if (post == null) {
             return null;
         }
@@ -38,7 +38,7 @@ public class PostConverter {
         // 获取第一张图片
         String firstImage = getFirstImage(post.getContentBlocks());
 
-        return PostVO.builder()
+        return PostResponse.builder()
                 .postId(post.getId())
                 .userId(post.getUserId())
                 .classId(post.getClassId())
@@ -59,17 +59,17 @@ public class PostConverter {
     }
 
     /**
-     * 将 PostEntity 转换为 PostDetailVO（详情用）
+     * 将 PostEntity 转换为 PostDetailResponse（详情用）
      * 
      * @param post 帖子实体
      * @return 帖子详情视图对象
      */
-    public PostDetailVO toDetailVO(PostEntity post) {
+    public PostDetailResponse toDetailVO(PostEntity post) {
         if (post == null) {
             return null;
         }
 
-        return PostDetailVO.builder()
+        return PostDetailResponse.builder()
                 .postId(post.getId())
                 .userId(post.getUserId())
                 .classId(post.getClassId())
@@ -94,12 +94,12 @@ public class PostConverter {
     }
 
     /**
-     * 批量转换 PostEntity 列表为 PostVO 列表
+     * 批量转换 PostEntity 列表为 PostResponse 列表
      * 
      * @param posts 帖子实体列表
      * @return 帖子视图对象列表
      */
-    public List<PostVO> toVOList(List<PostEntity> posts) {
+    public List<PostResponse> toVOList(List<PostEntity> posts) {
         if (posts == null || posts.isEmpty()) {
             return List.of();
         }

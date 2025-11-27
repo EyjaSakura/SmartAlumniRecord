@@ -22,7 +22,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Schema(description = "帖子详情视图对象")
-public class PostDetailVO implements Serializable {
+public class PostDetailResponse implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;

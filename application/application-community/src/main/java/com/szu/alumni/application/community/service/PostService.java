@@ -4,8 +4,8 @@ import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.request.PostUpdateRequest;
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.dto.post.response.PostDetailVO;
-import com.szu.alumni.component.common.dto.post.response.PostVO;
+import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
+import com.szu.alumni.component.common.dto.post.response.PostResponse;
 
 /**
  * 帖子服务接口
@@ -29,7 +29,7 @@ public interface PostService {
      * @param request 查询条件
      * @return 帖子列表（分页）
      */
-    PageResult<PostVO> getPostList(PostQueryRequest request);
+    PageResult<PostResponse> getPostList(PostQueryRequest request);
 
     /**
      * 查询帖子详情
@@ -37,7 +37,7 @@ public interface PostService {
      * @param postId 帖子ID
      * @return 帖子详情
      */
-    PostDetailVO getPostDetail(Long postId);
+    PostDetailResponse getPostDetail(Long postId);
 
     /**
      * 更新帖子
@@ -89,7 +89,7 @@ public interface PostService {
      * @param pageSize 每页大小
      * @return 点赞的帖子列表
      */
-    PageResult<PostVO> getMyLikedPosts(Integer pageNum, Integer pageSize);
+    PageResult<PostResponse> getMyLikedPosts(Integer pageNum, Integer pageSize);
 
     /**
      * 分享帖子
