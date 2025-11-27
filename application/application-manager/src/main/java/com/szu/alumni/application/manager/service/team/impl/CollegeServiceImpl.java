@@ -70,7 +70,7 @@ public class CollegeServiceImpl implements CollegeService {
         boolean collegeSave = collegeDao.save(college);
         AssertUtil.isTrue(collegeSave, "添加学院失败");
         // 创建管理员账号 调用 用户服务
-        CreateCollegeAdminRequest collegeAdminRequest = new CreateCollegeAdminRequest(request.getAdminAccount(), college.getId());
+        CreateCollegeAdminRequest collegeAdminRequest = new CreateCollegeAdminRequest(request.getAdminAccount(), college.getId(), college.getCollegeName());
         Result<Boolean> collegeAdminResponse = userClient.createCollegeAdmin(collegeAdminRequest);
         AssertUtil.isTrue(collegeAdminResponse.isSuccess(), collegeAdminResponse.getMessage());
         return true;
