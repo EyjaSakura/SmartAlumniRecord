@@ -39,29 +39,38 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
     
     @Override
     public boolean increaseLikeCount(Long postId) {
-        // 帖子点赞数+1
-        return lambdaUpdate()
-                .eq(PostEntity::getId, postId)
-                .setSql("like_count = like_count + 1")
-                .update();
+        // 调用Mapper的自定义方法增加点赞数
+        return baseMapper.increaseLikeCount(postId) > 0;
     }
     
     @Override
     public boolean decreaseLikeCount(Long postId) {
-        // 帖子点赞数-1（确保不小于0）
-        return lambdaUpdate()
-                .eq(PostEntity::getId, postId)
-                .setSql("like_count = CASE WHEN like_count > 0 THEN like_count - 1 ELSE 0 END")
-                .update();
+        // 调用Mapper的自定义方法减少点赞数（确保不小于0）
+        return baseMapper.decreaseLikeCount(postId) > 0;
     }
     
     @Override
     public boolean increaseCommentCount(Long postId) {
-        // 帖子评论数+1
-        return lambdaUpdate()
-                .eq(PostEntity::getId, postId)
-                .setSql("comment_count = comment_count + 1")
-                .update();
+        // 调用Mapper的自定义方法增加评论数
+        return baseMapper.increaseCommentCount(postId) > 0;
+    }
+    
+    @Override
+    public boolean decreaseCommentCount(Long postId) {
+        // 调用Mapper的自定义方法减少评论数（确保不小于0）
+        return baseMapper.decreaseCommentCount(postId) > 0;
+    }
+    
+    @Override
+    public boolean increaseShareCount(Long postId) {
+        // 调用Mapper的自定义方法增加分享数
+        return baseMapper.increaseShareCount(postId) > 0;
+    }
+    
+    @Override
+    public boolean increaseViewCount(Long postId) {
+        // 调用Mapper的自定义方法增加浏览次数
+        return baseMapper.increaseViewCount(postId) > 0;
     }
 }
 

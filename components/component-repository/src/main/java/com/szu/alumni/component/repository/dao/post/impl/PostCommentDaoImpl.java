@@ -39,11 +39,14 @@ public class PostCommentDaoImpl extends ServiceImpl<PostCommentMapper, PostComme
     
     @Override
     public boolean increaseLikeCount(Long commentId) {
-        // 评论点赞数+1
-        return lambdaUpdate()
-                .eq(PostCommentEntity::getId, commentId)
-                .setSql("like_count = like_count + 1")
-                .update();
+        // 调用Mapper的自定义方法增加点赞数
+        return baseMapper.increaseLikeCount(commentId) > 0;
+    }
+    
+    @Override
+    public boolean decreaseLikeCount(Long commentId) {
+        // 调用Mapper的自定义方法减少点赞数（确保不小于0）
+        return baseMapper.decreaseLikeCount(commentId) > 0;
     }
 }
 
