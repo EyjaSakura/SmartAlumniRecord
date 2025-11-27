@@ -22,9 +22,6 @@ public class ClassEntity extends BaseEntity {
     @Schema(description = "所属学院ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long collegeId;
 
-    @Schema(description = "班级编码（唯一）", example = "CS2020-1", requiredMode = Schema.RequiredMode.REQUIRED)
-    private String classCode;
-
     @Schema(description = "班级名称", example = "计算机2020级1班", requiredMode = Schema.RequiredMode.REQUIRED)
     private String className;
 

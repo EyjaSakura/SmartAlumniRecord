@@ -34,6 +34,9 @@ public class ClassPagesRequest implements Serializable {
     @Schema(description = "班级类型（1-本科，2-硕士，3-博士）", example = "1", allowableValues = {"1", "2", "3"})
     private Integer classType;
 
+    @Schema(description = "专业", example = "计算机科学与技术")
+    private String major;
+
     @Schema(description = "状态（0-禁用，1-启用）", example = "1", allowableValues = {"0", "1"})
     private Integer status;
 }

@@ -1,5 +1,6 @@
 package com.szu.alumni.component.repository.dao.clazz.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.szu.alumni.component.common.dto.clazz.request.ClassPagesRequest;
@@ -17,15 +18,7 @@ import java.util.List;
  */
 @Service
 public class ClassDaoImpl extends ServiceImpl<ClassMapper, ClassEntity> implements ClassDao {
-    
-    @Override
-    public ClassEntity getOneByClassCode(String classCode) {
-        // 根据班级编码查询班级
-        return lambdaQuery()
-                .eq(ClassEntity::getClassCode, classCode)
-                .one();
-    }
-    
+
     @Override
     public List<ClassEntity> listByCollegeId(Long collegeId) {
         // 根据学院ID查询班级列表
@@ -51,7 +44,8 @@ public class ClassDaoImpl extends ServiceImpl<ClassMapper, ClassEntity> implemen
         return lambdaQuery()
                 .eq(requestCollegeId != 0, ClassEntity::getCollegeId, requestCollegeId)
                 .eq(request.getGrade() != null, ClassEntity::getGrade, request.getGrade())
-                .like(request.getClassName() != null, ClassEntity::getClassName, request.getClassName())
+                .like(StrUtil.isNotBlank(request.getClassName()), ClassEntity::getClassName, request.getClassName())
+                .like(StrUtil.isNotBlank(request.getMajor()), ClassEntity::getMajor, request.getMajor())
                 .eq(request.getClassType() != null, ClassEntity::getClassType, request.getClassType())
                 .eq(request.getStatus() != null, ClassEntity::getStatus, request.getStatus())
                 .page(new Page<>(request.getCurrent(), request.getSize()));

@@ -13,15 +13,7 @@ import java.util.List;
  * @author SmartAlumniRecord
  */
 public interface ClassDao extends IService<ClassEntity> {
-    
-    /**
-     * 根据班级编码查询班级
-     * 
-     * @param classCode 班级编码
-     * @return 班级实体
-     */
-    ClassEntity getOneByClassCode(String classCode);
-    
+
     /**
      * 根据学院ID查询班级列表
      * 
