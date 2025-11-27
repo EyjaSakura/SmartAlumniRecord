@@ -1,5 +1,7 @@
 package com.szu.alumni.component.repository.dao.post;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 
@@ -27,6 +29,16 @@ public interface PostDao extends IService<PostEntity> {
      * @return 帖子列表
      */
     List<PostEntity> listByClassId(Long classId);
+    
+    /**
+     * 分页查询帖子列表（支持多种筛选和排序）
+     * 使用 MyBatis-Plus 的 Page 进行分页查询
+     * 
+     * @param page 分页对象
+     * @param queryWrapper 查询条件
+     * @return 分页结果
+     */
+    Page<PostEntity> pagePosts(Page<PostEntity> page, LambdaQueryWrapper<PostEntity> queryWrapper);
     
     /**
      * 帖子点赞数+1

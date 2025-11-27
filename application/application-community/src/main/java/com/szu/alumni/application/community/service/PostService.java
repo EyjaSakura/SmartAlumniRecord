@@ -1,0 +1,101 @@
+package com.szu.alumni.application.community.service;
+
+import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
+import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
+import com.szu.alumni.component.common.dto.post.request.PostUpdateRequest;
+import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.post.response.PostDetailVO;
+import com.szu.alumni.component.common.dto.post.response.PostVO;
+
+/**
+ * 帖子服务接口
+ * 提供帖子的增删改查、点赞、评论等功能
+ * 
+ * @author SmartAlumniRecord
+ */
+public interface PostService {
+
+    /**
+     * 发布帖子
+     * 
+     * @param request 发布帖子请求
+     * @return 帖子ID
+     */
+    Long publishPost(PostPublishRequest request);
+
+    /**
+     * 查询帖子列表（分页）
+     * 
+     * @param request 查询条件
+     * @return 帖子列表（分页）
+     */
+    PageResult<PostVO> getPostList(PostQueryRequest request);
+
+    /**
+     * 查询帖子详情
+     * 
+     * @param postId 帖子ID
+     * @return 帖子详情
+     */
+    PostDetailVO getPostDetail(Long postId);
+
+    /**
+     * 更新帖子
+     * 
+     * @param postId 帖子ID
+     * @param request 更新内容
+     */
+    void updatePost(Long postId, PostUpdateRequest request);
+
+    /**
+     * 删除帖子
+     * 
+     * @param postId 帖子ID
+     */
+    void deletePost(Long postId);
+
+    /**
+     * 置顶帖子
+     * 
+     * @param postId 帖子ID
+     */
+    void topPost(Long postId);
+
+    /**
+     * 取消置顶
+     * 
+     * @param postId 帖子ID
+     */
+    void untopPost(Long postId);
+
+    /**
+     * 点赞帖子
+     * 
+     * @param postId 帖子ID
+     */
+    void likePost(Long postId);
+
+    /**
+     * 取消点赞
+     * 
+     * @param postId 帖子ID
+     */
+    void unlikePost(Long postId);
+
+    /**
+     * 查询我的点赞列表
+     * 
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 点赞的帖子列表
+     */
+    PageResult<PostVO> getMyLikedPosts(Integer pageNum, Integer pageSize);
+
+    /**
+     * 分享帖子
+     * 
+     * @param postId 帖子ID
+     */
+    void sharePost(Long postId);
+}
+

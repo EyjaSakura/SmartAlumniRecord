@@ -1,5 +1,7 @@
 package com.szu.alumni.component.repository.dao.post.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.repository.dao.post.PostDao;
@@ -35,6 +37,12 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
                 .orderByDesc(PostEntity::getIsTop)
                 .orderByDesc(PostEntity::getCreateTime)
                 .list();
+    }
+    
+    @Override
+    public Page<PostEntity> pagePosts(Page<PostEntity> page, LambdaQueryWrapper<PostEntity> queryWrapper) {
+        // 使用 MyBatis-Plus 的 page 方法进行分页查询
+        return page(page, queryWrapper);
     }
     
     @Override

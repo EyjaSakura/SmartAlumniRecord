@@ -24,22 +24,6 @@ public class CommunityController {
     private final CommunityService communityService;
     private final CosService cosService;
 
-    /**
-     * 发布帖子接口
-     *
-     * @param title   帖子标题
-     * @param content 帖子内容
-     * @return 帖子ID
-     */
-    @PostMapping("/post")
-    public Result<Long> publishPost(@RequestParam String title,
-                                     @RequestParam String content) {
-        log.info("发布帖子请求：title={}", title);
-        // 调用社区服务发布帖子
-        Long postId = communityService.publishPost(title, content);
-        // 返回成功响应
-        return Result.success("发布成功", postId);
-    }
 
     /**
      * 测试接口
