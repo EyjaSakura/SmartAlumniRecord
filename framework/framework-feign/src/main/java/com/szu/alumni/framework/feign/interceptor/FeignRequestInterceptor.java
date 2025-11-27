@@ -1,5 +1,6 @@
 package com.szu.alumni.framework.feign.interceptor;
 
+import com.szu.alumni.framework.auth.constant.AuthHeaderConstants;
 import feign.RequestInterceptor;
 import feign.RequestTemplate;
 import lombok.extern.slf4j.Slf4j;
@@ -14,7 +15,7 @@ import java.util.List;
 /**
  * Feign请求拦截器
  * 用于在Feign请求中传递请求头信息
- * 
+
  * 功能：
  * 1. 传递用户认证信息（Authorization、X-User-Id等）
  * 2. 传递链路追踪信息（Trace-Id等）
@@ -32,9 +33,9 @@ public class FeignRequestInterceptor implements RequestInterceptor {
      */
     private static final List<String> HEADER_NAMES = List.of(
             "Authorization",        // Token认证
-            "X-User-Id",           // 用户ID
-            "X-Username",          // 用户名
-            "X-College-Leader-Id", // 学院负责人ID
+            AuthHeaderConstants.HEADER_USER_ID,           // 用户ID
+            AuthHeaderConstants.HEADER_USERNAME,          // 用户名
+            AuthHeaderConstants.HEADER_COLLEGE_LEADER_ID, // 学院负责人ID
             "X-Device-Id",         // 设备ID
             "X-Trace-Id",          // 链路追踪ID
             "X-Request-Id"         // 请求ID
