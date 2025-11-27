@@ -24,4 +24,8 @@ public class CreateCollegeAdminRequest {
     @Schema(description = "学院id", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull
     private Long collegeId;
+
+    @Schema(description = "学院名称", example = "计算机科学与技术学院", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotBlank
+    private String collegeName;
 }

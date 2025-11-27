@@ -4,6 +4,7 @@ import cn.hutool.crypto.digest.DigestUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.common.constant.SystemConstants;
+import com.szu.alumni.component.common.constant.UserTypeConstant;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.CreateCollegeAdminRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
@@ -18,6 +19,7 @@ import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.xmlbeans.UserType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -115,7 +117,9 @@ public class UserServiceImpl implements UserService {
         // 创建对应的学院管理员用户
         UserEntity userEntity = UserEntity.builder()
                 .username(request.getUsername())
+                .nickname(request.getCollegeName() + "管理员")
                 .password(DigestUtil.md5Hex(SystemConstants.DEFAULT_RESET_PASSWORD))
+                .userType(UserTypeConstant.ADMIN.getValue())
                 .collegeLeaderId(request.getCollegeId()).build();
         boolean saveUser = userDao.save(userEntity);
         AssertUtil.isTrue(saveUser, "创建用户失败");
