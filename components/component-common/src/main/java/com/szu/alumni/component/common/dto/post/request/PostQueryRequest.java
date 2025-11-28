@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.post.request;
 
+import com.szu.alumni.component.common.enums.PostSortByEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -40,7 +41,7 @@ public class PostQueryRequest implements Serializable {
 
     @Schema(description = "排序字段：time-时间，hot-热度，follow-关注", example = "time")
     @Builder.Default
-    private String sortBy = "time";
+    private PostSortByEnum sortBy = PostSortByEnum.TIME;
 
     @Schema(description = "班级ID筛选", example = "1")
     private Long classId;

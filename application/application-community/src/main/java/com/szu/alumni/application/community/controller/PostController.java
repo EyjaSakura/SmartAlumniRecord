@@ -1,12 +1,11 @@
 package com.szu.alumni.application.community.controller;
 
+import com.szu.alumni.application.community.service.PostService;
+import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
-import com.szu.alumni.component.common.dto.post.request.PostUpdateRequest;
-import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
-import com.szu.alumni.application.community.service.PostService;
 import com.szu.alumni.framework.auth.annotation.RequireLogin;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
@@ -54,13 +53,13 @@ public class PostController {
     }
 
     /**
-     * 查询帖子列表
+     * 分页查询帖子列表
      * 
      * @param request 查询条件
      * @return 帖子列表（分页）
      */
     @GetMapping
-    @Operation(summary = "查询帖子列表", description = "分页查询帖子列表，支持多种筛选和排序")
+    @Operation(summary = "分页查询帖子列表", description = "分页查询帖子列表，支持多种筛选和排序")
     public Result<PageResult<PostResponse>> getPostList(@Valid @ModelAttribute PostQueryRequest request) {
         // 记录日志
         log.debug("查询帖子列表：pageNum={}, pageSize={}, sortBy={}", 
@@ -107,7 +106,7 @@ public class PostController {
     public Result<Void> updatePost(
             @Parameter(description = "帖子ID", required = true)
             @PathVariable Long postId,
-            @Valid @RequestBody PostUpdateRequest request) {
+            @Valid @RequestBody PostPublishRequest request) {
         // 记录日志
         log.info("编辑帖子：postId={}", postId);
         

@@ -46,8 +46,8 @@ public class ThreadPoolAutoConfiguration {
         // 最大线程数：CPU核心数
         executor.setMaxPoolSize(processors);
         
-        // 队列容量：100个任务（缓存操作较快，队列不需要太大）
-        executor.setQueueCapacity(100);
+        // 队列容量：2000个任务（缓存操作较快，队列不需要太大）
+        executor.setQueueCapacity(2000);
         
         // 线程空闲时间（秒）：30秒后回收空闲线程
         executor.setKeepAliveSeconds(30);

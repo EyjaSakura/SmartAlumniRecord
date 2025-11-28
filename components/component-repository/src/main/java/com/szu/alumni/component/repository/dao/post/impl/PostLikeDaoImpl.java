@@ -7,7 +7,6 @@ import com.szu.alumni.component.repository.mapper.PostLikeMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 帖子点赞表的数据库访问实现类
@@ -16,7 +15,7 @@ import java.util.stream.Collectors;
  */
 @Service
 public class PostLikeDaoImpl extends ServiceImpl<PostLikeMapper, PostLikeEntity> implements PostLikeDao {
-    
+
     @Override
     public boolean existsByPostIdAndUserId(Long postId, Long userId) {
         // 判断用户是否点赞了某个帖子
@@ -45,14 +44,24 @@ public class PostLikeDaoImpl extends ServiceImpl<PostLikeMapper, PostLikeEntity>
     
     @Override
     public List<Long> listPostIdsByUserId(Long userId) {
-        // 查询用户点赞的帖子ID列表
         return lambdaQuery()
                 .eq(PostLikeEntity::getUserId, userId)
                 .orderByDesc(PostLikeEntity::getCreateTime)
                 .list()
                 .stream()
                 .map(PostLikeEntity::getPostId)
-                .collect(Collectors.toList());
+                .toList();
+    }
+
+    @Override
+    public List<Long> listUserIdsByPostId(Long PostId) {
+        return lambdaQuery()
+                .eq(PostLikeEntity::getPostId, PostId)
+                .orderByDesc(PostLikeEntity::getCreateTime)
+                .list()
+                .stream()
+                .map(PostLikeEntity::getUserId)
+                .toList();
     }
 }
 

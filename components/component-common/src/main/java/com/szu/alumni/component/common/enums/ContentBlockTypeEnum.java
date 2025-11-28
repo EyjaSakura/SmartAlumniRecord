@@ -1,6 +1,8 @@
 package com.szu.alumni.component.common.enums;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.baomidou.mybatisplus.annotation.IEnum;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -13,7 +15,7 @@ import lombok.Getter;
  */
 @Getter
 @AllArgsConstructor
-public enum ContentBlockTypeEnum {
+public enum ContentBlockTypeEnum implements IEnum<String> {
 
     /**
      * 文本块
@@ -48,6 +50,7 @@ public enum ContentBlockTypeEnum {
      * @param value 类型值
      * @return 对应的枚举，如果不存在则返回null
      */
+    @JsonCreator
     public static ContentBlockTypeEnum fromValue(String value) {
         for (ContentBlockTypeEnum type : ContentBlockTypeEnum.values()) {
             if (type.getValue().equals(value)) {

@@ -110,6 +110,38 @@ public class RedissonLockTemplate {
     }
 
     /**
+     * 尝试获取锁（默认30秒超时，防止死锁，实际会自动续期）
+     * @param lockKey 锁的 key
+     * @param sleepTime 获取锁失败时等待的时间
+     * @param task 获取锁成功后执行的任务
+     * @param defaultTask 获取锁失败时执行的任务
+     * @return 任务结果
+     * @param <T> 返回值类型
+     */
+    public <T> T tryExecuteWithLock(String lockKey, long sleepTime, Supplier<T> task, Supplier<T> defaultTask) {
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁
+            boolean isLocked = lock.tryLock();
+            if (isLocked) {
+                // 获取锁成功
+                return task.get();
+            } else {
+                // 获取锁失败
+                Thread.sleep(sleepTime);
+                return defaultTask.get();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("获取分布式锁被中断", e);
+        } finally {
+            if (lock.isHeldByCurrentThread()) {
+                lock.unlock();
+            }
+        }
+    }
+
+    /**
      * 尝试获取锁（无返回值任务）
      *
      * @param lockKey    锁的 key

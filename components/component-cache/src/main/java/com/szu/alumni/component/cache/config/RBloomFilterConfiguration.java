@@ -1,4 +1,4 @@
-package com.szu.alumni.framework.redis.config;
+package com.szu.alumni.component.cache.config;
 
 import org.redisson.api.RBloomFilter;
 import org.redisson.api.RedissonClient;
@@ -20,6 +20,16 @@ public class RBloomFilterConfiguration {
     public RBloomFilter<String> userRegisterCachePenetrationBloomFilter(RedissonClient redissonClient) {
         RBloomFilter<String> cachePenetrationBloomFilter = redissonClient.getBloomFilter("userRegisterCachePenetrationBloomFilter");
         cachePenetrationBloomFilter.tryInit(100000000L, 0.001);
+        return cachePenetrationBloomFilter;
+    }
+
+    /**
+     * 防止帖子查询数据库的布隆过滤器
+     */
+    @Bean
+    public RBloomFilter<Long> postDetailCachePenetrationBloomFilter(RedissonClient redissonClient) {
+        RBloomFilter<Long> cachePenetrationBloomFilter = redissonClient.getBloomFilter("postDetailCachePenetrationBloomFilter");
+        cachePenetrationBloomFilter.tryInit(1000000000L, 0.0001);
         return cachePenetrationBloomFilter;
     }
 }

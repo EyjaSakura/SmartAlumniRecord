@@ -1,9 +1,12 @@
 package com.szu.alumni.component.repository.dao.post.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.StringUtils;
+import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.entity.post.PostEntity;
+import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.mapper.PostMapper;
 import org.springframework.stereotype.Service;
@@ -40,9 +43,34 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
     }
     
     @Override
-    public Page<PostEntity> pagePosts(Page<PostEntity> page, LambdaQueryWrapper<PostEntity> queryWrapper) {
-        // 使用 MyBatis-Plus 的 page 方法进行分页查询
-        return page(page, queryWrapper);
+    public Page<PostEntity> pagePosts(Page<PostEntity> page, PostQueryRequest request) {
+        // 创建查询条件
+        LambdaQueryChainWrapper<PostEntity> wrapper = lambdaQuery().eq(PostEntity::getStatus, PostStatusEnum.NORMAL)
+                .eq(request.getClassId() != null, PostEntity::getClassId, request.getClassId())
+                .eq(request.getUserId() != null, PostEntity::getUserId, request.getUserId())
+                .eq(request.getPostType() != null, PostEntity::getPostType, request.getPostType())
+                .gt(request.getHasImage(), PostEntity::getImageCount, 0)
+                .gt(request.getHasVideo(), PostEntity::getVideoCount, 0);
+
+        // 关键字搜索
+        if (StringUtils.isNotBlank(request.getKeyword())) {
+            wrapper.or(w -> w.like(PostEntity::getTitle, request.getKeyword())
+                    .or()
+                    .like(PostEntity::getContent, request.getKeyword()));
+        }
+
+        // 排序规则
+        wrapper = switch (request.getSortBy()) {
+            // 热度排序：综合权重: 点赞数(2)、评论数(3)、分享数(5)
+            case HOT -> wrapper.orderByDesc(post -> post.getLikeCount() * 2 + post.getCommentCount() * 3 + post.getShareCount() * 5);
+            // TODO: 关注排序（需要关联用户关注表）
+            case FOLLOW -> wrapper.orderByDesc(PostEntity::getCreateTime);
+            // 时间排序（置顶帖子优先）
+            case TIME ->  wrapper.orderByDesc(PostEntity::getIsTop).orderByDesc(PostEntity::getCreateTime);
+        };
+
+        // 执行查询
+        return page(page, wrapper);
     }
     
     @Override
@@ -77,8 +105,9 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
     
     @Override
     public boolean increaseViewCount(Long postId) {
-        // 调用Mapper的自定义方法增加浏览次数
-        return baseMapper.increaseViewCount(postId) > 0;
+        return lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("view_count = view_count + 1")
+                .update();
     }
 }
 

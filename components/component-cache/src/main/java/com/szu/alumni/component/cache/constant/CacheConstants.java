@@ -34,15 +34,38 @@ public class CacheConstants {
      */
     public static final String POST_CACHE_PREFIX = CACHE_PREFIX + "post:";
 
+    /**
+     * 锁键前缀
+     */
+    public static final String LOCK_CACHE_PREFIX = CACHE_PREFIX + "lock:";
+
+
     // =====================================锁前缀=========================================
 
     /**
      * 用户注册锁前缀（用于用户注册时的分布式锁，防止重复注册）
      */
-    public static final String USER_REGISTER_LOCK_PREFIX = CACHE_PREFIX + "user:register:lock:";
+    public static final String USER_REGISTER_LOCK_PREFIX = LOCK_CACHE_PREFIX + "user:register:";
+
+    /**
+     * 帖子详情锁前缀
+     */
+    public static final String POST_DETAIL_LOCK_PREFIX = LOCK_CACHE_PREFIX + "post:detail:";
+
+
 
     // =====================================业务缓存键=========================================
     public static final String USER_PERMISSION_STRING_KEY = USER_CACHE_PREFIX + "permission:";
+
+    /**
+     * 帖子喜欢键前缀
+     */
+    public static final String POST_LIKE_CACHE_PREFIX = POST_CACHE_PREFIX + "like:";
+
+    /**
+     * 帖子详情缓存键前缀
+     */
+    public static final String POST_DETAIL_CACHE_PREFIX = POST_CACHE_PREFIX + "detail:";
 
 
     // =====================================缓存过期时间=========================================
@@ -67,9 +90,9 @@ public class CacheConstants {
         public static final long CAPTCHA_EXPIRE = 5 * 60;
 
         /**
-         * 帖子缓存过期时间：1小时
+         * 帖子缓存过期时间：5分钟
          */
-        public static final long POST_EXPIRE = 60 * 60;
+        public static final long POST_EXPIRE = 5 * 60;
     }
 
     /**
@@ -167,6 +190,27 @@ public class CacheConstants {
      */
     public static String getDeviceKey(Long userId, String deviceId) {
         return USER_CACHE_PREFIX + "device:" + userId + ":" + deviceId;
+    }
+
+    /**
+     * 帖子喜欢缓存键（set）
+     */
+    public static String getPostLikeCacheKey(Long postId) {
+        return POST_LIKE_CACHE_PREFIX + postId;
+    }
+
+    /**
+     * 帖子详情缓存键
+     */
+    public static String getPostDetailCacheKey(Long postId) {
+        return POST_DETAIL_CACHE_PREFIX + postId;
+    }
+
+    /**
+     * 帖子详情锁键
+     */
+    public static String getPostDetailLockCacheKey(Long postId) {
+        return POST_DETAIL_LOCK_PREFIX + postId;
     }
 }
 

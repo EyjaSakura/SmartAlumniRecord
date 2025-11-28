@@ -1,6 +1,8 @@
 package com.szu.alumni.component.common.enums;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.baomidou.mybatisplus.annotation.IEnum;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -12,7 +14,7 @@ import lombok.Getter;
  */
 @Getter
 @AllArgsConstructor
-public enum PostTypeEnum {
+public enum PostTypeEnum implements IEnum<Integer> {
 
     /**
      * 普通动态
@@ -47,6 +49,7 @@ public enum PostTypeEnum {
      * @param value 类型值
      * @return 对应的枚举，如果不存在则返回null
      */
+    @JsonCreator
     public static PostTypeEnum fromValue(Integer value) {
         if (value == null) {
             return null;

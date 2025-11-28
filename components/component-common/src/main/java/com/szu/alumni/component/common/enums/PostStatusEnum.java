@@ -1,6 +1,8 @@
 package com.szu.alumni.component.common.enums;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.baomidou.mybatisplus.annotation.IEnum;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -12,7 +14,7 @@ import lombok.Getter;
  */
 @Getter
 @AllArgsConstructor
-public enum PostStatusEnum {
+public enum PostStatusEnum implements IEnum<Integer> {
 
     /**
      * 已删除
@@ -47,6 +49,7 @@ public enum PostStatusEnum {
      * @param value 状态值
      * @return 对应的枚举，如果不存在则返回null
      */
+    @JsonProperty
     public static PostStatusEnum fromValue(Integer value) {
         if (value == null) {
             return null;
@@ -62,21 +65,11 @@ public enum PostStatusEnum {
     /**
      * 判断是否为正常状态
      * 
-     * @param value 状态值
+     * @param postStatusEnum 状态
      * @return 是否正常
      */
-    public static boolean isNormal(Integer value) {
-        return NORMAL.getValue().equals(value);
-    }
-
-    /**
-     * 判断是否为删除状态
-     * 
-     * @param value 状态值
-     * @return 是否删除
-     */
-    public static boolean isDeleted(Integer value) {
-        return DELETED.getValue().equals(value);
+    public static boolean isNormal(PostStatusEnum postStatusEnum) {
+        return NORMAL == postStatusEnum;
     }
 }
 

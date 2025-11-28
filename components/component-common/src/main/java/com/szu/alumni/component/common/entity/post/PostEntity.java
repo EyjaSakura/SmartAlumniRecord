@@ -3,9 +3,12 @@ package com.szu.alumni.component.common.entity.post;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.szu.alumni.component.common.entity.BaseEntity;
+import com.szu.alumni.component.common.enums.PostStatusEnum;
+import com.szu.alumni.component.common.enums.PostTypeEnum;
 import com.szu.alumni.component.common.handler.ContentBlockListTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
+import lombok.experimental.Accessors;
 
 import java.io.Serial;
 import java.math.BigDecimal;
@@ -22,6 +25,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Accessors(chain = true)
 @TableName(value = "tb_post", autoResultMap = true)
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "帖子实体")
@@ -42,6 +46,9 @@ public class PostEntity extends BaseEntity {
 
     @Schema(description = "帖子标题（可选，适用于通知公告）", example = "今天去深圳大学图书馆打卡")
     private String title;
+
+    @Schema(description = "封面图片", example = "https://example.com/cover.jpg")
+    private String cover;
 
     @Schema(description = "纯文本内容（用于搜索和生成摘要）", example = "今天天气真好，来图书馆学习啦！")
     private String content;
@@ -67,12 +74,12 @@ public class PostEntity extends BaseEntity {
     @Schema(description = "帖子类型（1-普通动态，2-班级动态，3-通知公告）", 
             example = "1", 
             allowableValues = {"1", "2", "3"})
-    private Integer postType;
+    private PostTypeEnum postType;
 
     @Schema(description = "是否置顶（0-否，1-是）", 
             example = "0", 
             allowableValues = {"0", "1"})
-    private Integer isTop;
+    private Integer isTop = 0;
 
     @Schema(description = "置顶时间", example = "2024-01-01 12:00:00")
     private LocalDateTime topTime;
@@ -80,28 +87,28 @@ public class PostEntity extends BaseEntity {
     // ===== 统计字段 =====
 
     @Schema(description = "浏览次数", example = "256")
-    private Integer viewCount;
+    private Integer viewCount = 0;
 
     @Schema(description = "点赞数", example = "42")
-    private Integer likeCount;
+    private Integer likeCount = 0;
 
     @Schema(description = "评论数", example = "13")
-    private Integer commentCount;
+    private Integer commentCount = 0;
 
     @Schema(description = "分享数", example = "5")
-    private Integer shareCount;
+    private Integer shareCount = 0;
 
     @Schema(description = "图片数量（冗余字段，便于统计和筛选）", example = "2")
-    private Integer imageCount;
+    private Integer imageCount = 0;
 
     @Schema(description = "视频数量（冗余字段，便于统计和筛选）", example = "1")
-    private Integer videoCount;
+    private Integer videoCount = 0;
 
     // ===== 状态管理 =====
 
     @Schema(description = "状态（0-已删除，1-正常，2-已屏蔽）", 
             example = "1", 
             allowableValues = {"0", "1", "2"})
-    private Integer status;
+    private PostStatusEnum status = PostStatusEnum.NORMAL;
 }
 

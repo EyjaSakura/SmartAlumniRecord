@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -21,6 +22,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Accessors(chain = true)
 @Schema(description = "帖子详情视图对象")
 public class PostDetailResponse implements Serializable {
 
@@ -33,14 +35,8 @@ public class PostDetailResponse implements Serializable {
     @Schema(description = "用户ID", example = "1")
     private Long userId;
 
-    @Schema(description = "用户信息")
-    private UserInfo userInfo;
-
     @Schema(description = "班级ID")
     private Long classId;
-
-    @Schema(description = "班级信息")
-    private ClassInfo classInfo;
 
     @Schema(description = "帖子标题")
     private String title;
@@ -104,36 +100,5 @@ public class PostDetailResponse implements Serializable {
 
     @Schema(description = "更新时间")
     private String updateTime;
-
-    /**
-     * 用户信息内部类
-     */
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Schema(description = "用户信息")
-    public static class UserInfo implements Serializable {
-        private Long userId;
-        private String username;
-        private String nickname;
-        private String avatar;
-        private String realName;
-        private String major;
-    }
-
-    /**
-     * 班级信息内部类
-     */
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Schema(description = "班级信息")
-    public static class ClassInfo implements Serializable {
-        private Long classId;
-        private String className;
-        private Integer grade;
-    }
 }
 

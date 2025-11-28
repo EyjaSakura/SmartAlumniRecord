@@ -1,6 +1,9 @@
 package com.szu.alumni.component.common.entity.post;
 
+import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -33,7 +36,8 @@ public class ContentBlock implements Serializable {
             requiredMode = Schema.RequiredMode.REQUIRED,
             allowableValues = {"text", "image", "video"},
             example = "text")
-    private String type;
+    @NotNull(message = "内容块类型不能为空")
+    private ContentBlockTypeEnum type;
 
     /**
      * 排序顺序，从1开始
@@ -50,6 +54,7 @@ public class ContentBlock implements Serializable {
      */
     @Schema(description = "文本内容（仅当type=text时使用）", 
             example = "今天天气真好...")
+    @Size(max = 5000, message = "文本内容不能超过5000字符")
     private String content;
 
     // ===== 图片块字段 =====

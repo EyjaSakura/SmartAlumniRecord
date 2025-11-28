@@ -45,5 +45,12 @@ public interface PostLikeDao extends IService<PostLikeEntity> {
      * @return 帖子ID列表
      */
     List<Long> listPostIdsByUserId(Long userId);
+
+    /**
+     * 查询帖子点赞的用户ID列表
+     * @param PostId 帖子ID
+     * @return 用户ID列表
+     */
+    List<Long> listUserIdsByPostId(Long PostId);
 }
 

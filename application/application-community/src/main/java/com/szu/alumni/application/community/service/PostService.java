@@ -1,9 +1,8 @@
 package com.szu.alumni.application.community.service;
 
+import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
-import com.szu.alumni.component.common.dto.post.request.PostUpdateRequest;
-import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
 
@@ -45,7 +44,7 @@ public interface PostService {
      * @param postId 帖子ID
      * @param request 更新内容
      */
-    void updatePost(Long postId, PostUpdateRequest request);
+    void updatePost(Long postId, PostPublishRequest request);
 
     /**
      * 删除帖子
