@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
+import lombok.experimental.Accessors;
 
 import java.io.Serial;
 import java.math.BigDecimal;
@@ -15,6 +16,7 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @TableName("tb_user")
 @EqualsAndHashCode(callSuper = true)
+@Accessors(chain = true)
 @Schema(description = "用户实体")
 public class UserEntity extends BaseEntity {
 
@@ -56,7 +58,7 @@ public class UserEntity extends BaseEntity {
     @Schema(description = "学号/工号", example = "2020001")
     private String studentId;
 
-    @Schema(description = "用户类型（1-学生，2-教师，3-校友）", example = "1", allowableValues = {"1", "2", "3"})
+    @Schema(description = "用户类型（1-学生，2-教师，3-校友 4-游客 5-管理员）", example = "1", allowableValues = {"1", "2", "3", "4", "5"})
     private Integer userType;
 
     @Schema(description = "入学年份", example = "2020")

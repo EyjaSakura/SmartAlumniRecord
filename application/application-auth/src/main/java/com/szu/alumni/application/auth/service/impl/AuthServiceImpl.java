@@ -8,6 +8,7 @@ import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;
 import com.szu.alumni.component.cache.utils.RedisClient;
+import com.szu.alumni.component.common.constant.UserTypeConstant;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
 import com.szu.alumni.component.common.entity.relation.UserRoleEntity;
@@ -180,6 +181,7 @@ public class AuthServiceImpl implements AuthService {
                 .password(DigestUtil.md5Hex(password))
                 .nickname(nickname)
                 .wxMpCode(openId)
+                .userType(UserTypeConstant.TOURIST.getValue())
                 .status(StatusEnum.ENABLE.getCode())
                 .build();
         
