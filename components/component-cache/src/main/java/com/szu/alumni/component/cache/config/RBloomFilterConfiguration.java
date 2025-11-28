@@ -29,7 +29,7 @@ public class RBloomFilterConfiguration {
     @Bean
     public RBloomFilter<Long> postDetailCachePenetrationBloomFilter(RedissonClient redissonClient) {
         RBloomFilter<Long> cachePenetrationBloomFilter = redissonClient.getBloomFilter("postDetailCachePenetrationBloomFilter");
-        cachePenetrationBloomFilter.tryInit(1000000000L, 0.0001);
+        cachePenetrationBloomFilter.tryInit(100000000L, 0.001);
         return cachePenetrationBloomFilter;
     }
 }
