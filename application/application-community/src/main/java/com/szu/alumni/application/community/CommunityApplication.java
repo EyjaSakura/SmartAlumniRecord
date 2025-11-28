@@ -1,5 +1,6 @@
 package com.szu.alumni.application.community;
 
+import lombok.extern.slf4j.Slf4j;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -10,15 +11,15 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * 
  * @author SmartAlumniRecord
  */
+@Slf4j
 @SpringBootApplication(scanBasePackages = "com.szu.alumni")
 @MapperScan("com.szu.alumni.component.repository.mapper")
 public class CommunityApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(CommunityApplication.class, args);
-        System.out.println("=====================================");
-        System.out.println("=== 社区服务启动成功！端口：9002 ===");
-        System.out.println("=====================================");
+
+        log.info("【 社区服务启动成功！端口：9002 】");
     }
 }
 
