@@ -18,6 +18,7 @@ import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
+import com.szu.alumni.component.common.utils.FindUtils;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
@@ -94,8 +95,8 @@ public class PostServiceImpl implements PostService {
         List<PostResponse> voList = resultPage.getRecords().stream()
                 .map(post -> {
                     PostResponse postResponse = BeanUtil.copyProperties(post, PostResponse.class);
-                    postResponse.setContentPreview(post.getContent().substring(0, 100));
-                    postResponse.setIsLiked(checkIsLiked(post.getId(), userId));
+                    postResponse.setContentPreview(FindUtils.truncate(post.getContent(), 100));
+                    postResponse.setIsLiked(checkIsLiked(post.getId(), userId)).setPostId(post.getId());
                     return postResponse;
                 })
                 .toList();
@@ -116,10 +117,10 @@ public class PostServiceImpl implements PostService {
         PostDetailResponse cachedDetail = redisClient.get(cacheKey, PostDetailResponse.class);
         if (cachedDetail != null) {
             // 缓存命中：异步增加浏览次数
-            cacheAsyncHelper.execute(() -> postDao.increaseViewCount(cachedDetail.getPostId()));
+            cacheAsyncHelper.execute(() -> postDao.increaseViewCount(postId));
         } else {
             // 缓存未命中
-            redissonLockTemplate.tryExecuteWithLock(
+            cachedDetail = redissonLockTemplate.tryExecuteWithLock(
                     CacheConstants.getPostDetailLockCacheKey(postId),
                     500L,
                     () -> getPostDetailFromDb(postId),
@@ -134,7 +135,7 @@ public class PostServiceImpl implements PostService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @CacheDoubleDelete(key = CacheConstants.POST_DETAIL_CACHE_PREFIX + "#{postId}")
+    @CacheDoubleDelete(key = "'alumni:post:detail:' + #postId")
     public void updatePost(Long postId, PostPublishRequest request) {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
@@ -151,7 +152,7 @@ public class PostServiceImpl implements PostService {
         postEntity.setId(postId);
 
         // 保存到数据库
-        boolean updated = postDao.updateById(post);
+        boolean updated = postDao.updateById(postEntity);
         AssertUtil.isTrue(updated, ResultCode.POST_UPDATE_ERROR);
 
         // 记录日志
@@ -431,6 +432,7 @@ public class PostServiceImpl implements PostService {
         AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
         // 拷贝属性
         PostDetailResponse detail = BeanUtil.copyProperties(post, PostDetailResponse.class);
+        detail.setPostId(postId);
         // 存入缓存
         redisClient.set(cacheKey, detail, CacheConstants.ExpireTime.POST_EXPIRE);
         // 返回
