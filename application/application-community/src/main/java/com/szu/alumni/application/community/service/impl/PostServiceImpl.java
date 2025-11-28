@@ -439,28 +439,6 @@ public class PostServiceImpl implements PostService {
 
 
     /**
-     * 填充帖子列表信息（用户信息、点赞状态等）
-     */
-    private void enrichPostList(List<PostResponse> voList) {
-        if (voList == null || voList.isEmpty()) {
-            return;
-        }
-        
-        // TODO: 批量查询用户信息、班级信息
-        // TODO: 批量查询点赞状态
-        
-        Long currentUserId = UserContextHolder.getUserId();
-        for (PostResponse vo : voList) {
-            // 填充点赞状态
-            if (currentUserId != null && vo.getPostId() != null) {
-                vo.setIsLiked(checkIsLiked(vo.getPostId(), currentUserId));
-            } else {
-                vo.setIsLiked(false);
-            }
-        }
-    }
-
-    /**
      * 填充帖子详情信息
      */
     private void enrichPostDetail(PostDetailResponse detail) {

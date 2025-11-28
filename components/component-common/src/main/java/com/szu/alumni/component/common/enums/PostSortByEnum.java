@@ -20,17 +20,17 @@ public enum PostSortByEnum implements IEnum<String> {
     /**
      * 按时间排序（置顶帖子优先）
      */
-    TIME("time", "时间"),
+    TIME("TIME", "时间"),
 
     /**
      * 按热度排序（综合点赞数、评论数、分享数）
      */
-    HOT("hot", "热度"),
+    HOT("HOT", "热度"),
 
     /**
      * 按关注排序（关注用户的帖子优先）
      */
-    FOLLOW("follow", "关注");
+    FOLLOW("FOLLOW", "关注");
 
     /**
      * 排序值（用于API参数和JSON序列化）

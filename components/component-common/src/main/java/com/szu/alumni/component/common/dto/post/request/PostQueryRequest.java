@@ -39,7 +39,7 @@ public class PostQueryRequest implements Serializable {
     @Builder.Default
     private Integer pageSize = 10;
 
-    @Schema(description = "排序字段：time-时间，hot-热度，follow-关注", example = "time")
+    @Schema(description = "排序字段：TIME -时间，HOT-热度，FOLLOW -关注", example = "TIME")
     @Builder.Default
     private PostSortByEnum sortBy = PostSortByEnum.TIME;
 
