@@ -3,6 +3,7 @@ package com.szu.alumni.framework.redis.util;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -937,6 +938,175 @@ public class RedisUtil {
         } catch (Exception e) {
             log.error("修改List元素失败, key: {}, index: {}, value: {}", key, index, value, e);
             return false;
+        }
+    }
+
+    // ============================Bitmap=============================
+
+    /**
+     * 设置Bitmap的某一位
+     *
+     * @param key    键
+     * @param offset 偏移量（位的位置）
+     * @param value  值（true=1, false=0）
+     * @return 原来的值
+     */
+    public Boolean setBit(String key, long offset, boolean value) {
+        try {
+            // 设置Bitmap中指定位置的bit值
+            return redisTemplate.opsForValue().setBit(key, offset, value);
+        } catch (Exception e) {
+            log.error("设置Bit失败, key: {}, offset: {}, value: {}", key, offset, value, e);
+            return false;
+        }
+    }
+
+    /**
+     * 获取Bitmap的某一位
+     *
+     * @param key    键
+     * @param offset 偏移量（位的位置）
+     * @return 该位的值
+     */
+    public Boolean getBit(String key, long offset) {
+        try {
+            // 获取Bitmap中指定位置的bit值
+            return redisTemplate.opsForValue().getBit(key, offset);
+        } catch (Exception e) {
+            log.error("获取Bit失败, key: {}, offset: {}", key, offset, e);
+            return false;
+        }
+    }
+
+    /**
+     * 统计Bitmap中值为1的bit数量
+     *
+     * @param key 键
+     * @return bit为1的数量
+     */
+    public Long bitCount(String key) {
+        try {
+            // 统计Bitmap中bit为1的数量
+            return redisTemplate.execute(
+                (org.springframework.data.redis.core.RedisCallback<Long>) connection -> 
+                    connection.stringCommands().bitCount(key.getBytes())
+            );
+        } catch (Exception e) {
+            log.error("统计BitCount失败, key: {}", key, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 统计Bitmap中指定范围内值为1的bit数量
+     *
+     * @param key   键
+     * @param start 开始字节位置
+     * @param end   结束字节位置
+     * @return bit为1的数量
+     */
+    public Long bitCount(String key, long start, long end) {
+        try {
+            // 统计Bitmap指定范围内bit为1的数量
+            return redisTemplate.execute(
+                (org.springframework.data.redis.core.RedisCallback<Long>) connection -> 
+                    connection.stringCommands().bitCount(key.getBytes(), start, end)
+            );
+        } catch (Exception e) {
+            log.error("统计BitCount失败, key: {}, start: {}, end: {}", key, start, end, e);
+            return 0L;
+        }
+    }
+
+    // ============================Lua Script=============================
+
+    /**
+     * 执行Lua脚本
+     *
+     * @param script Lua脚本内容
+     * @param keys   Redis键列表
+     * @param args   参数列表
+     * @return 脚本执行结果
+     */
+    public Object executeLuaScript(String script, List<String> keys, Object... args) {
+        try {
+            // 执行Lua脚本
+            return redisTemplate.execute(
+                new org.springframework.data.redis.core.script.DefaultRedisScript<>(script, Object.class),
+                keys,
+                args
+            );
+        } catch (Exception e) {
+            log.error("执行Lua脚本失败, script: {}, keys: {}, args: {}", script, keys, Arrays.toString(args), e);
+            throw e;
+        }
+    }
+
+    /**
+     * 执行Lua脚本（带返回类型）
+     *
+     * @param script      Lua脚本内容
+     * @param returnType  返回值类型
+     * @param keys        Redis键列表
+     * @param args        参数列表
+     * @param <T>         返回值泛型
+     * @return 脚本执行结果
+     */
+    public <T> T executeLuaScript(String script, Class<T> returnType, List<String> keys, Object... args) {
+        try {
+            // 执行Lua脚本并指定返回类型
+            return redisTemplate.execute(
+                new DefaultRedisScript<>(script, returnType),
+                keys,
+                args
+            );
+        } catch (Exception e) {
+            log.error("执行Lua脚本失败, script: {}, keys: {}, args: {}", script, keys, Arrays.toString(args), e);
+            throw e;
+        }
+    }
+
+    // ============================Increment/Decrement=============================
+
+    /**
+     * 递增（delta默认为1）
+     *
+     * @param key 键
+     * @return 递增后的值
+     */
+    public Long incr(String key) {
+        return incr(key, 1L);
+    }
+
+    /**
+     * 递减（delta默认为1）
+     *
+     * @param key 键
+     * @return 递减后的值
+     */
+    public Long decr(String key) {
+        return decr(key, 1L);
+    }
+
+    /**
+     * 递增并返回结果（如果key不存在，则创建并设置初始值为delta）
+     *
+     * @param key         键
+     * @param delta       递增因子
+     * @param expireTime  过期时间（秒），<=0 表示不设置过期时间
+     * @return 递增后的值
+     */
+    public Long incrWithExpire(String key, long delta, long expireTime) {
+        try {
+            Long result = incr(key, delta);
+            if (expireTime > 0 && result != null && result == delta) {
+                // 如果是新创建的key，设置过期时间
+                expire(key, expireTime);
+            }
+            return result;
+        } catch (Exception e) {
+            log.error("递增并设置过期时间失败, key: {}, delta: {}, expireTime: {}", key, delta, expireTime, e);
+            throw e;
         }
     }
 }

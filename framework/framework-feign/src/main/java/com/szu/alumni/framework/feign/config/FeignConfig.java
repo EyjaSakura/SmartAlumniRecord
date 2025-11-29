@@ -57,14 +57,14 @@ public class FeignConfig {
     @Bean
     public Retryer feignRetryer() {
         // 不重试（生产环境建议使用合理的重试策略）
-        return Retryer.NEVER_RETRY;
+//        return Retryer.NEVER_RETRY;
         
         // 如果需要重试，可以使用以下配置：
-        // return new Retryer.Default(
-        //     100,     // 重试间隔（毫秒）
-        //     1000,    // 最大重试间隔（毫秒）
-        //     3        // 最大重试次数
-        // );
+         return new Retryer.Default(
+             100,     // 重试间隔（毫秒）
+             1000,    // 最大重试间隔（毫秒）
+             3        // 最大重试次数
+         );
     }
 
     /**

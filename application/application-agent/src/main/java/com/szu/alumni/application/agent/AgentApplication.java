@@ -1,5 +1,6 @@
 package com.szu.alumni.application.agent;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -8,14 +9,13 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * 
  * @author SmartAlumniRecord
  */
+@Slf4j
 @SpringBootApplication(scanBasePackages = "com.szu.alumni")
 public class AgentApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(AgentApplication.class, args);
-        System.out.println("=====================================");
-        System.out.println("=== AI服务启动成功！端口：9003 ===");
-        System.out.println("=====================================");
+        log.info("【 AI服务启动成功！端口：9003 】");
     }
 }
 

@@ -55,6 +55,27 @@ public enum ResultCode {
     BASE_ROLE_CANNOT_BE_DELETED(1013, "基础角色无法删除"),
 
 
+    // 发帖错误
+    POST_NOT_FOUND(1100, "帖子不存在"),
+    POST_ALREADY_EXISTS(1101, "帖子已存在"),
+    POST_NOT_AUTHORIZED(1102, "无权限操作此帖子"),
+    POST_NOT_AUTHORIZED_TO_COMMENT(1103, "无权限评论此帖子"),
+    POST_NOT_AUTHORIZED_TO_LIKE(1104, "无权限点赞此帖子"),
+    POST_NOT_AUTHORIZED_TO_SHARE(1105, "无权限分享此帖子"),
+    POST_NOT_AUTHORIZED_TO_DELETE(1106, "无权限删除此帖子"),
+    POST_NOT_AUTHORIZED_TO_EDIT(1107, "无权限编辑此帖子"),
+    POST_NOT_AUTHORIZED_TO_VIEW(1108, "无权限查看此帖子"),
+    POST_NOT_AUTHORIZED_TO_TOP(1109, "无权限置顶此帖子"),
+    POST_NOT_AUTHORIZED_TO_UNTOP(1110, "无权限取消置顶此帖子"),
+    POST_SAVE_ERROR(1111, "帖子保存失败"),
+    POST_DELETE_ERROR(1112, "帖子删除失败"),
+    POST_UPDATE_ERROR(1113, "帖子更新失败"),
+    POST_ALREADY_LIKED(1114, "您已经点过赞了"),
+    POST_LIKE_ERROR(1115, "点赞失败"),
+    POST_NOT_LIKED(1116, "您还没有点赞"),
+    POST_UNLIKE_ERROR(1117, "取消点赞失败"),
+
+
     /**
      * 数据库错误
      */

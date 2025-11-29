@@ -8,16 +8,16 @@ import org.springframework.expression.EvaluationContext;
 import org.springframework.expression.Expression;
 import org.springframework.expression.ExpressionParser;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
-import org.springframework.expression.spel.support.SimpleEvaluationContext;
+import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * SpEL表达式解析器
- * 用于解析注解中的SpEL表达式，支持方法参数、返回值等
+ * 用于解析注解中的SpEL表达式，支持方法参数、T()类型引用等
  * <p>
- * 使用SimpleEvaluationContext确保安全性，只允许访问方法参数
+ * 使用StandardEvaluationContext支持T()类型引用（如访问工具类的静态方法）
  * 
  * @author SmartAlumniRecord
  */
@@ -37,7 +37,8 @@ public class SpELExpressionParser {
 
     /**
      * 解析SpEL表达式
-     * 支持方法参数访问，如：#{#userId}、#{#request.id}等
+     * 支持方法参数访问，如：#{#userId}、#{#request.id}
+     * 支持T()类型引用，如：#{T(CacheConstants).getPostDetailCacheKey(#postId)}
      *
      * @param joinPoint  切点
      * @param expression SpEL表达式，如："user:#{#userId}" 或 "alumni:user:permission:"
@@ -55,7 +56,7 @@ public class SpELExpressionParser {
         }
 
         try {
-            // 创建安全的SpEL上下文（只允许访问方法参数，不允许访问系统属性）
+            // 创建SpEL上下文（支持方法参数访问和T()类型引用）
             EvaluationContext context = createEvaluationContext(joinPoint);
 
             // 提取SpEL表达式部分（#{...}）
@@ -108,14 +109,15 @@ public class SpELExpressionParser {
 
     /**
      * 创建SpEL评估上下文
-     * 使用SimpleEvaluationContext确保安全性，只允许访问方法参数
+     * 使用StandardEvaluationContext支持T()类型引用
+     * 注意：为了支持访问工具类（如CacheConstants），使用了StandardEvaluationContext
      *
      * @param joinPoint 切点
      * @return 评估上下文
      */
     private EvaluationContext createEvaluationContext(ProceedingJoinPoint joinPoint) {
-        // 创建简单的评估上下文（只读，更安全）
-        SimpleEvaluationContext context = SimpleEvaluationContext.forReadOnlyDataBinding().build();
+        // 创建标准评估上下文（支持T()类型引用）
+        StandardEvaluationContext context = new StandardEvaluationContext();
 
         // 获取方法签名
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();

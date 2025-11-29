@@ -13,7 +13,8 @@ import java.util.List;
 public interface PostCommentDao extends IService<PostCommentEntity> {
     
     /**
-     * 根据帖子ID查询评论列表（只查顶级评论）
+     * 根据帖子ID查询评论列表（只查顶级评论，状态为正常）
+     * 按创建时间倒序排列
      * 
      * @param postId 帖子ID
      * @return 评论列表
@@ -21,7 +22,8 @@ public interface PostCommentDao extends IService<PostCommentEntity> {
     List<PostCommentEntity> listByPostId(Long postId);
     
     /**
-     * 根据父评论ID查询子评论列表
+     * 根据父评论ID查询子评论列表（状态为正常）
+     * 按创建时间正序排列
      * 
      * @param parentId 父评论ID
      * @return 评论列表
@@ -35,5 +37,13 @@ public interface PostCommentDao extends IService<PostCommentEntity> {
      * @return 是否成功
      */
     boolean increaseLikeCount(Long commentId);
+    
+    /**
+     * 评论点赞数-1（确保不小于0）
+     * 
+     * @param commentId 评论ID
+     * @return 是否成功
+     */
+    boolean decreaseLikeCount(Long commentId);
 }
 

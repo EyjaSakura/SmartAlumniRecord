@@ -59,6 +59,12 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
         </dependency>
+
+        <!-- framework-auth -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-auth</artifactId>
+        </dependency>
     </dependencies>
 </project>
 

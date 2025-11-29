@@ -1,0 +1,82 @@
+package com.szu.alumni.component.common.dto.post.response;
+
+import com.szu.alumni.component.common.enums.PostTypeEnum;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+/**
+ * 帖子视图对象（列表用）
+ * 
+ * @author SmartAlumniRecord
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Accessors(chain = true)
+@Schema(description = "帖子视图对象")
+public class PostResponse implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    @Schema(description = "帖子ID", example = "123456")
+    private Long postId;
+
+    @Schema(description = "用户ID", example = "1")
+    private Long userId;
+
+    @Schema(description = "班级ID")
+    private Long classId;
+
+    @Schema(description = "帖子标题")
+    private String title;
+
+    @Schema(description = "封面")
+    private String cover;
+
+    @Schema(description = "内容摘要，最多100字符")
+    private String contentPreview;
+
+    @Schema(description = "图片数量统计")
+    private Integer imageCount;
+
+    @Schema(description = "视频数量统计")
+    private Integer videoCount;
+
+    @Schema(description = "发帖地点")
+    private String location;
+
+    @Schema(description = "帖子类型")
+    private PostTypeEnum postType;
+
+    @Schema(description = "是否置顶（0-否，1-是）")
+    private Integer isTop;
+
+    @Schema(description = "浏览次数")
+    private Integer viewCount;
+
+    @Schema(description = "点赞数")
+    private Integer likeCount;
+
+    @Schema(description = "评论数")
+    private Integer commentCount;
+
+    @Schema(description = "分享数")
+    private Integer shareCount;
+
+    @Schema(description = "当前用户是否已点赞")
+    private Boolean isLiked;
+
+    @Schema(description = "创建时间")
+    private LocalDateTime createTime;
+}
+

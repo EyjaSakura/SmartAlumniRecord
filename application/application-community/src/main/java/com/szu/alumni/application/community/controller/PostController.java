@@ -1,0 +1,275 @@
+package com.szu.alumni.application.community.controller;
+
+import com.szu.alumni.application.community.service.PostService;
+import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
+import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
+import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
+import com.szu.alumni.component.common.dto.post.response.PostResponse;
+import com.szu.alumni.framework.auth.annotation.RequireLogin;
+import com.szu.alumni.framework.base.response.Result;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 帖子控制器
+ * 提供帖子的增删改查、点赞、评论等接口
+ * 
+ * @author SmartAlumniRecord
+ */
+@Slf4j
+@RestController
+@RequestMapping("/community/posts")
+@RequiredArgsConstructor
+@Tag(name = "帖子管理", description = "帖子相关接口")
+public class PostController {
+
+    // 注入帖子服务
+    private final PostService postService;
+
+    /**
+     * 发布帖子
+     * 
+     * @param request 发布帖子请求
+     * @return 帖子ID
+     */
+    @PostMapping
+    @RequireLogin
+    @Operation(summary = "发布帖子", description = "发布新帖子，支持图文混排")
+    public Result<Long> publishPost(@Valid @RequestBody PostPublishRequest request) {
+        // 记录日志
+        log.info("发布帖子请求：title={}", request.getTitle());
+        
+        // 调用服务发布帖子
+        Long postId = postService.publishPost(request);
+        
+        // 返回成功响应
+        return Result.success("发布成功", postId);
+    }
+
+    /**
+     * 分页查询帖子列表
+     * 
+     * @param request 查询条件
+     * @return 帖子列表（分页）
+     */
+    @GetMapping
+    @Operation(summary = "分页查询帖子列表", description = "分页查询帖子列表，支持多种筛选和排序")
+    public Result<PageResult<PostResponse>> getPostList(@Valid @ModelAttribute PostQueryRequest request) {
+        // 记录日志
+        log.debug("查询帖子列表：pageNum={}, pageSize={}, sortBy={}", 
+                request.getPageNum(), request.getPageSize(), request.getSortBy());
+        
+        // 调用服务查询帖子列表
+        PageResult<PostResponse> result = postService.getPostList(request);
+        
+        // 返回成功响应
+        return Result.success(result);
+    }
+
+    /**
+     * 查询帖子详情
+     * 
+     * @param postId 帖子ID
+     * @return 帖子详情
+     */
+    @GetMapping("/{postId}")
+    @Operation(summary = "查询帖子详情", description = "根据ID查询帖子完整信息")
+    public Result<PostDetailResponse> getPostDetail(
+            @Parameter(description = "帖子ID", required = true)
+            @PathVariable Long postId) {
+        // 记录日志
+        log.debug("查询帖子详情：postId={}", postId);
+        
+        // 调用服务查询帖子详情
+        PostDetailResponse detail = postService.getPostDetail(postId);
+        
+        // 返回成功响应
+        return Result.success(detail);
+    }
+
+    /**
+     * 编辑帖子
+     * 
+     * @param postId 帖子ID
+     * @param request 更新内容
+     * @return 操作结果
+     */
+    @PutMapping("/{postId}")
+    @RequireLogin
+    @Operation(summary = "编辑帖子", description = "编辑帖子内容，仅作者可操作")
+    public Result<Void> updatePost(
+            @Parameter(description = "帖子ID", required = true)
+            @PathVariable Long postId,
+            @Valid @RequestBody PostPublishRequest request) {
+        // 记录日志
+        log.info("编辑帖子：postId={}", postId);
+        
+        // 调用服务更新帖子
+        postService.updatePost(postId, request);
+        
+        // 返回成功响应
+        return Result.success();
+    }
+
+    /**
+     * 删除帖子
+     * 
+     * @param postId 帖子ID
+     * @return 操作结果
+     */
+    @DeleteMapping("/{postId}")
+    @RequireLogin
+    @Operation(summary = "删除帖子", description = "删除帖子（软删除），仅作者可操作")
+    public Result<Void> deletePost(
+            @Parameter(description = "帖子ID", required = true)
+            @PathVariable Long postId) {
+        // 记录日志
+        log.info("删除帖子：postId={}", postId);
+        
+        // 调用服务删除帖子
+        postService.deletePost(postId);
+        
+        // 返回成功响应
+        return Result.success();
+    }
+
+    /**
+     * 置顶帖子
+     * 
+     * @param postId 帖子ID
+     * @return 操作结果
+     */
+    @PutMapping("/{postId}/top")
+    @RequireLogin
+    @Operation(summary = "置顶帖子", description = "置顶帖子，需要班级档长权限")
+    public Result<Void> topPost(
+            @Parameter(description = "帖子ID", required = true)
+            @PathVariable Long postId) {
+        // 记录日志
+        log.info("置顶帖子：postId={}", postId);
+        
+        // 调用服务置顶帖子
+        postService.topPost(postId);
+        
+        // 返回成功响应
+        return Result.success();
+    }
+
+    /**
+     * 取消置顶
+     * 
+     * @param postId 帖子ID
+     * @return 操作结果
+     */
+    @PutMapping("/{postId}/untop")
+    @RequireLogin
+    @Operation(summary = "取消置顶", description = "取消帖子置顶")
+    public Result<Void> untopPost(
+            @Parameter(description = "帖子ID", required = true)
+            @PathVariable Long postId) {
+        // 记录日志
+        log.info("取消置顶：postId={}", postId);
+        
+        // 调用服务取消置顶
+        postService.untopPost(postId);
+        
+        // 返回成功响应
+        return Result.success();
+    }
+
+    /**
+     * 点赞帖子
+     * 
+     * @param postId 帖子ID
+     * @return 操作结果
+     */
+    @PostMapping("/{postId}/like")
+    @RequireLogin
+    @Operation(summary = "点赞帖子", description = "对帖子进行点赞")
+    public Result<Void> likePost(
+            @Parameter(description = "帖子ID", required = true)
+            @PathVariable Long postId) {
+        // 记录日志
+        log.debug("点赞帖子：postId={}", postId);
+        
+        // 调用服务点赞帖子
+        postService.likePost(postId);
+        
+        // 返回成功响应
+        return Result.success();
+    }
+
+    /**
+     * 取消点赞
+     * 
+     * @param postId 帖子ID
+     * @return 操作结果
+     */
+    @DeleteMapping("/{postId}/like")
+    @RequireLogin
+    @Operation(summary = "取消点赞", description = "取消帖子点赞")
+    public Result<Void> unlikePost(
+            @Parameter(description = "帖子ID", required = true)
+            @PathVariable Long postId) {
+        // 记录日志
+        log.debug("取消点赞：postId={}", postId);
+        
+        // 调用服务取消点赞
+        postService.unlikePost(postId);
+        
+        // 返回成功响应
+        return Result.success();
+    }
+
+    /**
+     * 我的点赞列表
+     * 
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 点赞的帖子列表
+     */
+    @GetMapping("/liked")
+    @RequireLogin
+    @Operation(summary = "我的点赞列表", description = "查询当前用户点赞过的帖子列表")
+    public Result<PageResult<PostResponse>> getMyLikedPosts(
+            @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Parameter(description = "每页大小") @RequestParam(defaultValue = "10") Integer pageSize) {
+        // 记录日志
+        log.debug("查询我的点赞列表：pageNum={}, pageSize={}", pageNum, pageSize);
+        
+        // 调用服务查询点赞列表
+        PageResult<PostResponse> result = postService.getMyLikedPosts(pageNum, pageSize);
+        
+        // 返回成功响应
+        return Result.success(result);
+    }
+
+    /**
+     * 分享帖子
+     * 
+     * @param postId 帖子ID
+     * @return 操作结果
+     */
+    @PostMapping("/{postId}/share")
+    @RequireLogin
+    @Operation(summary = "分享帖子", description = "记录帖子分享行为")
+    public Result<Void> sharePost(
+            @Parameter(description = "帖子ID", required = true)
+            @PathVariable Long postId) {
+        // 记录日志
+        log.debug("分享帖子：postId={}", postId);
+        
+        // 调用服务记录分享
+        postService.sharePost(postId);
+        
+        // 返回成功响应
+        return Result.success();
+    }
+}
+
