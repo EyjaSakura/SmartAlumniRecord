@@ -1,6 +1,8 @@
 package com.szu.alumni.component.cache.utils;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.script.LuaScriptLoader;
 import com.szu.alumni.framework.base.util.JsonUtil;
 import com.szu.alumni.framework.redis.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ import java.util.*;
 public class RedisClient {
 
     private final RedisUtil redisUtil;
+    private final LuaScriptLoader luaScriptLoader;
 
     /**
      * 设置缓存（永久）
@@ -703,6 +706,407 @@ public class RedisClient {
             return redisUtil.deleteByPrefix(prefix);
         } catch (Exception e) {
             log.error("Redis deleteByPrefix失败, prefix: {}", prefix, e);
+            return 0L;
+        }
+    }
+
+    // ========== 帖子点赞相关操作 ==========
+
+    /**
+     * 点赞帖子（使用Lua脚本保证原子性）
+     *
+     * @param postId 帖子ID
+     * @param userId 用户ID
+     * @return 1-点赞成功, 0-已点赞, -1-参数错误
+     */
+    public Integer likePost(Long postId, Long userId) {
+        try {
+            String script = luaScriptLoader.getScript(LuaScriptLoader.POST_LIKE_SCRIPT);
+            
+            List<String> keys = Arrays.asList(
+                CacheConstants.getPostLikeBitmapKey(postId),
+                CacheConstants.getPostLikeCountKey(postId),
+                CacheConstants.getUserLikePostsKey(userId)
+            );
+            
+            // 直接传递 Long 对象，避免 JSON 序列化
+            Object result = redisUtil.executeLuaScript(
+                script, 
+                Long.class,
+                keys,
+                userId,    // 直接传递 Long，不要 toString()
+                postId     // 直接传递 Long，不要 toString()
+            );
+            
+            // 点赞成功，设置过期时间
+            if (result != null && ((Long) result) == 1L) {
+                redisUtil.expire(keys.get(0), CacheConstants.ExpireTime.POST_LIKE_BITMAP_EXPIRE);
+                redisUtil.expire(keys.get(1), CacheConstants.ExpireTime.POST_LIKE_COUNT_EXPIRE);
+                redisUtil.expire(keys.get(2), CacheConstants.ExpireTime.USER_LIKE_POSTS_EXPIRE);
+            }
+            
+            return result != null ? ((Long) result).intValue() : -1;
+        } catch (Exception e) {
+            log.error("点赞帖子失败, postId: {}, userId: {}", postId, userId, e);
+            return -1;
+        }
+    }
+
+    /**
+     * 取消点赞（使用Lua脚本保证原子性）
+     *
+     * @param postId 帖子ID
+     * @param userId 用户ID
+     * @return 1-取消成功, 0-未点赞, -1-参数错误
+     */
+    public Integer unlikePost(Long postId, Long userId) {
+        try {
+            String script = luaScriptLoader.getScript(LuaScriptLoader.POST_UNLIKE_SCRIPT);
+            
+            List<String> keys = Arrays.asList(
+                CacheConstants.getPostLikeBitmapKey(postId),
+                CacheConstants.getPostLikeCountKey(postId),
+                CacheConstants.getUserLikePostsKey(userId)
+            );
+            
+            // 直接传递 Long 对象，避免 JSON 序列化
+            Object result = redisUtil.executeLuaScript(
+                script,
+                Long.class,
+                keys,
+                userId,    // 直接传递 Long，不要 toString()
+                postId     // 直接传递 Long，不要 toString()
+            );
+            
+            return result != null ? ((Long) result).intValue() : -1;
+        } catch (Exception e) {
+            log.error("取消点赞失败, postId: {}, userId: {}", postId, userId, e);
+            return -1;
+        }
+    }
+
+    /**
+     * 检查用户是否点赞帖子
+     *
+     * @param postId 帖子ID
+     * @param userId 用户ID
+     * @return 是否点赞
+     */
+    public Boolean isPostLiked(Long postId, Long userId) {
+        try {
+            String bitmapKey = CacheConstants.getPostLikeBitmapKey(postId);
+            return redisUtil.getBit(bitmapKey, userId);
+        } catch (Exception e) {
+            log.error("检查点赞状态失败, postId: {}, userId: {}", postId, userId, e);
+            return false;
+        }
+    }
+
+    /**
+     * 获取帖子点赞数
+     *
+     * @param postId 帖子ID
+     * @return 点赞数
+     */
+    public Long getPostLikeCount(Long postId) {
+        try {
+            String countKey = CacheConstants.getPostLikeCountKey(postId);
+            Object value = redisUtil.get(countKey);
+            if (value == null) {
+                return 0L;
+            }
+            if (value instanceof Number) {
+                return ((Number) value).longValue();
+            }
+            return Long.parseLong(value.toString());
+        } catch (Exception e) {
+            log.error("获取帖子点赞数失败, postId: {}", postId, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 获取帖子点赞状态和点赞数
+     *
+     * @param postId 帖子ID
+     * @param userId 用户ID
+     * @return [是否点赞, 点赞数]
+     */
+    public Map<String, Object> getPostLikeInfo(Long postId, Long userId) {
+        try {
+            String script = luaScriptLoader.getScript(LuaScriptLoader.POST_CHECK_AND_LIKE_SCRIPT);
+            
+            List<String> keys = Arrays.asList(
+                CacheConstants.getPostLikeBitmapKey(postId),
+                CacheConstants.getPostLikeCountKey(postId)
+            );
+            
+            // 直接传递 Long 对象，避免 JSON 序列化
+            @SuppressWarnings("unchecked")
+            List<Long> result = (List<Long>) redisUtil.executeLuaScript(
+                script,
+                List.class,
+                keys,
+                userId     // 直接传递 Long，不要 toString()
+            );
+            
+            Map<String, Object> info = new HashMap<>();
+            if (result != null && result.size() >= 2) {
+                info.put("isLiked", result.get(0) == 1L);
+                info.put("likeCount", result.get(1));
+            } else {
+                info.put("isLiked", false);
+                info.put("likeCount", 0L);
+            }
+            
+            return info;
+        } catch (Exception e) {
+            log.error("获取帖子点赞信息失败, postId: {}, userId: {}", postId, userId, e);
+            Map<String, Object> info = new HashMap<>();
+            info.put("isLiked", false);
+            info.put("likeCount", 0L);
+            return info;
+        }
+    }
+
+    /**
+     * 获取用户点赞的帖子ID列表
+     *
+     * @param userId 用户ID
+     * @return 帖子ID集合
+     */
+    public Set<Long> getUserLikedPostIds(Long userId) {
+        try {
+            String setKey = CacheConstants.getUserLikePostsKey(userId);
+            Set<Object> rawSet = redisUtil.sget(setKey);
+            
+            Set<Long> postIds = new HashSet<>();
+            if (rawSet != null && !rawSet.isEmpty()) {
+                for (Object obj : rawSet) {
+                    if (obj instanceof Number) {
+                        postIds.add(((Number) obj).longValue());
+                    } else if (obj instanceof String) {
+                        try {
+                            postIds.add(Long.parseLong((String) obj));
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
+            
+            return postIds;
+        } catch (Exception e) {
+            log.error("获取用户点赞帖子列表失败, userId: {}", userId, e);
+            return new HashSet<>();
+        }
+    }
+
+    /**
+     * 批量设置用户点赞的帖子ID列表到Redis
+     *
+     * @param userId  用户ID
+     * @param postIds 帖子ID集合
+     * @return 是否成功
+     */
+    public Boolean setUserLikedPostIds(Long userId, Set<Long> postIds) {
+        try {
+            if (postIds == null || postIds.isEmpty()) {
+                return false;
+            }
+            
+            String setKey = CacheConstants.getUserLikePostsKey(userId);
+            
+            // 将 Long 转换为 String 数组
+            String[] postIdStrings = postIds.stream()
+                    .map(String::valueOf)
+                    .toArray(String[]::new);
+            
+            // 添加到 Set
+            Long count = redisUtil.sset(setKey, (Object[]) postIdStrings);
+            
+            // 设置过期时间
+            if (count != null && count > 0) {
+                redisUtil.expire(setKey, CacheConstants.ExpireTime.USER_LIKE_POSTS_EXPIRE);
+                return true;
+            }
+            
+            return false;
+        } catch (Exception e) {
+            log.error("设置用户点赞帖子列表失败, userId: {}, postIds: {}", userId, postIds, e);
+            return false;
+        }
+    }
+
+    /**
+     * 设置点赞位图的过期时间
+     *
+     * @param postId     帖子ID
+     * @param expireTime 过期时间（秒）
+     * @return 是否成功
+     */
+    public Boolean setPostLikeBitmapExpire(Long postId, long expireTime) {
+        try {
+            String bitmapKey = CacheConstants.getPostLikeBitmapKey(postId);
+            return redisUtil.expire(bitmapKey, expireTime);
+        } catch (Exception e) {
+            log.error("设置点赞位图过期时间失败, postId: {}, expireTime: {}", postId, expireTime, e);
+            return false;
+        }
+    }
+
+    // ========== 帖子浏览相关操作 ==========
+
+    /**
+     * 增加帖子浏览量
+     *
+     * @param postId 帖子ID
+     * @return 浏览量
+     */
+    public Long incrementPostViewCount(Long postId) {
+        try {
+            String viewKey = CacheConstants.getPostViewCountKey(postId);
+            return redisUtil.incrWithExpire(viewKey, 1L, CacheConstants.ExpireTime.POST_VIEW_COUNT_EXPIRE);
+        } catch (Exception e) {
+            log.error("增加帖子浏览量失败, postId: {}", postId, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 获取帖子浏览量
+     *
+     * @param postId 帖子ID
+     * @return 浏览量
+     */
+    public Long getPostViewCount(Long postId) {
+        try {
+            String viewKey = CacheConstants.getPostViewCountKey(postId);
+            Object value = redisUtil.get(viewKey);
+            if (value == null) {
+                return 0L;
+            }
+            if (value instanceof Number) {
+                return ((Number) value).longValue();
+            }
+            return Long.parseLong(value.toString());
+        } catch (Exception e) {
+            log.error("获取帖子浏览量失败, postId: {}", postId, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 设置帖子浏览量
+     *
+     * @param postId    帖子ID
+     * @param viewCount 浏览量
+     * @return 是否成功
+     */
+    public Boolean setPostViewCount(Long postId, Long viewCount) {
+        try {
+            String viewKey = CacheConstants.getPostViewCountKey(postId);
+            return redisUtil.set(viewKey, viewCount.toString(), CacheConstants.ExpireTime.POST_VIEW_COUNT_EXPIRE);
+        } catch (Exception e) {
+            log.error("设置帖子浏览量失败, postId: {}, viewCount: {}", postId, viewCount, e);
+            return false;
+        }
+    }
+
+    /**
+     * 设置帖子点赞数（用于从数据库同步）
+     *
+     * @param postId    帖子ID
+     * @param likeCount 点赞数
+     * @return 是否成功
+     */
+    public Boolean setPostLikeCount(Long postId, Long likeCount) {
+        try {
+            String countKey = CacheConstants.getPostLikeCountKey(postId);
+            return redisUtil.set(countKey, likeCount.toString(), CacheConstants.ExpireTime.POST_LIKE_COUNT_EXPIRE);
+        } catch (Exception e) {
+            log.error("设置帖子点赞数失败, postId: {}, likeCount: {}", postId, likeCount, e);
+            return false;
+        }
+    }
+
+    // ========== Bitmap 操作 ==========
+
+    /**
+     * 设置Bitmap的某一位
+     *
+     * @param key    键
+     * @param offset 偏移量
+     * @param value  值
+     * @return 原来的值
+     */
+    public Boolean setBit(String key, long offset, boolean value) {
+        try {
+            return redisUtil.setBit(key, offset, value);
+        } catch (Exception e) {
+            log.error("Redis setBit失败, key: {}, offset: {}, value: {}", key, offset, value, e);
+            return false;
+        }
+    }
+
+    /**
+     * 获取Bitmap的某一位
+     *
+     * @param key    键
+     * @param offset 偏移量
+     * @return 该位的值
+     */
+    public Boolean getBit(String key, long offset) {
+        try {
+            return redisUtil.getBit(key, offset);
+        } catch (Exception e) {
+            log.error("Redis getBit失败, key: {}, offset: {}", key, offset, e);
+            return false;
+        }
+    }
+
+    /**
+     * 统计Bitmap中值为1的bit数量
+     *
+     * @param key 键
+     * @return bit为1的数量
+     */
+    public Long bitCount(String key) {
+        try {
+            return redisUtil.bitCount(key);
+        } catch (Exception e) {
+            log.error("Redis bitCount失败, key: {}", key, e);
+            return 0L;
+        }
+    }
+
+    // ========== 自增自减操作 ==========
+
+    /**
+     * 递增
+     *
+     * @param key 键
+     * @return 递增后的值
+     */
+    public Long incr(String key) {
+        try {
+            return redisUtil.incr(key);
+        } catch (Exception e) {
+            log.error("Redis incr失败, key: {}", key, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 递减
+     *
+     * @param key 键
+     * @return 递减后的值
+     */
+    public Long decr(String key) {
+        try {
+            return redisUtil.decr(key);
+        } catch (Exception e) {
+            log.error("Redis decr失败, key: {}", key, e);
             return 0L;
         }
     }

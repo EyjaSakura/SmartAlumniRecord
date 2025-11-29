@@ -70,6 +70,10 @@ public enum ResultCode {
     POST_SAVE_ERROR(1111, "帖子保存失败"),
     POST_DELETE_ERROR(1112, "帖子删除失败"),
     POST_UPDATE_ERROR(1113, "帖子更新失败"),
+    POST_ALREADY_LIKED(1114, "您已经点过赞了"),
+    POST_LIKE_ERROR(1115, "点赞失败"),
+    POST_NOT_LIKED(1116, "您还没有点赞"),
+    POST_UNLIKE_ERROR(1117, "取消点赞失败"),
 
 
     /**

@@ -58,9 +58,34 @@ public class CacheConstants {
     public static final String USER_PERMISSION_STRING_KEY = USER_CACHE_PREFIX + "permission:";
 
     /**
-     * 帖子喜欢键前缀
+     * 帖子点赞相关键前缀
      */
     public static final String POST_LIKE_CACHE_PREFIX = POST_CACHE_PREFIX + "like:";
+    
+    /**
+     * 帖子点赞数键前缀（String类型）
+     */
+    public static final String POST_LIKE_COUNT_PREFIX = POST_LIKE_CACHE_PREFIX + "count:";
+    
+    /**
+     * 帖子点赞位图键前缀（Bitmap类型）
+     */
+    public static final String POST_LIKE_BITMAP_PREFIX = POST_LIKE_CACHE_PREFIX + "bitmap:";
+    
+    /**
+     * 用户点赞帖子集合键前缀（Set类型）
+     */
+    public static final String USER_LIKE_POSTS_PREFIX = USER_CACHE_PREFIX + "like:posts:";
+    
+    /**
+     * 帖子浏览量键前缀（String类型）
+     */
+    public static final String POST_VIEW_COUNT_PREFIX = POST_CACHE_PREFIX + "view:";
+    
+    /**
+     * 用户浏览历史键前缀（ZSet类型）
+     */
+    public static final String USER_VIEW_HISTORY_PREFIX = USER_CACHE_PREFIX + "view:history:";
 
     /**
      * 帖子详情缓存键前缀
@@ -93,6 +118,31 @@ public class CacheConstants {
          * 帖子缓存过期时间：5分钟
          */
         public static final long POST_EXPIRE = 5 * 60;
+        
+        /**
+         * 帖子点赞数缓存过期时间：7天
+         */
+        public static final long POST_LIKE_COUNT_EXPIRE = 7 * 24 * 60 * 60;
+        
+        /**
+         * 帖子点赞位图过期时间：7天
+         */
+        public static final long POST_LIKE_BITMAP_EXPIRE = 7 * 24 * 60 * 60;
+        
+        /**
+         * 用户点赞列表过期时间：30天
+         */
+        public static final long USER_LIKE_POSTS_EXPIRE = 30 * 24 * 60 * 60;
+        
+        /**
+         * 帖子浏览量过期时间：7天
+         */
+        public static final long POST_VIEW_COUNT_EXPIRE = 7 * 24 * 60 * 60;
+        
+        /**
+         * 用户浏览历史过期时间：90天
+         */
+        public static final long USER_VIEW_HISTORY_EXPIRE = 90 * 24 * 60 * 60;
     }
 
     /**
@@ -193,10 +243,45 @@ public class CacheConstants {
     }
 
     /**
-     * 帖子喜欢缓存键（set）
+     * 帖子点赞用户集合缓存键（Set类型，用于兼容旧逻辑）
      */
     public static String getPostLikeCacheKey(Long postId) {
         return POST_LIKE_CACHE_PREFIX + postId;
+    }
+    
+    /**
+     * 帖子点赞数缓存键
+     */
+    public static String getPostLikeCountKey(Long postId) {
+        return POST_LIKE_COUNT_PREFIX + postId;
+    }
+    
+    /**
+     * 帖子点赞位图缓存键
+     */
+    public static String getPostLikeBitmapKey(Long postId) {
+        return POST_LIKE_BITMAP_PREFIX + postId;
+    }
+    
+    /**
+     * 用户点赞帖子集合缓存键
+     */
+    public static String getUserLikePostsKey(Long userId) {
+        return USER_LIKE_POSTS_PREFIX + userId;
+    }
+    
+    /**
+     * 帖子浏览量缓存键
+     */
+    public static String getPostViewCountKey(Long postId) {
+        return POST_VIEW_COUNT_PREFIX + postId;
+    }
+    
+    /**
+     * 用户浏览历史缓存键
+     */
+    public static String getUserViewHistoryKey(Long userId) {
+        return USER_VIEW_HISTORY_PREFIX + userId;
     }
 
     /**

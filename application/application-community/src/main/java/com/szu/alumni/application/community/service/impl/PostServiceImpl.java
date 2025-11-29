@@ -16,6 +16,7 @@ import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
+import com.szu.alumni.component.common.entity.post.PostLikeEntity;
 import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.common.utils.FindUtils;
@@ -30,9 +31,7 @@ import org.redisson.api.RBloomFilter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -116,8 +115,11 @@ public class PostServiceImpl implements PostService {
         // 尝试从缓存获取
         PostDetailResponse cachedDetail = redisClient.get(cacheKey, PostDetailResponse.class);
         if (cachedDetail != null) {
-            // 缓存命中：异步增加浏览次数
-            cacheAsyncHelper.execute(() -> postDao.increaseViewCount(postId));
+            // 缓存命中：异步增加浏览次数（Redis + MySQL）
+            cacheAsyncHelper.execute(() -> {
+                redisClient.incrementPostViewCount(postId);
+                postDao.increaseViewCount(postId);
+            });
         } else {
             // 缓存未命中
             cachedDetail = redissonLockTemplate.tryExecuteWithLock(
@@ -126,9 +128,33 @@ public class PostServiceImpl implements PostService {
                     () -> getPostDetailFromDb(postId),
                     () -> redisClient.get(cacheKey, PostDetailResponse.class)
             );
+            
+            // 首次访问，增加浏览量
+            if (cachedDetail != null) {
+                cacheAsyncHelper.execute(() -> {
+                    redisClient.incrementPostViewCount(postId);
+                    postDao.increaseViewCount(postId);
+                });
+            }
         }
+        
         // 填充点赞信息、操作权限信息
         enrichPostDetail(cachedDetail);
+        
+        // 从Redis获取实时浏览量和点赞数
+        if (cachedDetail != null) {
+            Long viewCount = redisClient.getPostViewCount(postId);
+            Long likeCount = redisClient.getPostLikeCount(postId);
+            
+            // 如果Redis中有数据，优先使用Redis的数据（更实时）
+            if (viewCount > 0) {
+                cachedDetail.setViewCount(viewCount.intValue());
+            }
+            if (likeCount > 0) {
+                cachedDetail.setLikeCount(likeCount.intValue());
+            }
+        }
+        
         // 返回结果
         return cachedDetail;
     }
@@ -241,128 +267,156 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void likePost(Long postId) {
-        /*// 获取当前用户ID
+        // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
-        if (userId == null) {
-            throw new RuntimeException("用户未登录");
+        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+        
+        // 验证帖子是否存在
+        AssertUtil.isTrue(postDetailCachePenetrationBloomFilter.contains(postId), ResultCode.POST_NOT_FOUND);
+        
+        // 使用Lua脚本原子性执行点赞操作
+        Integer result = redisClient.likePost(postId, userId);
+        
+        // 判断操作结果
+        if (result == 0) {
+            // 已经点赞过
+            AssertUtil.isTrue(false, ResultCode.POST_ALREADY_LIKED);
+        } else if (result == -1) {
+            // 参数错误或执行失败
+            AssertUtil.isTrue(false, ResultCode.POST_LIKE_ERROR);
         }
         
-        // 检查是否已点赞（先从缓存检查）
-        String likeCacheKey = CACHE_POST_LIKE + postId + ":" + userId;
-        Boolean cachedLike = redisClient.get(likeCacheKey, Boolean.class);
-        if (Boolean.TRUE.equals(cachedLike)) {
-            throw new RuntimeException("您已经点过赞了");
-        }
+        // 异步持久化到MySQL
+        cacheAsyncHelper.execute(() -> {
+            try {
+                // 保存点赞记录到数据库
+                PostLikeEntity likeEntity =
+                    new PostLikeEntity();
+                likeEntity.setPostId(postId);
+                likeEntity.setUserId(userId);
+                postLikeDao.save(likeEntity);
+                
+                // 更新帖子点赞数
+                postDao.increaseLikeCount(postId);
+                
+                log.info("点赞持久化成功：userId={}, postId={}", userId, postId);
+            } catch (Exception e) {
+                log.error("点赞持久化失败：userId={}, postId={}", userId, postId, e);
+                // 持久化失败，回滚Redis操作
+                redisClient.unlikePost(postId, userId);
+            }
+        });
         
-        // 从数据库检查
-        boolean exists = postLikeDao.existsByPostIdAndUserId(postId, userId);
-        if (exists) {
-            // 更新缓存
-            redisClient.set(likeCacheKey, true, CACHE_POST_LIKE_TTL);
-            throw new RuntimeException("您已经点过赞了");
-        }
-        
-        // 添加点赞记录
-        PostLikeEntity like = PostLikeEntity.builder()
-                .postId(postId)
-                .userId(userId)
-                .build();
-        boolean saved = postLikeDao.save(like);
-        if (!saved) {
-            throw new RuntimeException("点赞失败");
-        }
-        
-        // 增加帖子点赞数
-        boolean increased = postDao.increaseLikeCount(postId);
-        if (!increased) {
-            throw new RuntimeException("更新点赞数失败");
-        }
-        
-        // 更新缓存
-        redisClient.set(likeCacheKey, true, CACHE_POST_LIKE_TTL);
-        
-        // 清除帖子详情缓存（点赞数变化）
-        clearPostCache(postId);
+        // 清除帖子详情缓存
+        redisClient.delete(CacheConstants.getPostDetailCacheKey(postId));
         
         // 记录日志
-        log.info("点赞成功：userId={}, postId={}", userId, postId);*/
+        log.info("点赞成功：userId={}, postId={}", userId, postId);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void unlikePost(Long postId) {
-        // TODO: 待实现
-        /*// 获取当前用户ID
+        // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
-        if (userId == null) {
-            throw new RuntimeException("用户未登录");
+        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+        
+        // 验证帖子是否存在
+        AssertUtil.isTrue(postDetailCachePenetrationBloomFilter.contains(postId), ResultCode.POST_NOT_FOUND);
+        
+        // 使用Lua脚本原子性执行取消点赞操作（Redis）
+        Integer result = redisClient.unlikePost(postId, userId);
+        
+        // 判断操作结果
+        if (result == 0) {
+            // 未点赞过
+            AssertUtil.isTrue(false, ResultCode.POST_NOT_LIKED);
+        } else if (result == -1) {
+            // 参数错误或执行失败
+            AssertUtil.isTrue(false, ResultCode.POST_UNLIKE_ERROR);
         }
         
-        // 删除点赞记录
-        boolean removed = postLikeDao.deleteByPostIdAndUserId(postId, userId);
-        if (!removed) {
-            throw new RuntimeException("您还没有点赞");
-        }
-        
-        // 减少帖子点赞数
-        boolean decreased = postDao.decreaseLikeCount(postId);
-        if (!decreased) {
-            throw new RuntimeException("更新点赞数失败");
-        }
-        
-        // 清除点赞状态缓存
-        String likeCacheKey = CACHE_POST_LIKE + postId + ":" + userId;
-        redisClient.delete(likeCacheKey);
+        // 异步持久化到MySQL
+        cacheAsyncHelper.execute(() -> {
+            try {
+                // 删除点赞记录
+                postLikeDao.deleteByPostIdAndUserId(postId, userId);
+                
+                // 更新帖子点赞数
+                postDao.decreaseLikeCount(postId);
+                
+                log.info("取消点赞持久化成功：userId={}, postId={}", userId, postId);
+            } catch (Exception e) {
+                log.error("取消点赞持久化失败：userId={}, postId={}", userId, postId, e);
+                // 持久化失败，回滚Redis操作
+                redisClient.likePost(postId, userId);
+            }
+        });
         
         // 清除帖子详情缓存
-        clearPostCache(postId);
+        redisClient.delete(CacheConstants.getPostDetailCacheKey(postId));
         
         // 记录日志
-        log.info("取消点赞成功：userId={}, postId={}", userId, postId);*/
+        log.info("取消点赞成功：userId={}, postId={}", userId, postId);
     }
 
     @Override
     public PageResult<PostResponse> getMyLikedPosts(Integer pageNum, Integer pageSize) {
-        // TODO: 待实现
-        return null;
-        /*// 获取当前用户ID
+        // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
-        if (userId == null) {
-            throw new RuntimeException("用户未登录");
+        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+        
+        // 从Redis获取用户点赞的帖子ID集合
+        Set<Long> likedPostIds = redisClient.getUserLikedPostIds(userId);
+        
+        // 如果Redis为空，从数据库查询
+        if (likedPostIds.isEmpty()) {
+            List<Long> postIdsFromDb = postLikeDao.listPostIdsByUserId(userId);
+            if (postIdsFromDb == null || postIdsFromDb.isEmpty()) {
+                return new PageResult<>(List.of(), 0L, (long) pageNum, (long) pageSize);
+            }
+            likedPostIds = new HashSet<>(postIdsFromDb);
+            
+            // 异步同步到Redis
+            if (!likedPostIds.isEmpty()) {
+                Long finalUserId = userId;
+                Set<Long> finalLikedPostIds = likedPostIds;
+                cacheAsyncHelper.execute(() -> {
+                    redisClient.setUserLikedPostIds(finalUserId, finalLikedPostIds);
+                });
+            }
         }
         
-        // 查询用户点赞的帖子ID列表
-        List<Long> postIds = postLikeDao.listPostIdsByUserId(userId);
-        if (postIds == null || postIds.isEmpty()) {
-            return new PageResult<>(
-                    List.of(),
-                    0L,
-                    (long) pageNum,
-                    (long) pageSize
-            );
-        }
+        // 转换为List并排序
+        List<Long> postIdList = new ArrayList<>(likedPostIds);
+        postIdList.sort(Collections.reverseOrder()); // 降序排序
         
         // 分页处理
         int start = (pageNum - 1) * pageSize;
-        int end = Math.min(start + pageSize, postIds.size());
-        List<Long> pagedPostIds = postIds.subList(start, end);
+        int end = Math.min(start + pageSize, postIdList.size());
+        
+        if (start >= postIdList.size()) {
+            return new PageResult<>(List.of(), (long) postIdList.size(), (long) pageNum, (long) pageSize);
+        }
+        
+        List<Long> pagedPostIds = postIdList.subList(start, end);
         
         // 批量查询帖子
         List<PostEntity> posts = postDao.listByIds(pagedPostIds);
         
         // 转换为VO
-        List<PostResponse> voList = postConverter.toVOList(posts);
+        List<PostResponse> voList = posts.stream()
+                .map(post -> {
+                    PostResponse postResponse = BeanUtil.copyProperties(post, PostResponse.class);
+                    postResponse.setContentPreview(FindUtils.truncate(post.getContent(), 100));
+                    postResponse.setIsLiked(true) // 已经是点赞列表，肯定是点赞过的
+                              .setPostId(post.getId());
+                    return postResponse;
+                })
+                .toList();
         
-        // 填充用户信息等
-        enrichPostList(voList);
-        
-        // 构建分页结果（使用 common 中的 PageResult 构造函数）
-        return new PageResult<>(
-                voList,
-                (long) postIds.size(),
-                (long) pageNum,
-                (long) pageSize
-        );*/
+        // 返回分页结果
+        return new PageResult<>(voList, (long) postIdList.size(), (long) pageNum, (long) pageSize);
     }
 
     @Override
@@ -463,21 +517,27 @@ public class PostServiceImpl implements PostService {
      * 检查当前用户是否已点赞
      */
     private Boolean checkIsLiked(Long postId, Long userId) {
-        // 从Redis检查点赞状态
-        String cacheKey = CacheConstants.getPostLikeCacheKey(postId);
-        Set<Long> userIdSet = redisClient.sget(cacheKey, Long.class);
-        if (ObjectUtils.isNotEmpty(userIdSet)) {
-            return userIdSet.contains(userId);
+        if (userId == null) {
+            return false;
         }
-
-        // 从数据库查询是否点赞
-        boolean isLiked = postLikeDao.existsByPostIdAndUserId(postId, userId);
-
-        // 异步存入缓存
-        cacheAsyncHelper.execute(() -> {
-            List<Long> userIds = postLikeDao.listUserIdsByPostId(postId);
-            redisClient.sset(cacheKey, userIds);
-        });
+        
+        // 优先从Redis Bitmap检查点赞状态（性能最优）
+        Boolean isLiked = redisClient.isPostLiked(postId, userId);
+        
+        // 如果Redis中没有数据，从数据库查询
+        if (Boolean.FALSE.equals(isLiked)) {
+            // 验证数据库中是否真的没有点赞（防止Redis缓存失效）
+            boolean existsInDb = postLikeDao.existsByPostIdAndUserId(postId, userId);
+            
+            // 如果数据库中有，同步到Redis
+            if (existsInDb) {
+                cacheAsyncHelper.execute(() -> {
+                    redisClient.setBit(CacheConstants.getPostLikeBitmapKey(postId), userId, true);
+                    redisClient.setPostLikeBitmapExpire(postId, CacheConstants.ExpireTime.POST_LIKE_BITMAP_EXPIRE);
+                });
+                return true;
+            }
+        }
 
         return isLiked;
     }
