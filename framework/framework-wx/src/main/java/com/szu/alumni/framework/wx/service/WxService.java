@@ -24,10 +24,6 @@ public class WxService {
      */
     private static final String JS_CODE_2_SESSION_URL = "https://api.weixin.qq.com/sns/jscode2session";
 
-    public void test(){
-        log.info(wxProperties.getAppid());
-    }
-
     public WxJscode2SessionResult jsCode2Session(String wxMpCode) {
 
         // 构建请求参数
@@ -53,7 +49,7 @@ public class WxService {
             return result;
         } catch (Exception e) {
             log.error("微信登录凭证校验异常: {}", e.getMessage(), e);
-            throw new BusinessException("微信登录凭证校验异常");
+            throw new BusinessException("微信登录凭证校验异常"+ e.getMessage());
         }
     }
 }
