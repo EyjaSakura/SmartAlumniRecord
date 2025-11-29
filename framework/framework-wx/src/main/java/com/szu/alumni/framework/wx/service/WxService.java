@@ -42,14 +42,14 @@ public class WxService {
 
             // 检查是否有错误码
             if (result.getErrcode() != null && result.getErrcode() != 0) {
-                log.error("微信登录凭证校验失败: errcode={}, errmsg={}", result.getErrcode(), result.getErrmsg());
-                throw new BusinessException("微信登录凭证校验失败: " + result.getErrmsg());
+                log.error("失败: errcode={}, errmsg={}", result.getErrcode(), result.getErrmsg());
+                throw new BusinessException("失败: errcode :" + result.getErrcode() + " errmsg :" + result.getErrmsg());
             }
 
             return result;
         } catch (Exception e) {
             log.error("微信登录凭证校验异常: {}", e.getMessage(), e);
-            throw new BusinessException("微信登录凭证校验异常"+ e.getMessage());
+            throw new BusinessException("微信登录凭证校验异常:"+ e.getMessage());
         }
     }
 }
