@@ -58,9 +58,9 @@ public class PostController {
      * @param request 查询条件
      * @return 帖子列表（分页）
      */
-    @GetMapping
+    @PostMapping("/page")
     @Operation(summary = "分页查询帖子列表", description = "分页查询帖子列表，支持多种筛选和排序")
-    public Result<PageResult<PostResponse>> getPostList(@Valid @ModelAttribute PostQueryRequest request) {
+    public Result<PageResult<PostResponse>> getPostList(@Valid @RequestBody PostQueryRequest request) {
         // 记录日志
         log.debug("查询帖子列表：pageNum={}, pageSize={}, sortBy={}", 
                 request.getPageNum(), request.getPageSize(), request.getSortBy());

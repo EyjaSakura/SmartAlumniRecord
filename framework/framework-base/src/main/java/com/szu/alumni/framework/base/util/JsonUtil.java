@@ -13,7 +13,11 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class JsonUtil {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static ObjectMapper OBJECT_MAPPER;
+
+    public static void setObjectMapper(ObjectMapper objectMapper) {
+        JsonUtil.OBJECT_MAPPER = objectMapper;
+    }
 
     /**
      * 对象转JSON字符串

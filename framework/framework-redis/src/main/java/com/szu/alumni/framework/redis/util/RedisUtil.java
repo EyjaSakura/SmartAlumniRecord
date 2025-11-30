@@ -2,6 +2,7 @@ package com.szu.alumni.framework.redis.util;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
@@ -987,10 +988,7 @@ public class RedisUtil {
     public Long bitCount(String key) {
         try {
             // 统计Bitmap中bit为1的数量
-            return redisTemplate.execute(
-                (org.springframework.data.redis.core.RedisCallback<Long>) connection -> 
-                    connection.stringCommands().bitCount(key.getBytes())
-            );
+            return redisTemplate.execute((RedisCallback<Long>) connection -> connection.stringCommands().bitCount(key.getBytes()));
         } catch (Exception e) {
             log.error("统计BitCount失败, key: {}", key, e);
             return 0L;
@@ -1015,6 +1013,105 @@ public class RedisUtil {
         } catch (Exception e) {
             log.error("统计BitCount失败, key: {}, start: {}, end: {}", key, start, end, e);
             return 0L;
+        }
+    }
+
+    /**
+     * 批量设置Bitmap的多个位（使用Pipeline提高性能）
+     *
+     * @param key     键
+     * @param offsets 偏移量列表
+     * @param value   值（true=1, false=0）
+     * @return 成功设置的数量
+     */
+    public Long setBits(String key, Collection<Long> offsets, boolean value) {
+        try {
+            if (offsets == null || offsets.isEmpty()) {
+                return 0L;
+            }
+            
+            // 使用Pipeline批量执行SETBIT命令，减少网络往返
+            List<Object> results = redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+                for (Long offset : offsets) {
+                    connection.stringCommands().setBit(key.getBytes(), offset, value);
+                }
+                return null;
+            });
+            
+            // 统计成功的数量
+            return results != null ? (long) results.size() : 0L;
+        } catch (Exception e) {
+            log.error("批量设置Bit失败, key: {}, offsets size: {}, value: {}", key, offsets != null ? offsets.size() : 0, value, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 批量设置Bitmap的多个位到指定值（使用Map指定每个位的值）
+     *
+     * @param key        键
+     * @param offsetMap  偏移量和值的映射 (offset -> value)
+     * @return 成功设置的数量
+     */
+    public Long setBitsWithValues(String key, Map<Long, Boolean> offsetMap) {
+        try {
+            if (offsetMap == null || offsetMap.isEmpty()) {
+                return 0L;
+            }
+            
+            // 使用Pipeline批量执行SETBIT命令
+            List<Object> results = redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+                for (Map.Entry<Long, Boolean> entry : offsetMap.entrySet()) {
+                    connection.stringCommands().setBit(key.getBytes(), entry.getKey(), entry.getValue());
+                }
+                return null;
+            });
+            
+            return results != null ? (long) results.size() : 0L;
+        } catch (Exception e) {
+            log.error("批量设置Bit失败, key: {}, offsetMap size: {}", key, offsetMap != null ? offsetMap.size() : 0, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 批量获取Bitmap的多个位的值
+     *
+     * @param key     键
+     * @param offsets 偏移量列表
+     * @return 偏移量和值的映射
+     */
+    public Map<Long, Boolean> getBits(String key, Collection<Long> offsets) {
+        try {
+            if (offsets == null || offsets.isEmpty()) {
+                return new HashMap<>();
+            }
+            
+            // 使用Pipeline批量执行GETBIT命令
+            List<Object> results = redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+                for (Long offset : offsets) {
+                    connection.stringCommands().getBit(key.getBytes(), offset);
+                }
+                return null;
+            });
+            
+            // 将结果映射回偏移量
+            Map<Long, Boolean> resultMap = new HashMap<>();
+            if (results != null) {
+                int index = 0;
+                for (Long offset : offsets) {
+                    if (index < results.size()) {
+                        Object result = results.get(index);
+                        resultMap.put(offset, result != null && (Boolean) result);
+                    }
+                    index++;
+                }
+            }
+            
+            return resultMap;
+        } catch (Exception e) {
+            log.error("批量获取Bit失败, key: {}, offsets size: {}", key, offsets != null ? offsets.size() : 0, e);
+            return new HashMap<>();
         }
     }
 

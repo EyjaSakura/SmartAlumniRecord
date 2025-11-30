@@ -25,7 +25,7 @@ local bitmapKey = KEYS[1]
 local countKey = KEYS[2]
 local userLikeSetKey = KEYS[3]
 local userId = tonumber(ARGV[1])
-local postId = ARGV[2]
+local postId = tonumber(ARGV[2])
 
 -- 检查用户是否已点赞
 local hasLiked = redis.call('GETBIT', bitmapKey, userId)
