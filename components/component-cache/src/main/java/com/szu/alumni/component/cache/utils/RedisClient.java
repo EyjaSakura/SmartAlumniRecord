@@ -728,15 +728,9 @@ public class RedisClient {
                 CacheConstants.getPostLikeCountKey(postId),
                 CacheConstants.getUserLikePostsKey(userId)
             );
-            
-            // 直接传递 Long 对象，避免 JSON 序列化
-            Object result = redisUtil.executeLuaScript(
-                script, 
-                Long.class,
-                keys,
-                userId,    // 直接传递 Long，不要 toString()
-                postId     // 直接传递 Long，不要 toString()
-            );
+
+            // 执行Lua脚本
+            Object result = redisUtil.executeLuaScript(script, Long.class, keys, userId, postId);
             
             // 点赞成功，设置过期时间
             if (result != null && ((Long) result) == 1L) {
@@ -786,18 +780,13 @@ public class RedisClient {
     }
 
     /**
-     * 检查用户是否点赞帖子
-     *
-     * @param postId 帖子ID
-     * @param userId 用户ID
-     * @return 是否点赞
+     * 检查是否在bitMap中
      */
-    public Boolean isPostLiked(Long postId, Long userId) {
+    public Boolean isInBitMap(String key, long offset) {
         try {
-            String bitmapKey = CacheConstants.getPostLikeBitmapKey(postId);
-            return redisUtil.getBit(bitmapKey, userId);
+            return redisUtil.getBit(key, offset);
         } catch (Exception e) {
-            log.error("检查点赞状态失败, postId: {}, userId: {}", postId, userId, e);
+            log.error("查询失败, key: {}, offset: {}", key, offset, e);
             return false;
         }
     }
@@ -937,22 +926,6 @@ public class RedisClient {
         }
     }
 
-    /**
-     * 设置点赞位图的过期时间
-     *
-     * @param postId     帖子ID
-     * @param expireTime 过期时间（秒）
-     * @return 是否成功
-     */
-    public Boolean setPostLikeBitmapExpire(Long postId, long expireTime) {
-        try {
-            String bitmapKey = CacheConstants.getPostLikeBitmapKey(postId);
-            return redisUtil.expire(bitmapKey, expireTime);
-        } catch (Exception e) {
-            log.error("设置点赞位图过期时间失败, postId: {}, expireTime: {}", postId, expireTime, e);
-            return false;
-        }
-    }
 
     // ========== 帖子浏览相关操作 ==========
 
@@ -1075,6 +1048,90 @@ public class RedisClient {
             return redisUtil.bitCount(key);
         } catch (Exception e) {
             log.error("Redis bitCount失败, key: {}", key, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 批量设置Bitmap的多个位
+     *
+     * @param key     键
+     * @param offsets 偏移量列表
+     * @param value   值
+     * @return 成功设置的数量
+     */
+    public Long setBits(String key, Collection<Long> offsets, boolean value) {
+        try {
+            return redisUtil.setBits(key, offsets, value);
+        } catch (Exception e) {
+            log.error("Redis setBits失败, key: {}, offsets size: {}, value: {}", 
+                    key, offsets != null ? offsets.size() : 0, value, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 批量设置Bitmap的多个位（每个位可以有不同的值）
+     *
+     * @param key       键
+     * @param offsetMap 偏移量和值的映射
+     * @return 成功设置的数量
+     */
+    public Long setBitsWithValues(String key, Map<Long, Boolean> offsetMap) {
+        try {
+            return redisUtil.setBitsWithValues(key, offsetMap);
+        } catch (Exception e) {
+            log.error("Redis setBitsWithValues失败, key: {}, offsetMap size: {}", 
+                    key, offsetMap != null ? offsetMap.size() : 0, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 批量获取Bitmap的多个位的值
+     *
+     * @param key     键
+     * @param offsets 偏移量列表
+     * @return 偏移量和值的映射
+     */
+    public Map<Long, Boolean> getBits(String key, Collection<Long> offsets) {
+        try {
+            return redisUtil.getBits(key, offsets);
+        } catch (Exception e) {
+            log.error("Redis getBits失败, key: {}, offsets size: {}", 
+                    key, offsets != null ? offsets.size() : 0, e);
+            return new HashMap<>();
+        }
+    }
+
+    /**
+     * 批量同步帖子点赞数据到Bitmap
+     * 从数据库查询的用户ID列表批量设置到Redis Bitmap中
+     *
+     * @param postId  帖子ID
+     * @param userIds 点赞的用户ID列表
+     * @return 成功设置的数量
+     */
+    public Long syncPostLikesToBitmap(Long postId, List<Long> userIds) {
+        try {
+            if (userIds == null || userIds.isEmpty()) {
+                return 0L;
+            }
+            
+            String bitmapKey = CacheConstants.getPostLikeBitmapKey(postId);
+            
+            // 批量设置bitmap
+            Long count = setBits(bitmapKey, userIds, true);
+            
+            // 设置过期时间
+            if (count != null && count > 0) {
+                redisUtil.expire(bitmapKey, CacheConstants.ExpireTime.POST_LIKE_BITMAP_EXPIRE);
+            }
+            
+            return count;
+        } catch (Exception e) {
+            log.error("批量同步帖子点赞数据到Bitmap失败, postId: {}, userIds size: {}", 
+                    postId, userIds != null ? userIds.size() : 0, e);
             return 0L;
         }
     }

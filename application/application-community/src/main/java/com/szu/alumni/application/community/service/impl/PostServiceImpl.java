@@ -278,14 +278,8 @@ public class PostServiceImpl implements PostService {
         Integer result = redisClient.likePost(postId, userId);
         
         // 判断操作结果
-        if (result == 0) {
-            // 已经点赞过
-            AssertUtil.isTrue(false, ResultCode.POST_ALREADY_LIKED);
-        } else if (result == -1) {
-            // 参数错误或执行失败
-            AssertUtil.isTrue(false, ResultCode.POST_LIKE_ERROR);
-        }
-        
+        AssertUtil.isTrue(result == 1, ResultCode.POST_LIKE_ERROR);
+
         // 异步持久化到MySQL
         cacheAsyncHelper.execute(() -> {
             try {
@@ -328,14 +322,8 @@ public class PostServiceImpl implements PostService {
         Integer result = redisClient.unlikePost(postId, userId);
         
         // 判断操作结果
-        if (result == 0) {
-            // 未点赞过
-            AssertUtil.isTrue(false, ResultCode.POST_NOT_LIKED);
-        } else if (result == -1) {
-            // 参数错误或执行失败
-            AssertUtil.isTrue(false, ResultCode.POST_UNLIKE_ERROR);
-        }
-        
+        AssertUtil.isTrue(result == 1, ResultCode.POST_NOT_LIKED);
+
         // 异步持久化到MySQL
         cacheAsyncHelper.execute(() -> {
             try {
@@ -514,32 +502,54 @@ public class PostServiceImpl implements PostService {
     }
 
     /**
+     * 批量检查帖子是否已点赞
+     */
+    private Map<Long, Boolean> checkIsLikedBatch(List<Long> postIds, Long userId) {
+        if (userId == null) {
+            return postIds.stream().collect(Collectors.toMap(id -> id, id -> false));
+        }
+        // 通过用户喜欢帖子set列表检查
+        String userLikePostsKey = CacheConstants.getUserLikePostsKey(userId);
+        Set<Long> likedPostIds = redisClient.sget(userLikePostsKey, Long.class);
+        return likedPostIds.stream().collect(Collectors.toMap(id -> id, id -> true));
+    }
+
+    /**
      * 检查当前用户是否已点赞
      */
     private Boolean checkIsLiked(Long postId, Long userId) {
         if (userId == null) {
             return false;
         }
-        
-        // 优先从Redis Bitmap检查点赞状态（性能最优）
-        Boolean isLiked = redisClient.isPostLiked(postId, userId);
-        
-        // 如果Redis中没有数据，从数据库查询
-        if (Boolean.FALSE.equals(isLiked)) {
-            // 验证数据库中是否真的没有点赞（防止Redis缓存失效）
-            boolean existsInDb = postLikeDao.existsByPostIdAndUserId(postId, userId);
-            
-            // 如果数据库中有，同步到Redis
-            if (existsInDb) {
-                cacheAsyncHelper.execute(() -> {
-                    redisClient.setBit(CacheConstants.getPostLikeBitmapKey(postId), userId, true);
-                    redisClient.setPostLikeBitmapExpire(postId, CacheConstants.ExpireTime.POST_LIKE_BITMAP_EXPIRE);
-                });
-                return true;
-            }
-        }
+        // 检查bitMap是否存在
+        String bitmapKey = CacheConstants.getPostLikeBitmapKey(postId);
+        Boolean hasKey = redisClient.hasKey(bitmapKey);
 
-        return isLiked;
+        // bitmap 存在
+        if (hasKey) {
+            // 从Redis Bitmap检查点赞状态
+            return redisClient.isInBitMap(bitmapKey, userId);
+        }
+        // bitmap 不存在：从数据库重建
+        boolean existsInDb = postLikeDao.existsByPostIdAndUserId(postId, userId);
+        // 异步构建位图
+        cacheAsyncHelper.execute(() -> buildBitmapByDb(postId));
+        // 返回结果
+        return existsInDb;
+    }
+
+    /**
+     * 从数据库重建帖子的喜欢用户位图
+     */
+    public void buildBitmapByDb(Long postId) {
+        // 获取帖子的所有点赞用户ID列表
+        List<Long> userIdList = postLikeDao.listUserIdsByPostId(postId);
+        // 构建缓存Key
+        String bitmapKey = CacheConstants.getPostLikeBitmapKey(postId);
+        // 批量设置位
+        redisClient.setBits(bitmapKey, userIdList, true);
+        // 设置过期时间
+        redisClient.expire(bitmapKey, CacheConstants.ExpireTime.POST_LIKE_BITMAP_EXPIRE);
     }
 }
 
