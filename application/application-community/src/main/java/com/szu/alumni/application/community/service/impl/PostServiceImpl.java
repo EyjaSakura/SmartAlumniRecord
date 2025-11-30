@@ -89,14 +89,19 @@ public class PostServiceImpl implements PostService {
         // 分页查询
         Page<PostEntity> page = new Page<>(request.getPageNum(), request.getPageSize());
         Page<PostEntity> resultPage = postDao.pagePosts(page, request);
+        List<PostEntity> postEntities = resultPage.getRecords();
+
+        // 批量检查点赞状态
+        List<Long> postIds = postEntities.stream().map(PostEntity::getId).toList();
+        Map<Long, Boolean> longBooleanMap = checkIsLikedBatch(postIds, userId);
 
         // 填充内容预览
-        List<PostResponse> voList = resultPage.getRecords().stream()
+        List<PostResponse> voList = postEntities.stream()
                 .map(post -> {
                     PostResponse postResponse = BeanUtil.copyProperties(post, PostResponse.class);
-                    postResponse.setContentPreview(FindUtils.truncate(post.getContent(), 100));
-                    postResponse.setIsLiked(checkIsLiked(post.getId(), userId)).setPostId(post.getId());
-                    return postResponse;
+                    return postResponse.setPostId(post.getId())
+                            .setIsLiked(longBooleanMap.get(post.getId()))
+                            .setContentPreview(FindUtils.truncate(post.getContent(), 100));
                 })
                 .toList();
 
@@ -511,7 +516,11 @@ public class PostServiceImpl implements PostService {
         // 通过用户喜欢帖子set列表检查
         String userLikePostsKey = CacheConstants.getUserLikePostsKey(userId);
         Set<Long> likedPostIds = redisClient.sget(userLikePostsKey, Long.class);
-        return likedPostIds.stream().collect(Collectors.toMap(id -> id, id -> true));
+        // 缓存未命中，重建缓存
+        if (ObjectUtils.isEmpty(likedPostIds)) {
+            likedPostIds = rebuildUserLikePostsSet(userId);
+        }
+        return postIds.stream().collect(Collectors.toMap(id -> id, likedPostIds::contains));
     }
 
     /**
@@ -533,15 +542,29 @@ public class PostServiceImpl implements PostService {
         // bitmap 不存在：从数据库重建
         boolean existsInDb = postLikeDao.existsByPostIdAndUserId(postId, userId);
         // 异步构建位图
-        cacheAsyncHelper.execute(() -> buildBitmapByDb(postId));
+        cacheAsyncHelper.execute(() -> rebuildBitmapByDb(postId));
         // 返回结果
         return existsInDb;
     }
 
+    // ================================ 从DB重建缓存方法 =========================================
+
+    /**
+     * 从数据库重建用户喜欢帖子的set集合
+     */
+    public Set<Long> rebuildUserLikePostsSet(Long userId) {
+        String userLikePostsKey = CacheConstants.getUserLikePostsKey(userId);
+        List<Long> postIdsByUserId = postLikeDao.listPostIdsByUserId(userId);
+        redisClient.sset(userLikePostsKey, postIdsByUserId, CacheConstants.ExpireTime.USER_LIKE_POSTS_EXPIRE);
+        return Set.copyOf(postIdsByUserId);
+    }
+
+
+
     /**
      * 从数据库重建帖子的喜欢用户位图
      */
-    public void buildBitmapByDb(Long postId) {
+    public void rebuildBitmapByDb(Long postId) {
         // 获取帖子的所有点赞用户ID列表
         List<Long> userIdList = postLikeDao.listUserIdsByPostId(postId);
         // 构建缓存Key
