@@ -1,6 +1,5 @@
 package com.szu.alumni.application.auth.service;
 
-import com.szu.alumni.component.common.dto.user.request.CreateCollegeAdminRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.UserPageResponse;
 import com.szu.alumni.component.common.entity.user.UserEntity;
@@ -16,5 +15,4 @@ public interface UserService {
 
     Boolean resetPassword(Long userId);
 
-    boolean createCollegeAdmin(CreateCollegeAdminRequest request);
 }

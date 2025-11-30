@@ -4,12 +4,9 @@ import cn.hutool.crypto.digest.DigestUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.common.constant.SystemConstants;
-import com.szu.alumni.component.common.constant.UserTypeConstant;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
-import com.szu.alumni.component.common.dto.user.request.CreateCollegeAdminRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.UserPageResponse;
-import com.szu.alumni.component.common.entity.relation.UserRoleEntity;
 import com.szu.alumni.component.common.entity.role.RoleEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
@@ -19,10 +16,7 @@ import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.xmlbeans.UserType;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -111,24 +105,4 @@ public class UserServiceImpl implements UserService {
         return userDao.updateById(user);
     }
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public boolean createCollegeAdmin(CreateCollegeAdminRequest request) {
-        // 创建对应的学院管理员用户
-        UserEntity userEntity = UserEntity.builder()
-                .username(request.getUsername())
-                .nickname(request.getCollegeName() + "管理员")
-                .password(DigestUtil.md5Hex(SystemConstants.DEFAULT_RESET_PASSWORD))
-                .userType(UserTypeConstant.ADMIN.getValue())
-                .collegeLeaderId(request.getCollegeId()).build();
-        boolean saveUser = userDao.save(userEntity);
-        AssertUtil.isTrue(saveUser, "创建用户失败");
-        // 赋予用户 学院管理员角色
-        RoleEntity collegeAdminRole = roleDao.getOneByRoleCode(SystemConstants.ROLE_COLLEGE_ADMIN);
-        AssertUtil.notNull(collegeAdminRole, "学院管理员角色不存在");
-        UserRoleEntity userRoleEntity = UserRoleEntity.builder().userId(userEntity.getId()).roleId(collegeAdminRole.getId()).build();
-        boolean saveUserRole = userRoleDao.save(userRoleEntity);
-        AssertUtil.isTrue(saveUserRole, "创建用户角色失败");
-        return true;
-    }
 }
