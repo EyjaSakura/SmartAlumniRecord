@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/manager/college")
 @RequiredArgsConstructor
-@RequirePermission("college")
 public class CollegeController {
 
     private final CollegeService collegeService;
