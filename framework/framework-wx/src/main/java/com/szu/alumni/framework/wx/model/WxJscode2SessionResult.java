@@ -6,6 +6,7 @@ package com.szu.alumni.framework.wx.model;
  * &#064;create 2025/11/10 23:39
  */
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 /**
@@ -24,6 +25,7 @@ public class WxJscode2SessionResult {
     /**
      * 会话密钥
      */
+    @JsonProperty("session_key")
     private String sessionKey;
 
     /**
