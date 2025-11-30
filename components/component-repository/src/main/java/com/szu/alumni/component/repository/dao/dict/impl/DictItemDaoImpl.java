@@ -32,4 +32,12 @@ public class DictItemDaoImpl extends ServiceImpl<DictItemMapper, DictItemEntity>
                 .eq(DictItemEntity::getDictType, dictType)
                 .list();
     }
+
+    @Override
+    public DictItemEntity checkDictItem(String dictType, String label) {
+        return lambdaQuery().select(DictItemEntity::getId)
+                .eq(DictItemEntity::getDictType, dictType)
+                .eq(DictItemEntity::getLabel, label)
+                .one();
+    }
 }

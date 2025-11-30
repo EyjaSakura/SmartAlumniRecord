@@ -176,4 +176,16 @@ public class DictServiceImpl implements DictService {
     public List<DictItemEntity> getDictItemByDictType(String dictType) {
         return dictItemDao.getDictItemByDictType(dictType);
     }
+
+    @Override
+    public Boolean checkDictByDictType(String dictType) {
+        DictEntity dictEntity = dictDao.checkDictByDictType(dictType);
+        return dictEntity == null;
+    }
+
+    @Override
+    public Boolean checkDictItem(String dictType, String label) {
+        DictItemEntity dictItemEntity = dictItemDao.checkDictItem(dictType, label);
+        return dictItemEntity == null;
+    }
 }

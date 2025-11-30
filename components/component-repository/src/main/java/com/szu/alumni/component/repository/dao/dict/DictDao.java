@@ -12,4 +12,6 @@ import com.szu.alumni.component.common.entity.dict.DictEntity;
  */
 public interface DictDao extends IService<DictEntity> {
     Page<DictEntity> getDictPage(DictPagesRequest request);
+
+    DictEntity checkDictByDictType(String dictType);
 }
