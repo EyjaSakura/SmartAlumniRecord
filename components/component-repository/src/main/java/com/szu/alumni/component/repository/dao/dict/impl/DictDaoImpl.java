@@ -25,4 +25,12 @@ public class DictDaoImpl extends ServiceImpl<DictMapper, DictEntity> implements 
                 .like(StrUtil.isNotBlank(request.getQuery()),DictEntity::getDictType, request.getQuery())
                 .page(page);
     }
+
+    @Override
+    public DictEntity checkDictByDictType(String dictType) {
+        return lambdaQuery()
+                .select(DictEntity::getId, DictEntity::getDictType)
+                .eq(DictEntity::getDictType, dictType)
+                .one();
+    }
 }

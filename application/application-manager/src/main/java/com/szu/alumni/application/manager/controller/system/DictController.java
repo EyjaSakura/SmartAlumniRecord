@@ -42,6 +42,17 @@ public class DictController {
     }
 
     /**
+     * 通过dictType查重字典
+     * @param dictType 字典类型
+     * @return 查重结果
+     */
+    @GetMapping("/check")
+    @Operation(summary = "通过dictType查重字典", description = "通过dictType查重字典")
+    public Result<Boolean> checkDictByDictType(@RequestParam String dictType) {
+        return Result.status(dictService.checkDictByDictType(dictType));
+    }
+
+    /**
      * 分页查询字典信息
      * query 可根据字典名称描述 字典类型 来查询
      * @param request 查询参数
@@ -108,6 +119,18 @@ public class DictController {
     @Operation(summary = "通过id查询字典项详情", description = "通过id查询字典项详情")
     public Result<DictItemEntity> getDictItemById(@PathVariable("id") Long id) {
         return Result.success(dictService.getDictItemById(id));
+    }
+
+    /**
+     * 通过dictType 和 label查重字典项
+     * @param dictType 字典类型
+     * @param label 字典项名称
+     * @return 查重结果
+     */
+    @GetMapping("/item/check")
+    @Operation(summary = "通过dictType 和 label查重字典项", description = "通过dictType 和 label查重字典项")
+    public Result<Boolean> checkDictItem(@RequestParam String dictType, @RequestParam String label) {
+        return Result.status(dictService.checkDictItem(dictType, label));
     }
 
 

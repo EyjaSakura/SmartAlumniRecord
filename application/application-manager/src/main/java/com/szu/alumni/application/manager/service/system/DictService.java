@@ -34,4 +34,8 @@ public interface DictService {
     boolean removeDictItemById(Long id);
 
     List<DictItemEntity> getDictItemByDictType(String dictType);
+
+    Boolean checkDictByDictType(String dictType);
+
+    Boolean checkDictItem(String dictType, String label);
 }

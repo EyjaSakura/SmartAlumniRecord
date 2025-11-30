@@ -16,4 +16,6 @@ public interface DictItemDao extends IService<DictItemEntity> {
     Page<DictItemEntity> getDictItemPage(DictItemPagesRequest request);
 
     List<DictItemEntity> getDictItemByDictType(String dictType);
+
+    DictItemEntity checkDictItem(String dictType, String label);
 }
