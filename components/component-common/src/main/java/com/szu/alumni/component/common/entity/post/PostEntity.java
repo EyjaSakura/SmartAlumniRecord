@@ -87,7 +87,7 @@ public class PostEntity extends BaseEntity {
     // ===== 统计字段 =====
 
     @Schema(description = "浏览次数", example = "256")
-    private Integer viewCount = 0;
+    private Long viewCount = 0L;
 
     @Schema(description = "点赞数", example = "42")
     private Integer likeCount = 0;

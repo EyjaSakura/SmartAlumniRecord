@@ -114,52 +114,46 @@ public class PostServiceImpl implements PostService {
         // 通过布隆过滤器快速判断
         AssertUtil.isTrue(postDetailCachePenetrationBloomFilter.contains(postId), ResultCode.POST_NOT_FOUND);
 
-        // 构建缓存Key
+        // 获取当前用户ID
+        Long userId = UserContextHolder.getUserId();
+        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+
+        // 构建帖子详情缓存Key
         String cacheKey = CacheConstants.getPostDetailCacheKey(postId);
-        
+        // 构建浏览次数缓存Key
+        String viewKey = CacheConstants.getPostViewCountKey(postId);
+        // 构建点赞数缓存Key
+        String likeKey = CacheConstants.getPostLikeCountKey(postId);
+
         // 尝试从缓存获取
         PostDetailResponse cachedDetail = redisClient.get(cacheKey, PostDetailResponse.class);
-        if (cachedDetail != null) {
-            // 缓存命中：异步增加浏览次数（Redis + MySQL）
-            cacheAsyncHelper.execute(() -> {
-                redisClient.incrementPostViewCount(postId);
-                postDao.increaseViewCount(postId);
-            });
-        } else {
+        // 缓存未命中，从数据库获取
+        if (cachedDetail == null) {
             // 缓存未命中
             cachedDetail = redissonLockTemplate.tryExecuteWithLock(
                     CacheConstants.getPostDetailLockCacheKey(postId),
                     500L,
-                    () -> getPostDetailFromDb(postId),
+                    () -> getPostDetailFromDb(cacheKey, postId),
                     () -> redisClient.get(cacheKey, PostDetailResponse.class)
             );
-            
-            // 首次访问，增加浏览量
-            if (cachedDetail != null) {
-                cacheAsyncHelper.execute(() -> {
-                    redisClient.incrementPostViewCount(postId);
-                    postDao.increaseViewCount(postId);
-                });
-            }
         }
-        
-        // 填充点赞信息、操作权限信息
-        enrichPostDetail(cachedDetail);
-        
-        // 从Redis获取实时浏览量和点赞数
-        if (cachedDetail != null) {
-            Long viewCount = redisClient.getPostViewCount(postId);
-            Long likeCount = redisClient.getPostLikeCount(postId);
-            
-            // 如果Redis中有数据，优先使用Redis的数据（更实时）
-            if (viewCount > 0) {
-                cachedDetail.setViewCount(viewCount.intValue());
-            }
-            if (likeCount > 0) {
-                cachedDetail.setLikeCount(likeCount.intValue());
-            }
-        }
-        
+
+        // 判断是不是作者
+        boolean isAuthor = Objects.equals(cachedDetail.getUserId(), userId);
+
+        // 增加浏览次数 TODO : mq-->数据库存储浏览次数
+        Long increment = redisClient.increment(viewKey, CacheConstants.ExpireTime.POST_VIEW_COUNT_EXPIRE);
+        // 获取点赞数
+        Integer likedCount = redisClient.get(likeKey, Integer.class);
+
+        // 填充浏览数、点赞信息、操作权限信息
+        cachedDetail.setIsAuthor(isAuthor)
+                .setCanEdit(isAuthor)
+                .setCanDelete(isAuthor)
+                .setViewCount(increment)
+                .setIsLiked(checkIsLiked(postId, userId))
+                .setLikeCount(likedCount != null ? likedCount : cachedDetail.getLikeCount());
+
         // 返回结果
         return cachedDetail;
     }
@@ -285,29 +279,7 @@ public class PostServiceImpl implements PostService {
         // 判断操作结果
         AssertUtil.isTrue(result == 1, ResultCode.POST_LIKE_ERROR);
 
-        // 异步持久化到MySQL
-        cacheAsyncHelper.execute(() -> {
-            try {
-                // 保存点赞记录到数据库
-                PostLikeEntity likeEntity =
-                    new PostLikeEntity();
-                likeEntity.setPostId(postId);
-                likeEntity.setUserId(userId);
-                postLikeDao.save(likeEntity);
-                
-                // 更新帖子点赞数
-                postDao.increaseLikeCount(postId);
-                
-                log.info("点赞持久化成功：userId={}, postId={}", userId, postId);
-            } catch (Exception e) {
-                log.error("点赞持久化失败：userId={}, postId={}", userId, postId, e);
-                // 持久化失败，回滚Redis操作
-                redisClient.unlikePost(postId, userId);
-            }
-        });
-        
-        // 清除帖子详情缓存
-        redisClient.delete(CacheConstants.getPostDetailCacheKey(postId));
+        // TODO : MQ --> 数据库
         
         // 记录日志
         log.info("点赞成功：userId={}, postId={}", userId, postId);
@@ -329,25 +301,7 @@ public class PostServiceImpl implements PostService {
         // 判断操作结果
         AssertUtil.isTrue(result == 1, ResultCode.POST_NOT_LIKED);
 
-        // 异步持久化到MySQL
-        cacheAsyncHelper.execute(() -> {
-            try {
-                // 删除点赞记录
-                postLikeDao.deleteByPostIdAndUserId(postId, userId);
-                
-                // 更新帖子点赞数
-                postDao.decreaseLikeCount(postId);
-                
-                log.info("取消点赞持久化成功：userId={}, postId={}", userId, postId);
-            } catch (Exception e) {
-                log.error("取消点赞持久化失败：userId={}, postId={}", userId, postId, e);
-                // 持久化失败，回滚Redis操作
-                redisClient.likePost(postId, userId);
-            }
-        });
-        
-        // 清除帖子详情缓存
-        redisClient.delete(CacheConstants.getPostDetailCacheKey(postId));
+        // TODO : MQ --> 数据库
         
         // 记录日志
         log.info("取消点赞成功：userId={}, postId={}", userId, postId);
@@ -453,7 +407,10 @@ public class PostServiceImpl implements PostService {
 
         // 构建帖子实体
         PostEntity post = BeanUtil.copyProperties(request, PostEntity.class);
-        return post.setUserId(userId).setContent(plainText).setImageCount(imageCount).setVideoCount(videoCount);
+        return post.setUserId(userId)
+                .setContent(plainText)
+                .setImageCount(imageCount)
+                .setVideoCount(videoCount);
     }
 
 
@@ -470,9 +427,7 @@ public class PostServiceImpl implements PostService {
     /**
      * 从数据库获取帖子详情并缓存
      */
-    private PostDetailResponse getPostDetailFromDb(Long postId) {
-        // 构建缓存Key
-        String cacheKey = CacheConstants.getPostDetailCacheKey(postId);
+    private PostDetailResponse getPostDetailFromDb(String cacheKey, Long postId) {
         // 从数据库查询
         PostEntity post = postDao.getById(postId);
         // 判空断言
@@ -484,26 +439,6 @@ public class PostServiceImpl implements PostService {
         redisClient.set(cacheKey, detail, CacheConstants.ExpireTime.POST_EXPIRE);
         // 返回
         return detail;
-    }
-
-
-    /**
-     * 填充帖子详情信息
-     */
-    private void enrichPostDetail(PostDetailResponse detail) {
-        if (detail == null) {
-            return;
-        }
-
-        // 获取当前用户ID
-        Long userId = UserContextHolder.getUserId();
-        boolean equals = Objects.equals(detail.getUserId(), userId);
-
-        // 填充点赞信息、操作权限信息
-        detail.setIsLiked(checkIsLiked(detail.getPostId(), userId))
-            .setIsAuthor(equals)
-            .setCanEdit(equals)
-            .setCanDelete(equals);
     }
 
     /**
@@ -558,7 +493,6 @@ public class PostServiceImpl implements PostService {
         redisClient.sset(userLikePostsKey, postIdsByUserId, CacheConstants.ExpireTime.USER_LIKE_POSTS_EXPIRE);
         return Set.copyOf(postIdsByUserId);
     }
-
 
 
     /**

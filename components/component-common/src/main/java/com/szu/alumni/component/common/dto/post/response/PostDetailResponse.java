@@ -1,6 +1,8 @@
 package com.szu.alumni.component.common.dto.post.response;
 
 import com.szu.alumni.component.common.entity.post.ContentBlock;
+import com.szu.alumni.component.common.enums.PostStatusEnum;
+import com.szu.alumni.component.common.enums.PostTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -11,6 +13,7 @@ import lombok.experimental.Accessors;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -54,7 +57,7 @@ public class PostDetailResponse implements Serializable {
     private BigDecimal latitude;
 
     @Schema(description = "帖子类型")
-    private Integer postType;
+    private PostTypeEnum postType;
 
     @Schema(description = "是否置顶")
     private Boolean isTop;
@@ -63,7 +66,7 @@ public class PostDetailResponse implements Serializable {
     private String topTime;
 
     @Schema(description = "浏览次数")
-    private Integer viewCount;
+    private Long viewCount;
 
     @Schema(description = "点赞数")
     private Integer likeCount;
@@ -81,7 +84,7 @@ public class PostDetailResponse implements Serializable {
     private Integer videoCount;
 
     @Schema(description = "状态")
-    private Integer status;
+    private PostStatusEnum status;
 
     @Schema(description = "当前用户是否已点赞")
     private Boolean isLiked;
@@ -96,9 +99,9 @@ public class PostDetailResponse implements Serializable {
     private Boolean canDelete;
 
     @Schema(description = "创建时间")
-    private String createTime;
+    private LocalDateTime createTime;
 
     @Schema(description = "更新时间")
-    private String updateTime;
+    private LocalDateTime updateTime;
 }
 

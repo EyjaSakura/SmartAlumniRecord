@@ -927,20 +927,14 @@ public class RedisClient {
     }
 
 
-    // ========== 帖子浏览相关操作 ==========
-
     /**
-     * 增加帖子浏览量
-     *
-     * @param postId 帖子ID
-     * @return 浏览量
+     * 增加String(number)的数
      */
-    public Long incrementPostViewCount(Long postId) {
+    public Long increment(String key, long time) {
         try {
-            String viewKey = CacheConstants.getPostViewCountKey(postId);
-            return redisUtil.incrWithExpire(viewKey, 1L, CacheConstants.ExpireTime.POST_VIEW_COUNT_EXPIRE);
+            return redisUtil.incrWithExpire(key, 1L, time);
         } catch (Exception e) {
-            log.error("增加帖子浏览量失败, postId: {}", postId, e);
+            log.error("增加失败, key: {}", key, e);
             return 0L;
         }
     }
@@ -1146,7 +1140,7 @@ public class RedisClient {
      */
     public Long incr(String key) {
         try {
-            return redisUtil.incr(key);
+            return redisUtil.incr(key, 1L);
         } catch (Exception e) {
             log.error("Redis incr失败, key: {}", key, e);
             return 0L;
