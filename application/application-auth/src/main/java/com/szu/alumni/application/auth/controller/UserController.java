@@ -6,7 +6,6 @@ import com.szu.alumni.application.auth.service.PermissionService;
 import com.szu.alumni.application.auth.service.UserRoleService;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
-import com.szu.alumni.component.common.dto.user.request.CreateCollegeAdminRequest;
 import com.szu.alumni.component.common.dto.user.request.UpdateUserRolesRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.entity.user.UserEntity;
@@ -136,16 +135,5 @@ public class UserController {
         return Result.success(userService.resetPassword(userId));
     }
 
-    /**
-     * 创建学院管理员
-     * @param request 请求
-     * @return 是否成功
-     */
-    @PostMapping("/college-admin")
-    @Operation(summary = "创建学院管理员", description = "创建学院管理员")
-    @RequirePermission("user:create-college-admin")
-    public Result<Boolean> createCollegeAdmin(@RequestBody CreateCollegeAdminRequest request){
-        return Result.status(userService.createCollegeAdmin(request));
-    }
 }
 

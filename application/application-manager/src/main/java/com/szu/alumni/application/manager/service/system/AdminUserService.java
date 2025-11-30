@@ -3,6 +3,7 @@ package com.szu.alumni.application.manager.service.system;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.user.request.AdminUserPagesRequest;
 import com.szu.alumni.component.common.dto.user.request.AdminUserUpdateRequest;
+import com.szu.alumni.component.common.dto.user.request.CreateCollegeAdminRequest;
 import com.szu.alumni.component.common.dto.user.response.AdminUserDetailsResponse;
 import com.szu.alumni.component.common.dto.user.response.AdminUserPageResponse;
 
@@ -20,4 +21,6 @@ public interface AdminUserService {
     AdminUserDetailsResponse getAdminUserDetails(Long userId);
 
     Boolean updateAdminUser(AdminUserUpdateRequest request);
+
+    Boolean createCollegeAdmin(CreateCollegeAdminRequest request);
 }

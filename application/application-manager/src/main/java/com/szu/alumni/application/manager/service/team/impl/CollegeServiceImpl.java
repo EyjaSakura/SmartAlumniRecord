@@ -1,6 +1,7 @@
 package com.szu.alumni.application.manager.service.team.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.szu.alumni.application.manager.service.system.AdminUserService;
 import com.szu.alumni.application.manager.service.team.CollegeService;
 import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.common.dto.college.request.CollegePagesRequest;
@@ -32,7 +33,7 @@ import java.util.List;
 public class CollegeServiceImpl implements CollegeService {
 
     private final CollegeDao collegeDao;
-    private final UserClient userClient;
+    private final AdminUserService adminUserService;
 
     /**
      * 获取学院分页
@@ -69,10 +70,14 @@ public class CollegeServiceImpl implements CollegeService {
                 .status(request.getStatus()).build();
         boolean collegeSave = collegeDao.save(college);
         AssertUtil.isTrue(collegeSave, "添加学院失败");
-        // 创建管理员账号 调用 用户服务
-        CreateCollegeAdminRequest collegeAdminRequest = new CreateCollegeAdminRequest(request.getAdminAccount(), college.getId(), college.getCollegeName());
-        Result<Boolean> collegeAdminResponse = userClient.createCollegeAdmin(collegeAdminRequest);
-        AssertUtil.isTrue(collegeAdminResponse.isSuccess(), collegeAdminResponse.getMessage());
+        // 创建管理员账号 调用 管理员管理服务
+        CreateCollegeAdminRequest collegeAdminRequest = CreateCollegeAdminRequest.builder()
+                .username(request.getAdminAccount())
+                .nickname(request.getCollegeName() + "管理员")
+                .collegeId(college.getId())
+                .build();
+        Boolean collegeAdminResponse = adminUserService.createCollegeAdmin(collegeAdminRequest);
+        AssertUtil.isTrue(collegeAdminResponse, "添加学院管理员失败");
         return true;
     }
 
