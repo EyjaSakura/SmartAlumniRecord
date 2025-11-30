@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/manager/class")
 @RequiredArgsConstructor
-@RequirePermission("class")
 public class ClassController {
 
     private final ClassService classService;
