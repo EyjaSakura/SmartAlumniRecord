@@ -61,6 +61,7 @@ public class DictServiceImpl implements DictService {
     @Override
     @Log(module = "字典管理", action = "保存字典", description = "保存字典")
     public boolean saveDict(CreateDictRequest createDictRequest) {
+        AssertUtil.isTrue(checkDictByDictType(createDictRequest.getDictType()), "字典已存在");
         DictEntity dictEntity = DictEntity.builder()
                 .dictType(createDictRequest.getDictType())
                 .description(createDictRequest.getDescription())
@@ -128,6 +129,7 @@ public class DictServiceImpl implements DictService {
     @Override
     @Log(module = "字典管理", action = "保存字典项", description = "保存字典项")
     public boolean saveDictItem(CreateDictItemRequest request) {
+        AssertUtil.isTrue(checkDictItem(request.getDictType(), request.getLabel()), "字典项已存在");
         DictItemEntity dictItemEntity = DictItemEntity.builder()
                 .dictId(request.getDictId())
                 .itemValue(request.getItemValue())
