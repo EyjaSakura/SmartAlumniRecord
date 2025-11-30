@@ -76,6 +76,7 @@
 
         <!-- Validation -->
         <jakarta-validation.version>3.1.0</jakarta-validation.version>
+        <jakarta-annotation.version>3.0.0</jakarta-annotation.version>
 
         <!-- Excel Processing -->
         <easyexcel.version>3.3.2</easyexcel.version>
@@ -235,6 +236,13 @@
                 <groupId>jakarta.validation</groupId>
                 <artifactId>jakarta.validation-api</artifactId>
                 <version>${jakarta-validation.version}</version>
+            </dependency>
+
+            <!-- Jakarta Annotation API -->
+            <dependency>
+                <groupId>jakarta.annotation</groupId>
+                <artifactId>jakarta.annotation-api</artifactId>
+                <version>${jakarta-annotation.version}</version>
             </dependency>
 
             <!-- Swagger3/OpenAPI -->

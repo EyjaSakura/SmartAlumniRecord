@@ -61,6 +61,12 @@
             <artifactId>jakarta.validation-api</artifactId>
         </dependency>
 
+        <!-- Jakarta Annotation API (支持 @PostConstruct 等注解) -->
+        <dependency>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
+        </dependency>
+
         <!-- SLF4J日志 -->
         <dependency>
             <groupId>org.slf4j</groupId>
