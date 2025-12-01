@@ -18,6 +18,7 @@ import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
+import com.szu.alumni.component.common.enums.PostActionEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.common.utils.FindUtils;
 import com.szu.alumni.component.repository.dao.post.PostDao;
@@ -225,7 +226,7 @@ public class PostServiceImpl implements PostService {
         AssertUtil.isTrue(result == 1, ResultCode.POST_LIKE_ERROR);
 
         // 发送点赞消息到 Kafka
-        kafkaProducerService.sendLikeMessage(postId, userId, "LIKE");
+        kafkaProducerService.sendLikeMessage(postId, userId, PostActionEnum.LIKE);
         
         // 记录日志
         log.info("点赞成功：userId={}, postId={}", userId, postId);
@@ -248,7 +249,7 @@ public class PostServiceImpl implements PostService {
         AssertUtil.isTrue(result == 1, ResultCode.POST_NOT_LIKED);
 
         // 发送取消点赞消息到 Kafka
-        kafkaProducerService.sendLikeMessage(postId, userId, "UNLIKE");
+        kafkaProducerService.sendLikeMessage(postId, userId, PostActionEnum.UNLIKE);
         
         // 记录日志
         log.info("取消点赞成功：userId={}, postId={}", userId, postId);

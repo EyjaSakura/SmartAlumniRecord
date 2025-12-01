@@ -1,19 +1,20 @@
 package com.szu.alumni.application.community.kafka.consumer;
 
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.kafka.PostLikeMessage;
+import com.szu.alumni.component.common.enums.PostActionEnum;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
 import com.szu.alumni.component.common.entity.post.PostLikeEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.annotation.PostConstruct;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -30,7 +31,7 @@ public class PostLikeKafkaConsumer {
     private final BatchConsumerQueueManager<PostLikeMessage> queueManager;
     private final PostLikeDao postLikeDao;
     private final PostDao postDao;
-    private final StringRedisTemplate redisTemplate;
+    private final RedisClient redisClient;
 
     @PostConstruct
     public void init() {
@@ -80,11 +81,11 @@ public class PostLikeKafkaConsumer {
 
         // 1. 分类处理：点赞 vs 取消点赞
         List<PostLikeMessage> likeMessages = messages.stream()
-                .filter(msg -> "LIKE".equals(msg.getAction()))
+                .filter(msg -> PostActionEnum.LIKE == msg.getAction())
                 .collect(Collectors.toList());
 
         List<PostLikeMessage> unlikeMessages = messages.stream()
-                .filter(msg -> "UNLIKE".equals(msg.getAction()))
+                .filter(msg -> PostActionEnum.UNLIKE == msg.getAction())
                 .collect(Collectors.toList());
 
         // 2. 批量插入点赞记录
@@ -157,13 +158,11 @@ public class PostLikeKafkaConsumer {
         for (Long postId : postIds) {
             try {
                 // 从 Redis 获取最新点赞数
-                String countKey = "post:like:count:" + postId;
-                String countStr = redisTemplate.opsForValue().get(countKey);
+                Long likeCount = redisClient.getPostLikeCount(postId);
                 
-                if (countStr != null) {
-                    Integer likeCount = Integer.parseInt(countStr);
+                if (likeCount != null && likeCount > 0) {
                     // 更新到 MySQL
-                    postDao.updateLikeCount(postId, likeCount);
+                    postDao.updateLikeCount(postId, likeCount.intValue());
                     log.debug("同步点赞数: postId={}, count={}", postId, likeCount);
                 }
             } catch (Exception e) {
@@ -186,7 +185,7 @@ public class PostLikeKafkaConsumer {
                 .toArray(String[]::new);
 
         // 批量删除标签
-        redisTemplate.opsForSet().remove("pending:sync:like", (Object[]) postIdStrings);
+        redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_LIKE, postIdStrings);
         
         log.info("删除同步标签: size={}", postIds.size());
     }

@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.kafka;
 
+import com.szu.alumni.component.common.enums.PostActionEnum;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,7 +35,7 @@ public class PostLikeMessage implements Serializable {
     /**
      * 操作类型: LIKE-点赞, UNLIKE-取消点赞
      */
-    private String action;
+    private PostActionEnum action;
 
     /**
      * 操作时间

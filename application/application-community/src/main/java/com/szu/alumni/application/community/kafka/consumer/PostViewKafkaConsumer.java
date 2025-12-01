@@ -1,10 +1,11 @@
 package com.szu.alumni.application.community.kafka.consumer;
 
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.kafka.PostViewMessage;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
@@ -27,7 +28,7 @@ public class PostViewKafkaConsumer {
 
     private final BatchConsumerQueueManager<PostViewMessage> queueManager;
     private final PostDao postDao;
-    private final StringRedisTemplate redisTemplate;
+    private final RedisClient redisClient;
 
     @PostConstruct
     public void init() {
@@ -75,12 +76,11 @@ public class PostViewKafkaConsumer {
         // 2. 批量更新数据库
         for (Map.Entry<Long, Integer> entry : viewCountMap.entrySet()) {
             Long postId = entry.getKey();
-            Integer increment = entry.getValue();
 
             try {
                 // 从 Redis 获取最新浏览量
-                String viewKey = "post:view:" + postId;
-                String viewCountStr = redisTemplate.opsForValue().get(viewKey);
+                String viewKey = CacheConstants.getPostViewCountKey(postId);
+                String viewCountStr = redisClient.get(viewKey, String.class);
 
                 if (viewCountStr != null) {
                     Integer totalViewCount = Integer.parseInt(viewCountStr);
@@ -90,7 +90,7 @@ public class PostViewKafkaConsumer {
                 }
 
                 // 删除同步标签
-                redisTemplate.opsForSet().remove("pending:sync:view", postId.toString());
+                redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_VIEW, postId.toString());
 
             } catch (Exception e) {
                 log.error("更新浏览量失败: postId={}", postId, e);

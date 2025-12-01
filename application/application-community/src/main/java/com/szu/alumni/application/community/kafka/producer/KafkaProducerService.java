@@ -1,16 +1,19 @@
 package com.szu.alumni.application.community.kafka.producer;
 
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.kafka.PostLikeMessage;
 import com.szu.alumni.component.common.dto.kafka.PostViewMessage;
+import com.szu.alumni.component.common.enums.PostActionEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -25,7 +28,7 @@ import java.util.concurrent.CompletableFuture;
 public class KafkaProducerService {
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
-    private final StringRedisTemplate redisTemplate;
+    private final RedisClient redisClient;
 
     @Value("${post.kafka.topic.like}")
     private String likeTopic;
@@ -40,7 +43,7 @@ public class KafkaProducerService {
      * @param userId 用户ID
      * @param action 操作类型 (LIKE/UNLIKE)
      */
-    public void sendLikeMessage(Long postId, Long userId, String action) {
+    public void sendLikeMessage(Long postId, Long userId, PostActionEnum action) {
         try {
             // 构建消息
             PostLikeMessage message = PostLikeMessage.builder()
@@ -52,7 +55,7 @@ public class KafkaProducerService {
                     .build();
 
             // 添加 Redis 标签 (待同步标记)
-            redisTemplate.opsForSet().add("pending:sync:like", postId.toString());
+            redisClient.sset(CacheConstants.KAFKA_PENDING_SYNC_LIKE, Collections.singletonList(postId));
 
             // 异步发送消息 (按 postId 分区)
             CompletableFuture<SendResult<String, Object>> future = 
@@ -66,7 +69,7 @@ public class KafkaProducerService {
                 } else {
                     log.error("点赞消息发送失败: postId={}, userId={}", postId, userId, ex);
                     // 发送失败，移除标签
-                    redisTemplate.opsForSet().remove("pending:sync:like", postId.toString());
+                    redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_LIKE, postId.toString());
                 }
             });
 
@@ -92,7 +95,7 @@ public class KafkaProducerService {
                     .build();
 
             // 添加 Redis 标签
-            redisTemplate.opsForSet().add("pending:sync:view", postId.toString());
+            redisClient.sset(CacheConstants.KAFKA_PENDING_SYNC_VIEW, Collections.singletonList(postId));
 
             // 发送消息
             CompletableFuture<SendResult<String, Object>> future = 
@@ -103,7 +106,7 @@ public class KafkaProducerService {
                     log.debug("浏览消息发送成功: postId={}", postId);
                 } else {
                     log.error("浏览消息发送失败: postId={}", postId, ex);
-                    redisTemplate.opsForSet().remove("pending:sync:view", postId.toString());
+                    redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_VIEW, postId.toString());
                 }
             });
 
