@@ -1,0 +1,30 @@
+{
+    "name": "apifox-auto-test",
+    "version": "1.0.0",
+    "description": "批量注册、登录、点赞自动化测试工具",
+    "main": "batch-register-login-like.js",
+    "scripts": {
+      "test": "node batch-register-login-like.js",
+      "test:100": "node batch-register-login-like.js --users=100",
+      "test:500": "node batch-register-login-like.js --users=500",
+      "test:1000": "node batch-register-login-like.js --users=1000",
+      "test:fast": "node batch-register-login-like.js --users=100 --concurrent=20 --delay=0",
+      "help": "node batch-register-login-like.js --help"
+    },
+    "keywords": [
+      "test",
+      "automation",
+      "apifox",
+      "batch"
+    ],
+    "author": "SmartAlumniRecord",
+    "license": "MIT",
+    "dependencies": {
+      "axios": "^1.6.0"
+    },
+    "devDependencies": {},
+    "engines": {
+      "node": ">=14.0.0"
+    }
+  }
+  
