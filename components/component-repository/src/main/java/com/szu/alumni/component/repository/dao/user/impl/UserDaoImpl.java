@@ -27,9 +27,9 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
     }
 
     @Override
-    public UserEntity getOneByWxOpenId(String wxMpCode) {
+    public UserEntity getOneByWxOpenId(String openId) {
         return lambdaQuery()
-                .eq(UserEntity::getWxMpCode, wxMpCode)
+                .eq(UserEntity::getWxOpenid, openId)
                 .one();
     }
 

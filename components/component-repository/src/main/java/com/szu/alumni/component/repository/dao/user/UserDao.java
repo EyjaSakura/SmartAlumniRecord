@@ -29,10 +29,10 @@ public interface UserDao extends IService<UserEntity> {
     /**
      * 根据微信小程序登录凭证查询用户
      * 
-     * @param wxMpCode 微信小程序登录凭证
+     * @param openId 微信小程序登录凭证
      * @return 用户实体
      */
-    UserEntity getOneByWxOpenId(String wxMpCode);
+    UserEntity getOneByWxOpenId(String openId);
 
     /**
      * 分页查询用户信息

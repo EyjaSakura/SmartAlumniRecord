@@ -8,6 +8,7 @@ import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;
 import com.szu.alumni.component.cache.utils.RedisClient;
+import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.component.common.constant.UserTypeConstant;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
@@ -94,9 +95,9 @@ public class AuthServiceImpl implements AuthService {
         if (user == null) {
             log.info("小程序用户不存在，开始自动注册，openid={}", openid);
             // 调用小程序注册方法
-            registerByWxOpenId(wxMpCode);
+            registerByWxOpenId(openid);
             // 注册成功后重新查询用户
-            user = userDao.getOneByWxOpenId(wxMpCode);
+            user = userDao.getOneByWxOpenId(openid);
             AssertUtil.notNull(user, ResultCode.USER_NOT_FOUND);
         }
         return getTokenByUserEntity(user);
@@ -180,7 +181,7 @@ public class AuthServiceImpl implements AuthService {
                 .username(username)
                 .password(DigestUtil.md5Hex(password))
                 .nickname(nickname)
-                .wxMpCode(openId)
+                .wxOpenid(openId)
                 .userType(UserTypeConstant.TOURIST.getValue())
                 .status(StatusEnum.ENABLE.getCode())
                 .build();
@@ -237,8 +238,8 @@ public class AuthServiceImpl implements AuthService {
     @Transactional(rollbackFor = Exception.class)
     public void registerByWxOpenId(String openId) {
         // 生成唯一的用户名（使用UUID的简化形式）
-        String password = "123456";
-        String nickname = "微信用户_" + IdUtil.simpleUUID().substring(0, 8);
+        String password = SystemConstants.DEFAULT_RESET_PASSWORD;
+        String nickname = "微信用户_" + openId;
         register(openId, password, nickname, openId);
     }
 }

@@ -30,7 +30,7 @@ public class UserEntity extends BaseEntity {
     private String password;
 
     @Schema(description = "微信小程序OpenID")
-    private String wxMpCode;
+    private String wxOpenid;
 
     @Schema(description = "昵称", example = "张三")
     private String nickname;
