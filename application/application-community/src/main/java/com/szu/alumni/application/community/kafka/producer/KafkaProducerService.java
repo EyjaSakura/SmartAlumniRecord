@@ -1,0 +1,115 @@
+package com.szu.alumni.application.community.kafka.producer;
+
+import com.szu.alumni.component.common.dto.kafka.PostLikeMessage;
+import com.szu.alumni.component.common.dto.kafka.PostViewMessage;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Kafka 消息生产者服务
+ * 
+ * @author SmartAlumniRecord
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class KafkaProducerService {
+
+    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final StringRedisTemplate redisTemplate;
+
+    @Value("${post.kafka.topic.like}")
+    private String likeTopic;
+
+    @Value("${post.kafka.topic.view}")
+    private String viewTopic;
+
+    /**
+     * 发送点赞消息
+     *
+     * @param postId 帖子ID
+     * @param userId 用户ID
+     * @param action 操作类型 (LIKE/UNLIKE)
+     */
+    public void sendLikeMessage(Long postId, Long userId, String action) {
+        try {
+            // 构建消息
+            PostLikeMessage message = PostLikeMessage.builder()
+                    .postId(postId)
+                    .userId(userId)
+                    .action(action)
+                    .operateTime(LocalDateTime.now())
+                    .messageId(UUID.randomUUID().toString())
+                    .build();
+
+            // 添加 Redis 标签 (待同步标记)
+            redisTemplate.opsForSet().add("pending:sync:like", postId.toString());
+
+            // 异步发送消息 (按 postId 分区)
+            CompletableFuture<SendResult<String, Object>> future = 
+                    kafkaTemplate.send(likeTopic, postId.toString(), message);
+
+            // 异步回调处理
+            future.whenComplete((result, ex) -> {
+                if (ex == null) {
+                    log.info("点赞消息发送成功: postId={}, userId={}, action={}, partition={}", 
+                            postId, userId, action, result.getRecordMetadata().partition());
+                } else {
+                    log.error("点赞消息发送失败: postId={}, userId={}", postId, userId, ex);
+                    // 发送失败，移除标签
+                    redisTemplate.opsForSet().remove("pending:sync:like", postId.toString());
+                }
+            });
+
+        } catch (Exception e) {
+            log.error("发送点赞消息异常: postId={}, userId={}", postId, userId, e);
+        }
+    }
+
+    /**
+     * 发送浏览消息
+     *
+     * @param postId 帖子ID
+     * @param userId 用户ID (可选)
+     */
+    public void sendViewMessage(Long postId, Long userId) {
+        try {
+            PostViewMessage message = PostViewMessage.builder()
+                    .postId(postId)
+                    .userId(userId)
+                    .increment(1)
+                    .operateTime(LocalDateTime.now())
+                    .messageId(UUID.randomUUID().toString())
+                    .build();
+
+            // 添加 Redis 标签
+            redisTemplate.opsForSet().add("pending:sync:view", postId.toString());
+
+            // 发送消息
+            CompletableFuture<SendResult<String, Object>> future = 
+                    kafkaTemplate.send(viewTopic, postId.toString(), message);
+
+            future.whenComplete((result, ex) -> {
+                if (ex == null) {
+                    log.debug("浏览消息发送成功: postId={}", postId);
+                } else {
+                    log.error("浏览消息发送失败: postId={}", postId, ex);
+                    redisTemplate.opsForSet().remove("pending:sync:view", postId.toString());
+                }
+            });
+
+        } catch (Exception e) {
+            log.error("发送浏览消息异常: postId={}", postId, e);
+        }
+    }
+}
+

@@ -3,6 +3,7 @@ package com.szu.alumni.application.community.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.szu.alumni.application.community.kafka.producer.KafkaProducerService;
 import com.szu.alumni.application.community.service.PostService;
 import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
 import com.szu.alumni.component.cache.constant.CacheConstants;
@@ -51,6 +52,7 @@ public class PostServiceImpl implements PostService {
     private final CacheAsyncHelper cacheAsyncHelper;
     private final RedissonLockTemplate redissonLockTemplate;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
+    private final KafkaProducerService kafkaProducerService;
 
 
     @Override
@@ -125,8 +127,11 @@ public class PostServiceImpl implements PostService {
         // 判断是不是作者
         boolean isAuthor = Objects.equals(cachedDetail.getUserId(), userId);
 
-        // 增加浏览次数 TODO : mq-->数据库存储浏览次数
+        // 增加浏览次数
         Long increment = redisClient.increment(viewKey, CacheConstants.ExpireTime.POST_VIEW_COUNT_EXPIRE);
+        // 发送浏览消息到 Kafka
+        kafkaProducerService.sendViewMessage(postId, userId);
+        
         // 获取点赞数
         Integer likedCount = redisClient.get(likeKey, Integer.class);
 
@@ -219,7 +224,8 @@ public class PostServiceImpl implements PostService {
         // 判断操作结果
         AssertUtil.isTrue(result == 1, ResultCode.POST_LIKE_ERROR);
 
-        // TODO : MQ --> 数据库
+        // 发送点赞消息到 Kafka
+        kafkaProducerService.sendLikeMessage(postId, userId, "LIKE");
         
         // 记录日志
         log.info("点赞成功：userId={}, postId={}", userId, postId);
@@ -241,7 +247,8 @@ public class PostServiceImpl implements PostService {
         // 判断操作结果
         AssertUtil.isTrue(result == 1, ResultCode.POST_NOT_LIKED);
 
-        // TODO : MQ --> 数据库
+        // 发送取消点赞消息到 Kafka
+        kafkaProducerService.sendLikeMessage(postId, userId, "UNLIKE");
         
         // 记录日志
         log.info("取消点赞成功：userId={}, postId={}", userId, postId);

@@ -110,5 +110,19 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
                 .setSql("view_count = view_count + 1")
                 .update();
     }
+    
+    @Override
+    public boolean updateLikeCount(Long postId, Integer likeCount) {
+        return lambdaUpdate().eq(PostEntity::getId, postId)
+                .set(PostEntity::getLikeCount, likeCount)
+                .update();
+    }
+    
+    @Override
+    public boolean updateViewCount(Long postId, Integer viewCount) {
+        return lambdaUpdate().eq(PostEntity::getId, postId)
+                .set(PostEntity::getViewCount, viewCount)
+                .update();
+    }
 }
 

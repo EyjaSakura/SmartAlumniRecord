@@ -1,0 +1,103 @@
+package com.szu.alumni.application.community.kafka.consumer;
+
+import com.szu.alumni.component.common.dto.kafka.PostViewMessage;
+import com.szu.alumni.component.repository.dao.post.PostDao;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.Acknowledgment;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.annotation.PostConstruct;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * 帖子浏览 Kafka 消费者
+ * 
+ * @author SmartAlumniRecord
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class PostViewKafkaConsumer {
+
+    private final BatchConsumerQueueManager<PostViewMessage> queueManager;
+    private final PostDao postDao;
+    private final StringRedisTemplate redisTemplate;
+
+    @PostConstruct
+    public void init() {
+        queueManager.setCallback(this::batchConsume);
+    }
+
+    @KafkaListener(
+            topics = "${post.kafka.topic.view}",
+            groupId = "${spring.kafka.consumer.group-id}",
+            containerFactory = "kafkaListenerContainerFactory"
+    )
+    public void consume(List<PostViewMessage> messages, Acknowledgment ack) {
+        try {
+            log.info("收到浏览消息批次: size={}", messages.size());
+
+            boolean success = queueManager.offerAll(messages);
+
+            if (success) {
+                ack.acknowledge();
+            }
+
+        } catch (Exception e) {
+            log.error("消费浏览消息异常", e);
+        }
+    }
+
+    /**
+     * 批量消费浏览消息
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void batchConsume(List<PostViewMessage> messages) {
+        if (messages == null || messages.isEmpty()) {
+            return;
+        }
+
+        log.info("开始批量处理浏览消息: size={}", messages.size());
+
+        // 1. 按 postId 聚合浏览量
+        Map<Long, Integer> viewCountMap = messages.stream()
+                .collect(Collectors.groupingBy(
+                        PostViewMessage::getPostId,
+                        Collectors.summingInt(PostViewMessage::getIncrement)
+                ));
+
+        // 2. 批量更新数据库
+        for (Map.Entry<Long, Integer> entry : viewCountMap.entrySet()) {
+            Long postId = entry.getKey();
+            Integer increment = entry.getValue();
+
+            try {
+                // 从 Redis 获取最新浏览量
+                String viewKey = "post:view:" + postId;
+                String viewCountStr = redisTemplate.opsForValue().get(viewKey);
+
+                if (viewCountStr != null) {
+                    Integer totalViewCount = Integer.parseInt(viewCountStr);
+                    // 更新到 MySQL
+                    postDao.updateViewCount(postId, totalViewCount);
+                    log.debug("更新浏览量: postId={}, count={}", postId, totalViewCount);
+                }
+
+                // 删除同步标签
+                redisTemplate.opsForSet().remove("pending:sync:view", postId.toString());
+
+            } catch (Exception e) {
+                log.error("更新浏览量失败: postId={}", postId, e);
+            }
+        }
+
+        log.info("批量处理浏览消息完成: 更新 {} 个帖子", viewCountMap.size());
+    }
+}
+
