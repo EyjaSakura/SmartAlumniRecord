@@ -54,7 +54,7 @@ public class UserServiceImpl implements UserService {
                     UserPageResponse vo = new UserPageResponse();
                     vo.setId(userEntity.getId());
                     vo.setUsername(userEntity.getUsername());
-                    vo.setWxMpCode(userEntity.getWxMpCode());
+                    vo.setWxMpCode(userEntity.getWxOpenid());
                     vo.setAvatar(userEntity.getAvatar());
                     vo.setUserType(userEntity.getUserType());
                     // 获取用户角色
