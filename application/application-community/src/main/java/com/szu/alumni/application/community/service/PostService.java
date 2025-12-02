@@ -91,6 +91,15 @@ public interface PostService {
     PageResult<PostResponse> getMyLikedPosts(Integer pageNum, Integer pageSize);
 
     /**
+     * 查询我发布的帖子列表
+     * 
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 我发布的帖子列表
+     */
+    PageResult<PostResponse> getMyPublishedPosts(Integer pageNum, Integer pageSize);
+
+    /**
      * 分享帖子
      * 
      * @param postId 帖子ID
