@@ -1,4 +1,4 @@
-package com.szu.alumni.component.common.dto.user.request;
+package com.szu.alumni.component.common.dto.alumni.request;
 
 import com.alibaba.excel.annotation.ExcelIgnore;
 import com.alibaba.excel.annotation.ExcelProperty;
@@ -37,7 +37,7 @@ public class AlumniExcelRequest implements Serializable {
 
     @ExcelProperty("年份")
     @Schema(description = "年份")
-    private Integer enrollmentYear;
+    private Integer grade;
 
     @ExcelProperty("学院")
     @Schema(description = "学院")

@@ -38,5 +38,11 @@ public interface ClassDao extends IService<ClassEntity> {
      */
     Page<ClassEntity> pageByCollegeId(Long requestCollegeId, ClassPagesRequest request);
 
+    /**
+     * 获取所有启用的班级
+     * 返回 id - 名称 - 年级 的班级列表
+     * @return 班级
+     */
+    List<ClassEntity> listEnabledClass();
 }
 
