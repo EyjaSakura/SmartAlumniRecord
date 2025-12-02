@@ -68,7 +68,7 @@ public class AlumniServiceImpl implements AlumniService {
                 AlumniEntity alumniEntity = AlumniEntity.builder()
                         .name(alumni.getName())
                         .number(alumni.getNumber())
-                        .identity(alumni.getIdentity())
+                        .identity(Integer.valueOf(alumni.getIdentity()))
                         .enrollmentYear(alumni.getEnrollmentYear())
                         .collegeName(collegeName)
                         .major(alumni.getMajor())
