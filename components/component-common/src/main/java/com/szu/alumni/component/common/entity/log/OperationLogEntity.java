@@ -2,6 +2,7 @@ package com.szu.alumni.component.common.entity.log;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.szu.alumni.component.common.entity.BaseEntity;
+import com.szu.alumni.component.common.enums.OperationStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
@@ -68,7 +69,7 @@ public class OperationLogEntity extends BaseEntity {
     private String responseResult;
 
     @Schema(description = "操作状态（1-成功，0-失败）", example = "1", allowableValues = {"0", "1"})
-    private Integer status;
+    private OperationStatusEnum status;
 
     @Schema(description = "错误信息（仅失败时记录）")
     private String errorMsg;
