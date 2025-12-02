@@ -16,7 +16,7 @@ public interface CollegeDao extends IService<CollegeEntity> {
 
     /**
      * 查询启用状态的学院列表
-     * 
+     * 返回 id - 名称 的学院列表
      * @return 学院列表
      */
     List<CollegeEntity> listEnabledColleges();

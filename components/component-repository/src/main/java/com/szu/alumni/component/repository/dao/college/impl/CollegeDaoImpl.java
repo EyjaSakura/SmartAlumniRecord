@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.szu.alumni.component.common.dto.college.request.CollegePagesRequest;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
+import com.szu.alumni.component.common.enums.StatusEnum;
 import com.szu.alumni.component.repository.dao.college.CollegeDao;
 import com.szu.alumni.component.repository.mapper.CollegeMapper;
 import org.springframework.stereotype.Service;
@@ -23,8 +24,8 @@ public class CollegeDaoImpl extends ServiceImpl<CollegeMapper, CollegeEntity> im
     public List<CollegeEntity> listEnabledColleges() {
         // 查询启用状态的学院列表，按排序顺序排列
         return lambdaQuery()
-                .eq(CollegeEntity::getStatus, 1)
-                .orderByAsc(CollegeEntity::getSortOrder)
+                .select(CollegeEntity::getId, CollegeEntity::getCollegeName)
+                .eq(CollegeEntity::getStatus, StatusEnum.ENABLE.getCode())
                 .list();
     }
 

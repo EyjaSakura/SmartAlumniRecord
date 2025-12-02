@@ -9,4 +9,5 @@ import com.szu.alumni.component.common.entity.alumni.AlumniEntity;
  * &#064;create 2025/11/11 19:29
  */
 public interface AlumniDao extends IService<AlumniEntity> {
+    AlumniEntity selectOneByNumber(String number);
 }
