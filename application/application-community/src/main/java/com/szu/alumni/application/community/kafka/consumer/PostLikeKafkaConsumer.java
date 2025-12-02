@@ -8,9 +8,11 @@ import com.szu.alumni.component.common.enums.PostActionEnum;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
@@ -29,15 +31,39 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PostLikeKafkaConsumer {
 
-    private final BatchConsumerQueueManager<PostLikeMessage> queueManager;
     private final PostLikeDao postLikeDao;
     private final PostDao postDao;
     private final RedisClient redisClient;
 
+    @Value("${post.batch.queue-capacity:10000}")
+    private int queueCapacity;
+
+    @Value("${post.batch.batch-size:500}")
+    private int batchSize;
+
+    @Value("${post.batch.schedule-interval:5}")
+    private int scheduleInterval;
+
+    private BatchConsumerQueueManager<PostLikeMessage> queueManager;
+
     @PostConstruct
     public void init() {
+        // 创建独立的队列管理器实例
+        queueManager = new BatchConsumerQueueManager<PostLikeMessage>(queueCapacity, batchSize, scheduleInterval);
+        queueManager.init();
+        
         // 设置批量消费回调
         queueManager.setCallback(this::batchConsume);
+        
+        log.info("PostLikeKafkaConsumer 初始化完成");
+    }
+
+    @PreDestroy
+    public void destroy() {
+        if (queueManager != null) {
+            queueManager.destroy();
+        }
+        log.info("PostLikeKafkaConsumer 已销毁");
     }
 
     /**

@@ -2,10 +2,7 @@ package com.szu.alumni.application.community.kafka.consumer;
 
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
-import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,16 +20,10 @@ import java.util.concurrent.TimeUnit;
  * @author SmartAlumniRecord
  */
 @Slf4j
-@Component
 public class BatchConsumerQueueManager<T> {
 
-    @Value("${post.batch.queue-capacity:10000}")
     private int queueCapacity;
-
-    @Value("${post.batch.batch-size:500}")
     private int batchSize;
-
-    @Value("${post.batch.schedule-interval:5}")
     private int scheduleInterval;
 
     /**
@@ -51,7 +42,18 @@ public class BatchConsumerQueueManager<T> {
     @Setter
     private BatchConsumeCallback<T> callback;
 
-    @PostConstruct
+    /**
+     * 构造函数
+     */
+    public BatchConsumerQueueManager(int queueCapacity, int batchSize, int scheduleInterval) {
+        this.queueCapacity = queueCapacity;
+        this.batchSize = batchSize;
+        this.scheduleInterval = scheduleInterval;
+    }
+
+    /**
+     * 初始化队列和调度器
+     */
     public void init() {
         // 初始化队列
         queue = new LinkedBlockingQueue<>(queueCapacity);
