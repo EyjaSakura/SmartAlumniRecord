@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <!-- 继承父模块 -->
+    <parent>
+        <groupId>com.szu.alumni</groupId>
+        <artifactId>components</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>component-excel</artifactId>
+    <name>component-excel</name>
+    <description>excel业务组件 - 提供excel解析能力</description>
+
+    <dependencies>
+        <!-- framework-base: 基础工具和响应封装 -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-base</artifactId>
+        </dependency>
+
+        <!-- framework-excel: Excel基础配置 -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>framework-excel</artifactId>
+        </dependency>
+
+
+        <!-- component-common: 公共实体和DTO -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-common</artifactId>
+        </dependency>
+
+        <!-- component-feign: Feign业务组件 -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-feign</artifactId>
+        </dependency>
+
+        <!-- Spring Cloud OpenFeign -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- Spring Cloud LoadBalancer: Feign调用服务名时需要的负载均衡器 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

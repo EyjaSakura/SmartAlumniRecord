@@ -61,6 +61,11 @@
 
         <dependency>
             <groupId>com.szu.alumni</groupId>
+            <artifactId>component-excel</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
             <artifactId>component-feign</artifactId>
         </dependency>
 
