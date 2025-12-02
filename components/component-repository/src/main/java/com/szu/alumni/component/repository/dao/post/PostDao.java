@@ -41,53 +41,14 @@ public interface PostDao extends IService<PostEntity> {
     Page<PostEntity> pagePosts(Page<PostEntity> page, PostQueryRequest request);
     
     /**
-     * 帖子点赞数+1
+     * 分页查询用户发布的帖子列表（只查正常状态的帖子）
      * 
-     * @param postId 帖子ID
-     * @return 是否成功
+     * @param page 分页对象
+     * @param userId 用户ID
+     * @return 分页结果
      */
-    boolean increaseLikeCount(Long postId);
-    
-    /**
-     * 帖子点赞数-1（确保不小于0）
-     * 
-     * @param postId 帖子ID
-     * @return 是否成功
-     */
-    boolean decreaseLikeCount(Long postId);
-    
-    /**
-     * 帖子评论数+1
-     * 
-     * @param postId 帖子ID
-     * @return 是否成功
-     */
-    boolean increaseCommentCount(Long postId);
-    
-    /**
-     * 帖子评论数-1（确保不小于0）
-     * 
-     * @param postId 帖子ID
-     * @return 是否成功
-     */
-    boolean decreaseCommentCount(Long postId);
-    
-    /**
-     * 帖子分享数+1
-     * 
-     * @param postId 帖子ID
-     * @return 是否成功
-     */
-    boolean increaseShareCount(Long postId);
-    
-    /**
-     * 帖子浏览次数+1
-     * 
-     * @param postId 帖子ID
-     * @return 是否成功
-     */
-    boolean increaseViewCount(Long postId);
-    
+    Page<PostEntity> pageUserPublishedPosts(Page<PostEntity> page, Long userId);
+
     /**
      * 更新帖子点赞数（从 Redis 同步）
      * 

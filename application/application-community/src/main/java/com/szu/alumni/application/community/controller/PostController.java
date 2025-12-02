@@ -29,7 +29,6 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "帖子管理", description = "帖子相关接口")
 public class PostController {
 
-    // 注入帖子服务
     private final PostService postService;
 
     /**
@@ -245,6 +244,29 @@ public class PostController {
         
         // 调用服务查询点赞列表
         PageResult<PostResponse> result = postService.getMyLikedPosts(pageNum, pageSize);
+        
+        // 返回成功响应
+        return Result.success(result);
+    }
+
+    /**
+     * 我发布的帖子列表
+     * 
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 我发布的帖子列表
+     */
+    @GetMapping("/published")
+    @RequireLogin
+    @Operation(summary = "我发布的帖子列表", description = "查询当前用户发布的帖子列表")
+    public Result<PageResult<PostResponse>> getMyPublishedPosts(
+            @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Parameter(description = "每页大小") @RequestParam(defaultValue = "10") Integer pageSize) {
+        // 记录日志
+        log.debug("查询我发布的帖子列表：pageNum={}, pageSize={}", pageNum, pageSize);
+        
+        // 调用服务查询发布列表
+        PageResult<PostResponse> result = postService.getMyPublishedPosts(pageNum, pageSize);
         
         // 返回成功响应
         return Result.success(result);

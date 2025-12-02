@@ -73,44 +73,7 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
         // 执行查询
         return page(page, wrapper);
     }
-    
-    @Override
-    public boolean increaseLikeCount(Long postId) {
-        // 调用Mapper的自定义方法增加点赞数
-        return baseMapper.increaseLikeCount(postId) > 0;
-    }
-    
-    @Override
-    public boolean decreaseLikeCount(Long postId) {
-        // 调用Mapper的自定义方法减少点赞数（确保不小于0）
-        return baseMapper.decreaseLikeCount(postId) > 0;
-    }
-    
-    @Override
-    public boolean increaseCommentCount(Long postId) {
-        // 调用Mapper的自定义方法增加评论数
-        return baseMapper.increaseCommentCount(postId) > 0;
-    }
-    
-    @Override
-    public boolean decreaseCommentCount(Long postId) {
-        // 调用Mapper的自定义方法减少评论数（确保不小于0）
-        return baseMapper.decreaseCommentCount(postId) > 0;
-    }
-    
-    @Override
-    public boolean increaseShareCount(Long postId) {
-        // 调用Mapper的自定义方法增加分享数
-        return baseMapper.increaseShareCount(postId) > 0;
-    }
-    
-    @Override
-    public boolean increaseViewCount(Long postId) {
-        return lambdaUpdate().eq(PostEntity::getId, postId)
-                .setSql("view_count = view_count + 1")
-                .update();
-    }
-    
+
     @Override
     public boolean updateLikeCount(Long postId, Integer likeCount) {
         return lambdaUpdate().eq(PostEntity::getId, postId)
@@ -123,6 +86,16 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
         return lambdaUpdate().eq(PostEntity::getId, postId)
                 .set(PostEntity::getViewCount, viewCount)
                 .update();
+    }
+    
+    @Override
+    public Page<PostEntity> pageUserPublishedPosts(Page<PostEntity> page, Long userId) {
+        // 分页查询用户发布的正常状态帖子，按创建时间倒序
+        return lambdaQuery()
+                .eq(PostEntity::getUserId, userId)
+                .eq(PostEntity::getStatus, PostStatusEnum.NORMAL)
+                .orderByDesc(PostEntity::getCreateTime)
+                .page(page);
     }
 }
 

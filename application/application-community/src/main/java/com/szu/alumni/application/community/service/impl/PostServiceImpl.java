@@ -266,6 +266,29 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override
+    public PageResult<PostResponse> getMyPublishedPosts(Integer pageNum, Integer pageSize) {
+        // 获取当前用户ID
+        Long userId = UserContextHolder.getUserId();
+        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+        
+        // 记录日志
+        log.info("查询用户发布的帖子列表：userId={}, pageNum={}, pageSize={}", userId, pageNum, pageSize);
+        
+        // 分页查询用户发布的帖子
+        Page<PostEntity> page = new Page<>(pageNum, pageSize);
+        Page<PostEntity> resultPage = postDao.pageUserPublishedPosts(page, userId);
+        
+        // 获取帖子列表
+        List<PostEntity> postEntities = resultPage.getRecords();
+        
+        // 转换为VO
+        List<PostResponse> voList = convertToResponse(postEntities);
+        
+        // 返回分页结果
+        return new PageResult<>(voList, resultPage.getTotal(), resultPage.getCurrent(), resultPage.getSize());
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void sharePost(Long postId) {
         // TODO
