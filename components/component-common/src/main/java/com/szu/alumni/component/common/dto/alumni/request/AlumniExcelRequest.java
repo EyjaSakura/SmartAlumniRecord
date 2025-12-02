@@ -1,7 +1,8 @@
-package com.szu.alumni.component.common.dto.user.request;
+package com.szu.alumni.component.common.dto.alumni.request;
 
 import com.alibaba.excel.annotation.ExcelIgnore;
 import com.alibaba.excel.annotation.ExcelProperty;
+import com.szu.alumni.framework.excel.annotation.DictTypeProperty;
 import com.szu.alumni.framework.excel.annotation.ExcelLine;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -31,11 +32,12 @@ public class AlumniExcelRequest implements Serializable {
 
     @ExcelProperty("身份")
     @Schema(description = "身份")
-    private Integer identity;
+    @DictTypeProperty("identity")
+    private String identity;
 
     @ExcelProperty("年份")
     @Schema(description = "年份")
-    private Integer enrollmentYear;
+    private Integer grade;
 
     @ExcelProperty("学院")
     @Schema(description = "学院")

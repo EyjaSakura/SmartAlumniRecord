@@ -536,6 +536,11 @@
             </dependency>
             <dependency>
                 <groupId>com.szu.alumni</groupId>
+                <artifactId>component-excel</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.szu.alumni</groupId>
                 <artifactId>component-kafka</artifactId>
                 <version>${project.version}</version>
             </dependency>

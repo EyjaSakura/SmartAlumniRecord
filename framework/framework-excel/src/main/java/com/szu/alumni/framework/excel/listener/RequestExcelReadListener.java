@@ -8,6 +8,8 @@ package com.szu.alumni.framework.excel.listener;
 import com.alibaba.excel.context.AnalysisContext;
 import com.alibaba.excel.event.AnalysisEventListener;
 import com.szu.alumni.framework.excel.annotation.ExcelLine;
+import com.szu.alumni.framework.excel.handler.DictConverter;
+import com.szu.alumni.framework.excel.utils.SpringBeanUtils;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -34,10 +36,20 @@ public class RequestExcelReadListener<T> extends AnalysisEventListener<T> {
      */
     private int currentRowNumber = 1;
 
+    private final DictConverter dictConverter;
+
+    public RequestExcelReadListener() {
+        this.dictConverter = SpringBeanUtils.getBean(DictConverter.class);
+    }
+
     @Override
     public void invoke(T t, AnalysisContext context) {
         // 自动注入行号
         injectLineNum(t, context.readRowHolder().getRowIndex() + 1);
+        // 字典转换
+        if (dictConverter != null) {
+            dictConverter.convertDictFields(t);
+        }
         data.add(t);
         currentRowNumber = context.readRowHolder().getRowIndex() + 1;
 

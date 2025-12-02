@@ -49,7 +49,7 @@ public class DictController {
     @GetMapping("/check")
     @Operation(summary = "通过dictType查重字典", description = "通过dictType查重字典")
     public Result<Boolean> checkDictByDictType(@RequestParam String dictType) {
-        return Result.status(dictService.checkDictByDictType(dictType));
+        return Result.success(dictService.checkDictByDictType(dictType));
     }
 
     /**
@@ -130,7 +130,7 @@ public class DictController {
     @GetMapping("/item/check")
     @Operation(summary = "通过dictType 和 label查重字典项", description = "通过dictType 和 label查重字典项")
     public Result<Boolean> checkDictItem(@RequestParam String dictType, @RequestParam String label) {
-        return Result.status(dictService.checkDictItem(dictType, label));
+        return Result.success(dictService.checkDictItem(dictType, label));
     }
 
 

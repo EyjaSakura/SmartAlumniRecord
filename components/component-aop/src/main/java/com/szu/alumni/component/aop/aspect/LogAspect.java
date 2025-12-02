@@ -7,6 +7,7 @@ import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.aop.service.AsyncLogService;
 import com.szu.alumni.component.aop.util.SpELExpressionParser;
 import com.szu.alumni.component.common.entity.log.OperationLogEntity;
+import com.szu.alumni.component.common.enums.OperationStatusEnum;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.auth.util.DeviceInfo;
 import com.szu.alumni.framework.auth.util.DeviceUtil;
@@ -143,10 +144,12 @@ public class LogAspect {
 
         // 7. 操作状态和错误信息
         if (exception != null) {
-            builder.status(0) // 失败
+            // 失败
+            builder.status(OperationStatusEnum.FAILURE)
                     .errorMsg(getExceptionMessage(exception));
         } else {
-            builder.status(1); // 成功
+            // 成功
+            builder.status(OperationStatusEnum.FAILURE);
         }
 
         // 8. 耗时

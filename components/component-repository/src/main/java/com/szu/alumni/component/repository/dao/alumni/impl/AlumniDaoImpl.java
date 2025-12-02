@@ -13,4 +13,11 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class AlumniDaoImpl extends ServiceImpl<AlumniMapper, AlumniEntity> implements AlumniDao {
+    @Override
+    public AlumniEntity selectOneByNumber(String number) {
+        return lambdaQuery()
+                .select(AlumniEntity::getId)
+                .eq(AlumniEntity::getNumber, number)
+                .one();
+    }
 }

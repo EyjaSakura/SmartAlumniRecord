@@ -25,6 +25,7 @@
         <module>component-auth</module>
         <module>component-aop</module>
         <module>component-feign</module>
+        <module>component-excel</module>
         <module>component-kafka</module>
     </modules>
 </project>
