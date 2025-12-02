@@ -1,12 +1,13 @@
-package com.szu.alumni.application.community.kafka.consumer;
+package com.szu.alumni.component.kafka.post.consumer;
 
-import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.kafka.PostLikeMessage;
 import com.szu.alumni.component.common.entity.post.PostLikeEntity;
 import com.szu.alumni.component.common.enums.PostActionEnum;
+import com.szu.alumni.component.kafka.constant.KafkaConstants;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
+import com.szu.alumni.framework.kafka.core.BatchConsumerQueueManager;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.AllArgsConstructor;
@@ -23,6 +24,7 @@ import java.util.stream.Collectors;
 
 /**
  * 帖子点赞 Kafka 消费者
+ * 负责消费点赞相关的 Kafka 消息并同步到数据库
  *
  * @author SmartAlumniRecord
  */
@@ -49,7 +51,8 @@ public class PostLikeKafkaConsumer {
     @PostConstruct
     public void init() {
         // 创建独立的队列管理器实例
-        queueManager = new BatchConsumerQueueManager<PostLikeMessage>(queueCapacity, batchSize, scheduleInterval);
+        queueManager = new BatchConsumerQueueManager<PostLikeMessage>(
+                queueCapacity, batchSize, scheduleInterval, "PostLike");
         queueManager.init();
         
         // 设置批量消费回调
@@ -136,7 +139,6 @@ public class PostLikeKafkaConsumer {
 
     /**
      * 优化消息：抵消同一批次中相同用户对同一帖子的点赞和取消操作
-
      * 策略：按 (postId, userId) 分组，按时间排序，只保留最终状态
      */
     private OptimizedMessages optimizeMessages(List<PostLikeMessage> messages) {
@@ -285,7 +287,7 @@ public class PostLikeKafkaConsumer {
 
         if (messageIds.length > 0) {
             // 批量删除标签
-            redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_LIKE, messageIds);
+            redisClient.srem(KafkaConstants.KAFKA_PENDING_SYNC_LIKE, messageIds);
             log.info("删除同步标签: size={}", messageIds.length);
         }
     }

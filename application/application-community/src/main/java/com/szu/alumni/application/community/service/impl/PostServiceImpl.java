@@ -3,7 +3,7 @@ package com.szu.alumni.application.community.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.szu.alumni.application.community.kafka.producer.KafkaProducerService;
+import com.szu.alumni.component.kafka.post.producer.PostKafkaProducer;
 import com.szu.alumni.application.community.service.PostService;
 import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
 import com.szu.alumni.component.cache.constant.CacheConstants;
@@ -52,7 +52,7 @@ public class PostServiceImpl implements PostService {
     private final PostLikeDao postLikeDao;
     private final RedisClient redisClient;
     private final CacheAsyncHelper cacheAsyncHelper;
-    private final KafkaProducerService kafkaProducerService;
+    private final PostKafkaProducer postKafkaProducer;
     private final RedissonLockTemplate redissonLockTemplate;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
 
@@ -132,7 +132,7 @@ public class PostServiceImpl implements PostService {
         // 增加浏览次数
         Long increment = redisClient.increment(viewKey, CacheConstants.ExpireTime.POST_VIEW_COUNT_EXPIRE);
         // 发送浏览消息到 Kafka
-        kafkaProducerService.sendViewMessage(postId, userId);
+        postKafkaProducer.sendViewMessage(postId, userId);
         
         // 获取点赞数
         Integer likedCount = redisClient.get(likeKey, Integer.class);
@@ -295,7 +295,7 @@ public class PostServiceImpl implements PostService {
         AssertUtil.isTrue(result == 1, resultCode);
 
         // 发送取消点赞消息到 Kafka
-        kafkaProducerService.sendLikeMessage(postId, userId, action);
+        postKafkaProducer.sendLikeMessage(postId, userId, action);
 
         // 记录日志
         log.info("{}成功：userId={}, postId={}", action.getDescription(), userId, postId);

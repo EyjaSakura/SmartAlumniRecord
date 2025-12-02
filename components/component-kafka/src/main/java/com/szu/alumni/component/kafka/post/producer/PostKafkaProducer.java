@@ -1,10 +1,10 @@
-package com.szu.alumni.application.community.kafka.producer;
+package com.szu.alumni.component.kafka.post.producer;
 
-import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.kafka.PostLikeMessage;
 import com.szu.alumni.component.common.dto.kafka.PostViewMessage;
 import com.szu.alumni.component.common.enums.PostActionEnum;
+import com.szu.alumni.component.kafka.constant.KafkaConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,14 +18,15 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Kafka 消息生产者服务
+ * 帖子 Kafka 消息生产者
+ * 负责发送点赞和浏览相关的 Kafka 消息
  * 
  * @author SmartAlumniRecord
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class KafkaProducerService {
+public class PostKafkaProducer {
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final RedisClient redisClient;
@@ -57,7 +58,7 @@ public class KafkaProducerService {
                     .build();
 
             // 添加 Redis 标签 (待同步标记) - 使用 messageId 作为唯一标识
-            redisClient.sset(CacheConstants.KAFKA_PENDING_SYNC_LIKE, Collections.singletonList(messageId));
+            redisClient.sset(KafkaConstants.KAFKA_PENDING_SYNC_LIKE, Collections.singletonList(messageId));
 
             // 异步发送消息 (按 postId 分区)
             CompletableFuture<SendResult<String, Object>> future = 
@@ -72,7 +73,7 @@ public class KafkaProducerService {
                 } else {
                     log.error("点赞消息发送失败: postId={}, userId={}, messageId={}", postId, userId, finalMessageId, ex);
                     // 发送失败，移除标签
-                    redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_LIKE, finalMessageId);
+                    redisClient.srem(KafkaConstants.KAFKA_PENDING_SYNC_LIKE, finalMessageId);
                 }
             });
 
@@ -80,7 +81,7 @@ public class KafkaProducerService {
             log.error("发送点赞消息异常: postId={}, userId={}, messageId={}", postId, userId, messageId, e);
             // 异常时也要移除标签
             if (messageId != null) {
-                redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_LIKE, messageId);
+                redisClient.srem(KafkaConstants.KAFKA_PENDING_SYNC_LIKE, messageId);
             }
         }
     }
@@ -104,7 +105,7 @@ public class KafkaProducerService {
                     .build();
 
             // 添加 Redis 标签 - 使用 messageId 作为唯一标识
-            redisClient.sset(CacheConstants.KAFKA_PENDING_SYNC_VIEW, Collections.singletonList(messageId));
+            redisClient.sset(KafkaConstants.KAFKA_PENDING_SYNC_VIEW, Collections.singletonList(messageId));
 
             // 发送消息
             CompletableFuture<SendResult<String, Object>> future = 
@@ -116,7 +117,7 @@ public class KafkaProducerService {
                     log.debug("浏览消息发送成功: postId={}, messageId={}", postId, finalMessageId);
                 } else {
                     log.error("浏览消息发送失败: postId={}, messageId={}", postId, finalMessageId, ex);
-                    redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_VIEW, finalMessageId);
+                    redisClient.srem(KafkaConstants.KAFKA_PENDING_SYNC_VIEW, finalMessageId);
                 }
             });
 
@@ -124,7 +125,7 @@ public class KafkaProducerService {
             log.error("发送浏览消息异常: postId={}, messageId={}", postId, messageId, e);
             // 异常时也要移除标签
             if (messageId != null) {
-                redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_VIEW, messageId);
+                redisClient.srem(KafkaConstants.KAFKA_PENDING_SYNC_VIEW, messageId);
             }
         }
     }

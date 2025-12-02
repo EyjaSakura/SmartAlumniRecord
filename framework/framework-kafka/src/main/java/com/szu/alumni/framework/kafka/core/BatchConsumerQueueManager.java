@@ -1,4 +1,4 @@
-package com.szu.alumni.application.community.kafka.consumer;
+package com.szu.alumni.framework.kafka.core;
 
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -13,18 +13,23 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 批量消费队列管理器
- * 两种触发策略：
- * 1. 队列满触发
- * 2. 定时触发
  * 
+ * <p>提供两种触发策略：</p>
+ * <ul>
+ *   <li>策略1：队列大小达到阈值时立即触发</li>
+ *   <li>策略2：定时检查队列并触发消费</li>
+ * </ul>
+ * 
+ * @param <T> 消息类型
  * @author SmartAlumniRecord
  */
 @Slf4j
 public class BatchConsumerQueueManager<T> {
 
-    private int queueCapacity;
-    private int batchSize;
-    private int scheduleInterval;
+    private final int queueCapacity;
+    private final int batchSize;
+    private final int scheduleInterval;
+    private final String consumerName;
 
     /**
      * 内存队列
@@ -44,11 +49,24 @@ public class BatchConsumerQueueManager<T> {
 
     /**
      * 构造函数
+     * 
+     * @param queueCapacity 队列容量
+     * @param batchSize 批量大小阈值
+     * @param scheduleInterval 定时检查间隔（秒）
+     * @param consumerName 消费者名称（用于日志标识）
      */
-    public BatchConsumerQueueManager(int queueCapacity, int batchSize, int scheduleInterval) {
+    public BatchConsumerQueueManager(int queueCapacity, int batchSize, int scheduleInterval, String consumerName) {
         this.queueCapacity = queueCapacity;
         this.batchSize = batchSize;
         this.scheduleInterval = scheduleInterval;
+        this.consumerName = consumerName;
+    }
+
+    /**
+     * 构造函数（无消费者名称）
+     */
+    public BatchConsumerQueueManager(int queueCapacity, int batchSize, int scheduleInterval) {
+        this(queueCapacity, batchSize, scheduleInterval, "unknown");
     }
 
     /**
@@ -60,7 +78,7 @@ public class BatchConsumerQueueManager<T> {
 
         // 初始化定时器
         scheduler = new ScheduledThreadPoolExecutor(1, r -> {
-            Thread thread = new Thread(r, "batch-consumer-scheduler");
+            Thread thread = new Thread(r, "batch-consumer-scheduler-" + consumerName);
             thread.setDaemon(true);
             return thread;
         });
@@ -73,8 +91,8 @@ public class BatchConsumerQueueManager<T> {
                 TimeUnit.SECONDS
         );
 
-        log.info("批量消费队列管理器初始化完成: capacity={}, batchSize={}, interval={}s",
-                queueCapacity, batchSize, scheduleInterval);
+        log.info("[{}] 批量消费队列管理器初始化完成: capacity={}, batchSize={}, interval={}s",
+                consumerName, queueCapacity, batchSize, scheduleInterval);
     }
 
     /**
@@ -87,13 +105,13 @@ public class BatchConsumerQueueManager<T> {
         boolean success = queue.offer(message);
 
         if (!success) {
-            log.warn("队列已满，消息添加失败，将触发立即消费");
+            log.warn("[{}] 队列已满，消息添加失败，将触发立即消费", consumerName);
             return false;
         }
 
-        // 策略1: 检查队列是否快满 (达到批量大小)
+        // 策略1: 检查队列是否达到批量大小
         if (queue.size() >= batchSize) {
-            log.info("队列达到批量大小 {}, 触发批量消费", batchSize);
+            log.info("[{}] 队列达到批量大小 {}, 触发批量消费", consumerName, batchSize);
             consumeImmediately();
         }
 
@@ -110,7 +128,7 @@ public class BatchConsumerQueueManager<T> {
                 consumeImmediately();
                 // 重试添加
                 if (!offer(message)) {
-                    log.error("消息添加失败，即使在消费后: {}", message);
+                    log.error("[{}] 消息添加失败，即使在消费后: {}", consumerName, message);
                     return false;
                 }
             }
@@ -127,7 +145,7 @@ public class BatchConsumerQueueManager<T> {
             return;
         }
 
-        log.info("定时触发批量消费: 当前队列大小={}", size);
+        log.info("[{}] 定时触发批量消费: 当前队列大小={}", consumerName, size);
         doConsume(Math.min(size, batchSize));
     }
 
@@ -140,7 +158,7 @@ public class BatchConsumerQueueManager<T> {
             return;
         }
 
-        log.info("队列满触发批量消费: 当前队列大小={}", size);
+        log.info("[{}] 队列满触发批量消费: 当前队列大小={}", consumerName, size);
         doConsume(Math.min(size, batchSize));
     }
 
@@ -161,12 +179,12 @@ public class BatchConsumerQueueManager<T> {
             // 调用回调函数批量处理
             if (callback != null) {
                 callback.onBatchConsume(batch);
-                log.info("批量消费成功: 本批次处理 {} 条消息", batch.size());
+                log.info("[{}] 批量消费成功: 本批次处理 {} 条消息", consumerName, batch.size());
             } else {
-                log.warn("未设置批量消费回调，消息被丢弃");
+                log.warn("[{}] 未设置批量消费回调，消息被丢弃", consumerName);
             }
         } catch (Exception e) {
-            log.error("批量消费失败: size={}", batch.size(), e);
+            log.error("[{}] 批量消费失败: size={}", consumerName, batch.size(), e);
             // 消费失败，消息重新入队 (或者写入死信队列)
             queue.addAll(batch);
         }
@@ -185,31 +203,33 @@ public class BatchConsumerQueueManager<T> {
     public void flush() {
         int size = queue.size();
         if (size > 0) {
-            log.info("服务关闭，强制刷新队列: size={}", size);
+            log.info("[{}] 服务关闭，强制刷新队列: size={}", consumerName, size);
             doConsume(size);
         }
     }
 
     @PreDestroy
     public void destroy() {
-        log.info("批量消费队列管理器关闭中...");
+        log.info("[{}] 批量消费队列管理器关闭中...", consumerName);
         
         // 关闭定时器
-        scheduler.shutdown();
-        
-        try {
-            if (!scheduler.awaitTermination(10, TimeUnit.SECONDS)) {
+        if (scheduler != null) {
+            scheduler.shutdown();
+            
+            try {
+                if (!scheduler.awaitTermination(10, TimeUnit.SECONDS)) {
+                    scheduler.shutdownNow();
+                }
+            } catch (InterruptedException e) {
                 scheduler.shutdownNow();
+                Thread.currentThread().interrupt();
             }
-        } catch (InterruptedException e) {
-            scheduler.shutdownNow();
-            Thread.currentThread().interrupt();
         }
 
         // 刷新剩余消息
         flush();
         
-        log.info("批量消费队列管理器已关闭");
+        log.info("[{}] 批量消费队列管理器已关闭", consumerName);
     }
 
     /**
@@ -217,6 +237,12 @@ public class BatchConsumerQueueManager<T> {
      */
     @FunctionalInterface
     public interface BatchConsumeCallback<T> {
+        /**
+         * 批量消费消息
+         * 
+         * @param messages 消息列表
+         * @throws Exception 消费异常
+         */
         void onBatchConsume(List<T> messages) throws Exception;
     }
 }

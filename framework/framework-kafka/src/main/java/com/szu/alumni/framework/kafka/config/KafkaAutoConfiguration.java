@@ -1,4 +1,4 @@
-package com.szu.alumni.application.community.kafka.config;
+package com.szu.alumni.framework.kafka.config;
 
 import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
 import org.springframework.context.annotation.Bean;
@@ -10,16 +10,18 @@ import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.listener.ContainerProperties;
 
 /**
- * Kafka 配置类
+ * Kafka 自动配置类
+ * 提供通用的 Kafka 配置
  * 
  * @author SmartAlumniRecord
  */
 @EnableKafka
 @Configuration
-public class KafkaConfig {
+public class KafkaAutoConfiguration {
 
     /**
      * 配置 Kafka 监听容器工厂
+     * 支持批量消费和手动提交
      */
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, Object> kafkaListenerContainerFactory(

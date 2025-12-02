@@ -76,10 +76,10 @@
             <artifactId>framework-cos</artifactId>
         </dependency>
 
-        <!-- Spring Kafka -->
+        <!-- component-kafka (包含 framework-kafka) -->
         <dependency>
-            <groupId>org.springframework.kafka</groupId>
-            <artifactId>spring-kafka</artifactId>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-kafka</artifactId>
         </dependency>
 
         <!-- Spring Cloud Bootstrap (支持 bootstrap.yml) -->

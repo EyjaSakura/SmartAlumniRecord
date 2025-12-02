@@ -1,9 +1,11 @@
-package com.szu.alumni.application.community.kafka.consumer;
+package com.szu.alumni.component.kafka.post.consumer;
 
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.kafka.PostViewMessage;
+import com.szu.alumni.component.kafka.constant.KafkaConstants;
 import com.szu.alumni.component.repository.dao.post.PostDao;
+import com.szu.alumni.framework.kafka.core.BatchConsumerQueueManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 
 /**
  * 帖子浏览 Kafka 消费者
+ * 负责消费浏览相关的 Kafka 消息并同步到数据库
  * 
  * @author SmartAlumniRecord
  */
@@ -46,7 +49,8 @@ public class PostViewKafkaConsumer {
     @PostConstruct
     public void init() {
         // 创建独立的队列管理器实例
-        queueManager = new BatchConsumerQueueManager<PostViewMessage>(queueCapacity, batchSize, scheduleInterval);
+        queueManager = new BatchConsumerQueueManager<PostViewMessage>(
+                queueCapacity, batchSize, scheduleInterval, "PostView");
         queueManager.init();
         
         // 设置批量消费回调
@@ -140,7 +144,7 @@ public class PostViewKafkaConsumer {
 
         if (messageIds.length > 0) {
             // 批量删除标签
-            redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_VIEW, messageIds);
+            redisClient.srem(KafkaConstants.KAFKA_PENDING_SYNC_VIEW, messageIds);
             log.debug("删除浏览同步标签: size={}", messageIds.length);
         }
     }
