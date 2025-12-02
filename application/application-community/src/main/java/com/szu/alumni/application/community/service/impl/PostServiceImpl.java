@@ -33,6 +33,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -51,9 +52,9 @@ public class PostServiceImpl implements PostService {
     private final PostLikeDao postLikeDao;
     private final RedisClient redisClient;
     private final CacheAsyncHelper cacheAsyncHelper;
+    private final KafkaProducerService kafkaProducerService;
     private final RedissonLockTemplate redissonLockTemplate;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
-    private final KafkaProducerService kafkaProducerService;
 
 
     @Override
@@ -188,11 +189,18 @@ public class PostServiceImpl implements PostService {
         // 权限校验：只能编辑自己的帖子
         AssertUtil.isTrue(Objects.equals(post.getUserId(), userId), ResultCode.POST_NOT_AUTHORIZED_TO_DELETE);
         
-        // 软删除
+        // 删除数据库中的记录
         boolean removed = postDao.removeById(post);
         AssertUtil.isTrue(removed, ResultCode.POST_DELETE_ERROR);
-        
-        redisClient.delete(CacheConstants.getPostDetailCacheKey(postId));
+
+        // 删除缓存
+        redisClient.delete(
+                CacheConstants.getPostDetailCacheKey(postId),
+                CacheConstants.getPostViewCountKey(postId),
+                CacheConstants.getPostLikeCountKey(postId),
+                CacheConstants.getPostLikeBitmapKey(postId),
+                CacheConstants.getUserLikePostsKey(userId));
+
         // 记录日志
         log.info("帖子删除成功：postId={}", postId);
     }
@@ -210,49 +218,15 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void likePost(Long postId) {
-        // 获取当前用户ID
-        Long userId = UserContextHolder.getUserId();
-        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
-        
-        // 验证帖子是否存在
-        AssertUtil.isTrue(postDetailCachePenetrationBloomFilter.contains(postId), ResultCode.POST_NOT_FOUND);
-        
-        // 使用Lua脚本原子性执行点赞操作
-        Integer result = redisClient.likePost(postId, userId);
-        
-        // 判断操作结果
-        AssertUtil.isTrue(result == 1, ResultCode.POST_LIKE_ERROR);
-
-        // 发送点赞消息到 Kafka
-        kafkaProducerService.sendLikeMessage(postId, userId, PostActionEnum.LIKE);
-        
-        // 记录日志
-        log.info("点赞成功：userId={}, postId={}", userId, postId);
+        // 点赞操作执行器
+        likeAction(postId, PostActionEnum.LIKE, redisClient::likePost);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void unlikePost(Long postId) {
-        // 获取当前用户ID
-        Long userId = UserContextHolder.getUserId();
-        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
-        
-        // 验证帖子是否存在
-        AssertUtil.isTrue(postDetailCachePenetrationBloomFilter.contains(postId), ResultCode.POST_NOT_FOUND);
-        
-        // 使用Lua脚本原子性执行取消点赞操作（Redis）
-        Integer result = redisClient.unlikePost(postId, userId);
-        
-        // 判断操作结果
-        AssertUtil.isTrue(result == 1, ResultCode.POST_NOT_LIKED);
-
-        // 发送取消点赞消息到 Kafka
-        kafkaProducerService.sendLikeMessage(postId, userId, PostActionEnum.UNLIKE);
-        
-        // 记录日志
-        log.info("取消点赞成功：userId={}, postId={}", userId, postId);
+        // 点赞操作执行器
+        likeAction(postId, PostActionEnum.UNLIKE, redisClient::unlikePost);
     }
 
     @Override
@@ -276,10 +250,8 @@ public class PostServiceImpl implements PostService {
         // 分页处理
         int start = (pageNum - 1) * pageSize;
         int end = Math.min(start + pageSize, postIdList.size());
-        // 如果起始索引超出范围，则返回空结果
-        if (start >= postIdList.size()) {
-            return new PageResult<>(List.of(), (long) postIdList.size(), (long) pageNum, (long) pageSize);
-        }
+        AssertUtil.isTrue(start < end && start < postIdList.size(), ResultCode.POST_MY_LIKE_ERROR);
+
         // 获取分页结果
         List<Long> pagedPostIds = postIdList.subList(start, end);
         
@@ -300,6 +272,35 @@ public class PostServiceImpl implements PostService {
     }
 
     // ================================ 私有方法 ================================
+
+    /**
+     * 点赞操作执行器
+     * @param postId 帖子ID
+     * @param action  操作
+     * @param executor 执行器
+     */
+    private void likeAction(Long postId, PostActionEnum action, BiFunction<Long, Long, Integer> executor) {
+        // 获取当前用户ID
+        Long userId = UserContextHolder.getUserId();
+        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+
+        // 验证帖子是否存在
+        AssertUtil.isTrue(postDetailCachePenetrationBloomFilter.contains(postId), ResultCode.POST_NOT_FOUND);
+
+        // 执行点赞/取消点赞操作
+        Integer result = executor.apply(postId, userId);
+
+        // 判断操作结果
+        ResultCode resultCode = action == PostActionEnum.LIKE ? ResultCode.POST_LIKE_ERROR : ResultCode.POST_NOT_LIKED;
+        AssertUtil.isTrue(result == 1, resultCode);
+
+        // 发送取消点赞消息到 Kafka
+        kafkaProducerService.sendLikeMessage(postId, userId, action);
+
+        // 记录日志
+        log.info("{}成功：userId={}, postId={}", action.getDescription(), userId, postId);
+    }
+
 
     /**
      * 构建帖子数据库实体
@@ -436,13 +437,13 @@ public class PostServiceImpl implements PostService {
 
         // 填充内容预览
         return postEntities.stream()
+                .filter(Objects::nonNull)
                 .map(post -> {
                     PostResponse postResponse = BeanUtil.copyProperties(post, PostResponse.class);
                     return postResponse.setPostId(post.getId())
                             .setIsLiked(longBooleanMap.get(post.getId()))
                             .setContentPreview(FindUtils.truncate(post.getContent(), 100));
-                })
-                .toList();
+                }).toList();
     }
 }
 

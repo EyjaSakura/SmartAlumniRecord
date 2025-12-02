@@ -74,6 +74,7 @@ public enum ResultCode {
     POST_LIKE_ERROR(1115, "点赞失败"),
     POST_NOT_LIKED(1116, "您还没有点赞"),
     POST_UNLIKE_ERROR(1117, "取消点赞失败"),
+    POST_MY_LIKE_ERROR(1118, "获取我的点赞帖子失败"),
 
 
     /**
