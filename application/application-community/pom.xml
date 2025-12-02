@@ -76,6 +76,18 @@
             <artifactId>framework-cos</artifactId>
         </dependency>
 
+        <!-- component-kafka (包含 framework-kafka) -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-kafka</artifactId>
+        </dependency>
+
+        <!-- Spring Cloud Bootstrap (支持 bootstrap.yml) -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-bootstrap</artifactId>
+        </dependency>
+
         <!-- MySQL驱动 -->
         <dependency>
             <groupId>com.mysql</groupId>

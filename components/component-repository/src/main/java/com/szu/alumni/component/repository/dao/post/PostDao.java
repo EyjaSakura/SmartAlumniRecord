@@ -87,5 +87,23 @@ public interface PostDao extends IService<PostEntity> {
      * @return 是否成功
      */
     boolean increaseViewCount(Long postId);
+    
+    /**
+     * 更新帖子点赞数（从 Redis 同步）
+     * 
+     * @param postId 帖子ID
+     * @param likeCount 点赞数
+     * @return 是否成功
+     */
+    boolean updateLikeCount(Long postId, Integer likeCount);
+    
+    /**
+     * 更新帖子浏览量（从 Redis 同步）
+     * 
+     * @param postId 帖子ID
+     * @param viewCount 浏览量
+     * @return 是否成功
+     */
+    boolean updateViewCount(Long postId, Integer viewCount);
 }
 

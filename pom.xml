@@ -104,6 +104,9 @@
         <spring-ai-starter-mcp-server-webflux.version>1.0.3</spring-ai-starter-mcp-server-webflux.version>
         <spring-ai-starter-mcp-client.version>1.0.0</spring-ai-starter-mcp-client.version>
 
+        <!-- Kafka -->
+        <spring-kafka.version>3.3.0</spring-kafka.version>
+
     </properties>
 
     <!-- 依赖版本管理 -->
@@ -350,6 +353,13 @@
                 <version>${redisson.version}</version>
             </dependency>
 
+            <!-- Kafka -->
+            <dependency>
+                <groupId>org.springframework.kafka</groupId>
+                <artifactId>spring-kafka</artifactId>
+                <version>${spring-kafka.version}</version>
+            </dependency>
+
             <!-- Hutool工具类库 -->
             <dependency>
                 <groupId>cn.hutool</groupId>
@@ -487,6 +497,11 @@
                 <artifactId>framework-oss</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.szu.alumni</groupId>
+                <artifactId>framework-kafka</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- 项目内部模块 - components -->
             <dependency>
@@ -522,6 +537,11 @@
             <dependency>
                 <groupId>com.szu.alumni</groupId>
                 <artifactId>component-excel</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.szu.alumni</groupId>
+                <artifactId>component-kafka</artifactId>
                 <version>${project.version}</version>
             </dependency>
 

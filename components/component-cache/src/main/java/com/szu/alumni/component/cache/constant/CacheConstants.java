@@ -53,7 +53,6 @@ public class CacheConstants {
     public static final String POST_DETAIL_LOCK_PREFIX = LOCK_CACHE_PREFIX + "post:detail:";
 
 
-
     // =====================================业务缓存键=========================================
     public static final String USER_PERMISSION_STRING_KEY = USER_CACHE_PREFIX + "permission:";
 

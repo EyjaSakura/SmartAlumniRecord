@@ -923,63 +923,6 @@ public class RedisClient {
         }
     }
 
-    /**
-     * 获取帖子浏览量
-     *
-     * @param postId 帖子ID
-     * @return 浏览量
-     */
-    public Long getPostViewCount(Long postId) {
-        try {
-            String viewKey = CacheConstants.getPostViewCountKey(postId);
-            Object value = redisUtil.get(viewKey);
-            if (value == null) {
-                return 0L;
-            }
-            if (value instanceof Number) {
-                return ((Number) value).longValue();
-            }
-            return Long.parseLong(value.toString());
-        } catch (Exception e) {
-            log.error("获取帖子浏览量失败, postId: {}", postId, e);
-            return 0L;
-        }
-    }
-
-    /**
-     * 设置帖子浏览量
-     *
-     * @param postId    帖子ID
-     * @param viewCount 浏览量
-     * @return 是否成功
-     */
-    public Boolean setPostViewCount(Long postId, Long viewCount) {
-        try {
-            String viewKey = CacheConstants.getPostViewCountKey(postId);
-            return redisUtil.set(viewKey, viewCount.toString(), CacheConstants.ExpireTime.POST_VIEW_COUNT_EXPIRE);
-        } catch (Exception e) {
-            log.error("设置帖子浏览量失败, postId: {}, viewCount: {}", postId, viewCount, e);
-            return false;
-        }
-    }
-
-    /**
-     * 设置帖子点赞数（用于从数据库同步）
-     *
-     * @param postId    帖子ID
-     * @param likeCount 点赞数
-     * @return 是否成功
-     */
-    public Boolean setPostLikeCount(Long postId, Long likeCount) {
-        try {
-            String countKey = CacheConstants.getPostLikeCountKey(postId);
-            return redisUtil.set(countKey, likeCount.toString(), CacheConstants.ExpireTime.POST_LIKE_COUNT_EXPIRE);
-        } catch (Exception e) {
-            log.error("设置帖子点赞数失败, postId: {}, likeCount: {}", postId, likeCount, e);
-            return false;
-        }
-    }
-
     // ========== Bitmap 操作 ==========
 
     /**

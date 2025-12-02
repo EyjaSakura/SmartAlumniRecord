@@ -29,6 +29,7 @@
         <module>framework-excel</module>
         <module>framework-threadpool</module>
         <module>framework-feign</module>
+        <module>framework-kafka</module>
     </modules>
 </project>
 
