@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.annotation.PostConstruct;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -89,15 +90,32 @@ public class PostViewKafkaConsumer {
                     log.debug("更新浏览量: postId={}, count={}", postId, totalViewCount);
                 }
 
-                // 删除同步标签
-                redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_VIEW, postId.toString());
-
             } catch (Exception e) {
                 log.error("更新浏览量失败: postId={}", postId, e);
             }
         }
 
+        // 3. 批量删除同步标签 (使用 messageId)
+        removeSyncTags(messages);
+
         log.info("批量处理浏览消息完成: 更新 {} 个帖子", viewCountMap.size());
+    }
+
+    /**
+     * 删除 Redis 同步标签 (使用 messageId)
+     */
+    private void removeSyncTags(List<PostViewMessage> messages) {
+        // 提取所有 messageId
+        String[] messageIds = messages.stream()
+                .map(PostViewMessage::getMessageId)
+                .filter(Objects::nonNull)
+                .toArray(String[]::new);
+
+        if (messageIds.length > 0) {
+            // 批量删除标签
+            redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_VIEW, messageIds);
+            log.debug("删除浏览同步标签: size={}", messageIds.length);
+        }
     }
 }
 

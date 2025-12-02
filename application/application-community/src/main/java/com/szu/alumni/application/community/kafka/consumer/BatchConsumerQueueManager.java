@@ -1,5 +1,6 @@
 package com.szu.alumni.application.community.kafka.consumer;
 
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -47,6 +48,7 @@ public class BatchConsumerQueueManager<T> {
     /**
      * 批量消费回调接口
      */
+    @Setter
     private BatchConsumeCallback<T> callback;
 
     @PostConstruct
@@ -71,13 +73,6 @@ public class BatchConsumerQueueManager<T> {
 
         log.info("批量消费队列管理器初始化完成: capacity={}, batchSize={}, interval={}s",
                 queueCapacity, batchSize, scheduleInterval);
-    }
-
-    /**
-     * 设置批量消费回调
-     */
-    public void setCallback(BatchConsumeCallback<T> callback) {
-        this.callback = callback;
     }
 
     /**
