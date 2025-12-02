@@ -44,37 +44,44 @@ public class KafkaProducerService {
      * @param action 操作类型 (LIKE/UNLIKE)
      */
     public void sendLikeMessage(Long postId, Long userId, PostActionEnum action) {
+        String messageId = null;
         try {
             // 构建消息
+            messageId = UUID.randomUUID().toString();
             PostLikeMessage message = PostLikeMessage.builder()
                     .postId(postId)
                     .userId(userId)
                     .action(action)
                     .operateTime(LocalDateTime.now())
-                    .messageId(UUID.randomUUID().toString())
+                    .messageId(messageId)
                     .build();
 
-            // 添加 Redis 标签 (待同步标记)
-            redisClient.sset(CacheConstants.KAFKA_PENDING_SYNC_LIKE, Collections.singletonList(postId));
+            // 添加 Redis 标签 (待同步标记) - 使用 messageId 作为唯一标识
+            redisClient.sset(CacheConstants.KAFKA_PENDING_SYNC_LIKE, Collections.singletonList(messageId));
 
             // 异步发送消息 (按 postId 分区)
             CompletableFuture<SendResult<String, Object>> future = 
                     kafkaTemplate.send(likeTopic, postId.toString(), message);
 
             // 异步回调处理
+            String finalMessageId = messageId;
             future.whenComplete((result, ex) -> {
                 if (ex == null) {
-                    log.info("点赞消息发送成功: postId={}, userId={}, action={}, partition={}", 
-                            postId, userId, action, result.getRecordMetadata().partition());
+                    log.info("点赞消息发送成功: postId={}, userId={}, action={}, messageId={}, partition={}", 
+                            postId, userId, action, finalMessageId, result.getRecordMetadata().partition());
                 } else {
-                    log.error("点赞消息发送失败: postId={}, userId={}", postId, userId, ex);
+                    log.error("点赞消息发送失败: postId={}, userId={}, messageId={}", postId, userId, finalMessageId, ex);
                     // 发送失败，移除标签
-                    redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_LIKE, postId.toString());
+                    redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_LIKE, finalMessageId);
                 }
             });
 
         } catch (Exception e) {
-            log.error("发送点赞消息异常: postId={}, userId={}", postId, userId, e);
+            log.error("发送点赞消息异常: postId={}, userId={}, messageId={}", postId, userId, messageId, e);
+            // 异常时也要移除标签
+            if (messageId != null) {
+                redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_LIKE, messageId);
+            }
         }
     }
 
@@ -85,33 +92,40 @@ public class KafkaProducerService {
      * @param userId 用户ID (可选)
      */
     public void sendViewMessage(Long postId, Long userId) {
+        String messageId = null;
         try {
+            messageId = UUID.randomUUID().toString();
             PostViewMessage message = PostViewMessage.builder()
                     .postId(postId)
                     .userId(userId)
                     .increment(1)
                     .operateTime(LocalDateTime.now())
-                    .messageId(UUID.randomUUID().toString())
+                    .messageId(messageId)
                     .build();
 
-            // 添加 Redis 标签
-            redisClient.sset(CacheConstants.KAFKA_PENDING_SYNC_VIEW, Collections.singletonList(postId));
+            // 添加 Redis 标签 - 使用 messageId 作为唯一标识
+            redisClient.sset(CacheConstants.KAFKA_PENDING_SYNC_VIEW, Collections.singletonList(messageId));
 
             // 发送消息
             CompletableFuture<SendResult<String, Object>> future = 
                     kafkaTemplate.send(viewTopic, postId.toString(), message);
 
+            String finalMessageId = messageId;
             future.whenComplete((result, ex) -> {
                 if (ex == null) {
-                    log.debug("浏览消息发送成功: postId={}", postId);
+                    log.debug("浏览消息发送成功: postId={}, messageId={}", postId, finalMessageId);
                 } else {
-                    log.error("浏览消息发送失败: postId={}", postId, ex);
-                    redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_VIEW, postId.toString());
+                    log.error("浏览消息发送失败: postId={}, messageId={}", postId, finalMessageId, ex);
+                    redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_VIEW, finalMessageId);
                 }
             });
 
         } catch (Exception e) {
-            log.error("发送浏览消息异常: postId={}", postId, e);
+            log.error("发送浏览消息异常: postId={}, messageId={}", postId, messageId, e);
+            // 异常时也要移除标签
+            if (messageId != null) {
+                redisClient.srem(CacheConstants.KAFKA_PENDING_SYNC_VIEW, messageId);
+            }
         }
     }
 }
