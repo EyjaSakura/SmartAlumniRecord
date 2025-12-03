@@ -1,4 +1,4 @@
-package com.szu.alumni.application.auth.service;
+package com.szu.alumni.application.manager.service.team;
 
 import com.szu.alumni.component.common.dto.user.request.BindUserAlumniRequest;
 

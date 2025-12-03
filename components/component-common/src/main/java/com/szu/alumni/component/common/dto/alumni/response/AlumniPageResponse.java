@@ -51,6 +51,6 @@ public class AlumniPageResponse {
     @Schema(description = "专业", example = "计算机科学与技术")
     private String major;
 
-    @Schema(description = "是否认证 0 认证 1 未认证", example = "1", allowableValues = {"1", "0"})
+    @Schema(description = "是否认证 0 未认证 1 已认证", example = "1", allowableValues = {"1", "0"})
     private Integer status;
 }

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.manager.service.team.AlumniService;
 import com.szu.alumni.application.manager.service.team.impl.strategy.AlumniImportStrategy;
 import com.szu.alumni.component.aop.annotation.Log;
+import com.szu.alumni.component.common.constant.AlumniStatus;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniPageRequest;
 import com.szu.alumni.component.common.dto.alumni.request.CreateAlumniRequest;
@@ -148,7 +149,7 @@ public class AlumniServiceImpl implements AlumniService {
                 .collegeId(request.getCollegeId())
                 .classId(request.getClassId())
                 .major(request.getMajor())
-                .status(StatusEnum.ENABLE.getCode())
+                .status(AlumniStatus.NOT_VERIFIED.getCode())
                 .build();
         return alumniDao.save(entity);
     }

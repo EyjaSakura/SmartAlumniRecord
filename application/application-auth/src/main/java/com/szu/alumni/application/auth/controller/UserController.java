@@ -1,13 +1,11 @@
 package com.szu.alumni.application.auth.controller;
 
-import com.szu.alumni.application.auth.service.UserAlumniService;
 import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.application.auth.service.PermissionService;
 import com.szu.alumni.application.auth.service.UserRoleService;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
-import com.szu.alumni.component.common.dto.user.request.BindUserAlumniRequest;
 import com.szu.alumni.component.common.dto.user.request.UpdateUserRolesRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
@@ -41,7 +39,6 @@ import java.util.List;
 public class UserController {
 
     private final UserRoleService userRoleService;
-    private final UserAlumniService userAlumniService;
     private final PermissionService permissionService;
     private final UserService userService;
 
@@ -128,16 +125,6 @@ public class UserController {
         return Result.success(userService.getUserInfoById(userId));
     }
 
-    /**
-     * 绑定校友信息
-     * @param request 请求
-     * @return 是否成功
-     */
-    @PostMapping("/bind/alumni")
-    @Operation(summary = "绑定校友信息", description = "绑定校友信息 简单实现")
-    public Result<Boolean> bindAlumni(@RequestBody BindUserAlumniRequest request){
-        return Result.success(userAlumniService.bindAlumni(request));
-    }
 
 }
 
