@@ -84,6 +84,7 @@ public enum ResultCode {
     LOCATION_COORDINATE_INVALID(1203, "经纬度坐标不合法"),
     LOCATION_QUERY_ERROR(1204, "位置查询失败"),
     LOCATION_PRIVACY_UPDATE_ERROR(1205, "隐私设置更新失败"),
+    LOCATION_ALREADY_EXISTS(1206, "位置信息已存在，请使用更新接口"),
 
     /**
      * 数据库错误

@@ -41,10 +41,14 @@ public class LocationServiceImpl implements LocationService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateLocation(LocationUpdateRequest request) {
+    public void addLocation(LocationUpdateRequest request) {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+        
+        // 检查用户是否已有位置信息
+        LocationEntity existing = locationDao.getByUserId(userId);
+        AssertUtil.isTrue(existing == null, ResultCode.LOCATION_ALREADY_EXISTS);
         
         // 验证坐标有效性
         AssertUtil.isTrue(
@@ -53,7 +57,7 @@ public class LocationServiceImpl implements LocationService {
         );
         
         // 记录日志
-        log.info("更新用户位置：userId={}, lng={}, lat={}, city={}", 
+        log.info("添加用户位置：userId={}, lng={}, lat={}, city={}", 
             userId, request.getLongitude(), request.getLatitude(), request.getCity());
         
         // 构建位置实体
@@ -65,14 +69,60 @@ public class LocationServiceImpl implements LocationService {
         double[] fuzzyCoords = GeoUtils.fuzzyLocation(
             request.getLongitude().doubleValue(),
             request.getLatitude().doubleValue(),
-            request.getVisibilityLevel()
+            request.getVisibilityLevel().getValue()
         );
         entity.setFuzzyLongitude(BigDecimal.valueOf(fuzzyCoords[0]));
         entity.setFuzzyLatitude(BigDecimal.valueOf(fuzzyCoords[1]));
         
         // 保存到数据库
-        boolean saved = locationDao.saveOrUpdateByUserId(entity);
+        boolean saved = locationDao.save(entity);
         AssertUtil.isTrue(saved, ResultCode.LOCATION_SAVE_ERROR);
+        
+        // 同步到 Redis GEO
+        syncToRedisGeo(userId, request.getLongitude().doubleValue(), request.getLatitude().doubleValue());
+        
+        log.info("位置添加成功：userId={}", userId);
+    }
+    
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateLocation(LocationUpdateRequest request) {
+        // 获取当前用户ID
+        Long userId = UserContextHolder.getUserId();
+        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+        
+        // 检查用户是否已有位置信息
+        LocationEntity existing = locationDao.getByUserId(userId);
+        AssertUtil.notNull(existing, ResultCode.LOCATION_NOT_FOUND);
+        
+        // 验证坐标有效性
+        AssertUtil.isTrue(
+            GeoUtils.isValidCoordinate(request.getLongitude().doubleValue(), request.getLatitude().doubleValue()),
+            ResultCode.LOCATION_COORDINATE_INVALID
+        );
+        
+        // 记录日志
+        log.info("更新用户位置：userId={}, lng={}, lat={}, city={}", 
+            userId, request.getLongitude(), request.getLatitude(), request.getCity());
+        
+        // 构建位置实体（保留原有ID）
+        LocationEntity entity = BeanUtil.copyProperties(request, LocationEntity.class);
+        entity.setId(existing.getId());
+        entity.setUserId(userId);
+        entity.setIsVisible(existing.getIsVisible()); // 保持原有可见性设置
+        
+        // 计算模糊位置
+        double[] fuzzyCoords = GeoUtils.fuzzyLocation(
+            request.getLongitude().doubleValue(),
+            request.getLatitude().doubleValue(),
+            request.getVisibilityLevel().getValue()
+        );
+        entity.setFuzzyLongitude(BigDecimal.valueOf(fuzzyCoords[0]));
+        entity.setFuzzyLatitude(BigDecimal.valueOf(fuzzyCoords[1]));
+        
+        // 更新数据库
+        boolean updated = locationDao.updateById(entity);
+        AssertUtil.isTrue(updated, ResultCode.LOCATION_UPDATE_ERROR);
         
         // 同步到 Redis GEO
         syncToRedisGeo(userId, request.getLongitude().doubleValue(), request.getLatitude().doubleValue());
@@ -191,7 +241,7 @@ public class LocationServiceImpl implements LocationService {
             double[] fuzzyCoords = GeoUtils.fuzzyLocation(
                 existing.getLongitude().doubleValue(),
                 existing.getLatitude().doubleValue(),
-                request.getVisibilityLevel()
+                request.getVisibilityLevel().getValue()
             );
             existing.setFuzzyLongitude(BigDecimal.valueOf(fuzzyCoords[0]));
             existing.setFuzzyLatitude(BigDecimal.valueOf(fuzzyCoords[1]));

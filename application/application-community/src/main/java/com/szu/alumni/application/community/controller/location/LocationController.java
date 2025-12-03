@@ -31,14 +31,32 @@ public class LocationController {
     private final LocationService locationService;
     
     /**
+     * 添加用户位置（首次添加）
+     * 
+     * @param request 位置添加请求
+     * @return 操作结果
+     */
+    @PostMapping("/add")
+    @RequireLogin
+    @Operation(summary = "添加用户位置", description = "首次添加用户的地理位置信息，如果已存在则返回错误")
+    public Result<Void> addLocation(@Valid @RequestBody LocationUpdateRequest request) {
+        log.info("添加位置请求：lng={}, lat={}, city={}", 
+            request.getLongitude(), request.getLatitude(), request.getCity());
+        
+        locationService.addLocation(request);
+        
+        return Result.success();
+    }
+    
+    /**
      * 更新用户位置
      * 
      * @param request 位置更新请求
      * @return 操作结果
      */
-    @PostMapping("/update")
+    @PutMapping("/update")
     @RequireLogin
-    @Operation(summary = "更新用户位置", description = "更新当前用户的地理位置信息")
+    @Operation(summary = "更新用户位置", description = "更新当前用户的地理位置信息，如果未添加位置则返回错误")
     public Result<Void> updateLocation(@Valid @RequestBody LocationUpdateRequest request) {
         log.info("更新位置请求：lng={}, lat={}, city={}", 
             request.getLongitude(), request.getLatitude(), request.getCity());

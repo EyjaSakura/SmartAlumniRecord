@@ -14,7 +14,16 @@ import java.util.List;
 public interface LocationService {
     
     /**
+     * 添加用户位置（首次添加）
+     * 如果用户已有位置信息，则抛出异常
+     * 
+     * @param request 位置添加请求
+     */
+    void addLocation(LocationUpdateRequest request);
+    
+    /**
      * 更新用户位置
+     * 如果用户没有位置信息，则抛出异常
      * 
      * @param request 位置更新请求
      */
