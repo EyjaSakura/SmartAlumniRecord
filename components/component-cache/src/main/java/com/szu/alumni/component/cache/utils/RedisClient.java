@@ -1088,4 +1088,132 @@ public class RedisClient {
             return 0L;
         }
     }
+
+    // ============================GEO (地理位置)=============================
+
+    /**
+     * 添加地理位置
+     *
+     * @param key       缓存键
+     * @param longitude 经度
+     * @param latitude  纬度
+     * @param member    成员ID
+     * @return 添加成功的数量
+     */
+    public Long geoAdd(String key, double longitude, double latitude, Long member) {
+        try {
+            return redisUtil.geoAdd(key, longitude, latitude, member);
+        } catch (Exception e) {
+            log.error("添加地理位置失败, key: {}, lng: {}, lat: {}, member: {}", key, longitude, latitude, member, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 添加地理位置（带过期时间）
+     *
+     * @param key        缓存键
+     * @param longitude  经度
+     * @param latitude   纬度
+     * @param member     成员ID
+     * @param expireTime 过期时间（秒）
+     * @return 添加成功的数量
+     */
+    public Long geoAdd(String key, double longitude, double latitude, Long member, long expireTime) {
+        try {
+            Long result = redisUtil.geoAdd(key, longitude, latitude, member);
+            if (result != null && result > 0 && expireTime > 0) {
+                redisUtil.expire(key, expireTime);
+            }
+            return result;
+        } catch (Exception e) {
+            log.error("添加地理位置失败(带过期), key: {}, lng: {}, lat: {}, member: {}", 
+                key, longitude, latitude, member, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 查询指定半径内的成员（带距离和数量限制）
+     *
+     * @param key       缓存键
+     * @param longitude 中心点经度
+     * @param latitude  中心点纬度
+     * @param radius    半径（米）
+     * @param count     限制数量
+     * @return 查询结果（成员ID列表）
+     */
+    public List<Long> geoRadiusWithDistance(String key, double longitude, double latitude, double radius, long count) {
+        try {
+            var results = redisUtil.geoRadiusWithLimit(key, longitude, latitude, radius, count);
+            if (results == null || results.getContent().isEmpty()) {
+                return Collections.emptyList();
+            }
+            
+            List<Long> memberIds = new ArrayList<>();
+            for (var result : results.getContent()) {
+                Object member = result.getContent().getName();
+                if (member instanceof Long) {
+                    memberIds.add((Long) member);
+                } else if (member instanceof String) {
+                    try {
+                        memberIds.add(Long.parseLong((String) member));
+                    } catch (NumberFormatException e) {
+                        log.warn("无法转换成员ID: {}", member);
+                    }
+                }
+            }
+            return memberIds;
+        } catch (Exception e) {
+            log.error("查询附近成员失败, key: {}, lng: {}, lat: {}, radius: {}, count: {}", 
+                key, longitude, latitude, radius, count, e);
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * 查询指定半径内的成员（简化版）
+     *
+     * @param key       缓存键
+     * @param longitude 中心点经度
+     * @param latitude  中心点纬度
+     * @param radius    半径（米）
+     * @return 查询结果（成员ID列表）
+     */
+    public List<Long> geoRadius(String key, double longitude, double latitude, double radius) {
+        return geoRadiusWithDistance(key, longitude, latitude, radius, 100);
+    }
+
+    /**
+     * 计算两个成员之间的距离
+     *
+     * @param key     缓存键
+     * @param member1 成员ID1
+     * @param member2 成员ID2
+     * @return 距离（米）
+     */
+    public Double geoDistance(String key, Long member1, Long member2) {
+        try {
+            return redisUtil.geoDistance(key, member1, member2);
+        } catch (Exception e) {
+            log.error("计算距离失败, key: {}, member1: {}, member2: {}", key, member1, member2, e);
+            return null;
+        }
+    }
+
+    /**
+     * 删除地理位置成员
+     *
+     * @param key    缓存键
+     * @param members 成员ID列表
+     * @return 删除的数量
+     */
+    public Long geoRemove(String key, Long... members) {
+        try {
+            return redisUtil.geoRemove(key, (Object[]) members);
+        } catch (Exception e) {
+            log.error("删除地理位置成员失败, key: {}, members: {}", key, Arrays.toString(members), e);
+            return 0L;
+        }
+    }
 }

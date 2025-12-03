@@ -12,6 +12,11 @@ spring:
         server-addr: 49.235.189.33:8848
       config:
         server-addr: 49.235.189.33:8848
+        # 共享配置
+        shared-configs:
+          - data-id: alumni-community-location.yaml
+            group: DEFAULT_GROUP
+            refresh: true
   config:
     import:
       - nacos:application.yml

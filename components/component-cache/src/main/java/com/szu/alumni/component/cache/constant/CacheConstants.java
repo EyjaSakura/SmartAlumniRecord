@@ -91,6 +91,10 @@ public class CacheConstants {
      */
     public static final String POST_DETAIL_CACHE_PREFIX = POST_CACHE_PREFIX + "detail:";
 
+    /**
+     * Redis GEO Key - 存储所有用户的位置
+     */
+    public static final String GEO_KEY = CacheConstants.CACHE_PREFIX + "location:geo";
 
     // =====================================缓存过期时间=========================================
 
@@ -142,6 +146,11 @@ public class CacheConstants {
          * 用户浏览历史过期时间：90天
          */
         public static final long USER_VIEW_HISTORY_EXPIRE = 90 * 24 * 60 * 60;
+
+        /**
+         * 用户位置缓存过期时间：30天
+         */
+        public static final long LOCATION_CACHE_EXPIRE = 30 * 24 * 60 * 60;
     }
 
     /**

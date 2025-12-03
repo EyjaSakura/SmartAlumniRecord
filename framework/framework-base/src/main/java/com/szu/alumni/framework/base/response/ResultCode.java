@@ -33,6 +33,7 @@ public enum ResultCode {
      * 服务端错误
      */
     INTERNAL_SERVER_ERROR(500, "服务器内部错误"),
+    SYSTEM_ERROR(500, "系统错误"),
     SERVICE_UNAVAILABLE(503, "服务暂不可用"),
 
     /**
@@ -76,6 +77,13 @@ public enum ResultCode {
     POST_UNLIKE_ERROR(1117, "取消点赞失败"),
     POST_MY_LIKE_ERROR(1118, "获取我的点赞帖子失败"),
 
+    // 地图位置错误
+    LOCATION_NOT_FOUND(1200, "位置信息不存在"),
+    LOCATION_SAVE_ERROR(1201, "位置保存失败"),
+    LOCATION_UPDATE_ERROR(1202, "位置更新失败"),
+    LOCATION_COORDINATE_INVALID(1203, "经纬度坐标不合法"),
+    LOCATION_QUERY_ERROR(1204, "位置查询失败"),
+    LOCATION_PRIVACY_UPDATE_ERROR(1205, "隐私设置更新失败"),
 
     /**
      * 数据库错误
