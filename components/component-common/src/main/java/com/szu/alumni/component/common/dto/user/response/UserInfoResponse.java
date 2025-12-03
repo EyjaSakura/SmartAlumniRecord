@@ -1,0 +1,106 @@
+package com.szu.alumni.component.common.dto.user.response;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/**
+ * Created by IntelliJ IDEA.
+ *
+ * @Author : Zys
+ * @create 2025/12/3 21:07
+ */
+@Builder
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class UserInfoResponse {
+
+    @Schema(description = "用户ID", example = "1")
+    private Long id;
+
+    @Schema(description = "用户名（唯一）", example = "zhangsan", requiredMode = Schema.RequiredMode.REQUIRED)
+    private String username;
+
+    @Schema(description = "微信小程序OpenID")
+    private String wxOpenid;
+
+    @Schema(description = "昵称", example = "张三")
+    private String nickname;
+
+    @Schema(description = "头像URL", example = "https://example.com/avatar.jpg")
+    private String avatar;
+
+    @Schema(description = "邮箱", example = "zhangsan@example.com")
+    private String email;
+
+    @Schema(description = "手机号", example = "13800138000")
+    private String phone;
+
+    @Schema(description = "性别（0-未知，1-男，2-女）", example = "1", allowableValues = {"0", "1", "2"})
+    private Integer gender;
+
+    // ==================== 校友录相关字段 ====================
+
+    @Schema(description = "真实姓名", example = "张三")
+    private String realName;
+
+    @Schema(description = "用户类型（1-学生，2-教师，3-校友 4-游客 5-管理员）", example = "1", allowableValues = {"1", "2", "3", "4", "5"})
+    private Integer userType;
+
+
+    // ==================== 工作信息 ====================
+
+    @Schema(description = "当前工作单位", example = "腾讯科技")
+    private String companyName;
+
+    @Schema(description = "职位", example = "Java开发工程师")
+    private String jobTitle;
+
+    @Schema(description = "所在行业", example = "互联网")
+    private String industry;
+
+    // ==================== 联系信息 ====================
+
+    @Schema(description = "省份", example = "广东省")
+    private String province;
+
+    @Schema(description = "城市", example = "深圳市")
+    private String city;
+
+    @Schema(description = "区/县", example = "南山区")
+    private String district;
+
+    @Schema(description = "详细地址", example = "科技园路1号")
+    private String address;
+
+    @Schema(description = "经度", example = "113.123456")
+    private BigDecimal longitude;
+
+    @Schema(description = "纬度", example = "23.123456")
+    private BigDecimal latitude;
+
+    // ==================== 个人信息 ====================
+
+    @Schema(description = "个人简介/一句话介绍", example = "热爱编程的开发者")
+    private String bio;
+
+    @Schema(description = "生日", example = "2000-01-01")
+    private LocalDate birthday;
+
+    @Schema(description = "QQ号", example = "123456789")
+    private String qq;
+
+    @Schema(description = "微信号", example = "wechat123")
+    private String wechat;
+
+    // ==================== 权限标识 ====================
+
+    @Schema(description = "管理学院id (0-全部 -1 - 无数据权限 其它对应相应学院id)", example = "0")
+    private Long collegeLeaderId;
+}

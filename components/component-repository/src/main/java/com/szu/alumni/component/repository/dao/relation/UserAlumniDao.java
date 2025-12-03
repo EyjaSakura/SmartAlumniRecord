@@ -23,6 +23,13 @@ public interface UserAlumniDao extends IService<UserAlumniEntity> {
     UserAlumniEntity getByUserIdAndAlumniId(@NotNull Long userId, @NotNull Long alumniId);
 
     /**
+     * 根据用户ID获取用户和校友关系
+     * @param userId 用户ID
+     * @return 用户和校友关系列表
+     */
+    List<Long> selectAlumniIdsByUserId(@NotNull Long userId);
+
+    /**
      * 根据用户ID列表查询用户与校友档案的映射关系
      * @param userIds 用户ID列表
      * @return 用户ID到校友档案ID列表的映射

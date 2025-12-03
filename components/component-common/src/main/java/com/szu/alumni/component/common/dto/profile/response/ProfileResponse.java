@@ -1,9 +1,14 @@
 package com.szu.alumni.component.common.dto.profile.response;
 
+import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
+import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
 
 /**
  * Created by IntelliJ IDEA.
@@ -17,5 +22,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class ProfileResponse {
 
-    private Long id;
+    @Schema(description = "用户信息")
+    private UserInfoResponse userInfo;
+
+    @Schema(description = "校友档案信息")
+    private List<AlumniPageResponse> alumniInfos;
 }

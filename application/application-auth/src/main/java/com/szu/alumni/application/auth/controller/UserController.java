@@ -10,7 +10,7 @@ import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.BindUserAlumniRequest;
 import com.szu.alumni.component.common.dto.user.request.UpdateUserRolesRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
-import com.szu.alumni.component.common.entity.user.UserEntity;
+import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
 import com.szu.alumni.framework.base.response.Result;
@@ -124,8 +124,8 @@ public class UserController {
      */
     @GetMapping("/{userId}")
     @Operation(summary = "获取用户信息", description = "获取用户信息")
-    public Result<UserEntity> getUserById(@PathVariable Long userId){
-        return Result.success(userService.getUserById(userId));
+    public Result<UserInfoResponse> getUserById(@PathVariable Long userId){
+        return Result.success(userService.getUserInfoById(userId));
     }
 
     /**

@@ -8,6 +8,7 @@ import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
+import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.feign.client.manager.AlumniClient;
@@ -109,10 +110,44 @@ public class UserServiceImpl implements UserService {
      * @return 用户信息
      */
     @Override
-    public UserEntity getUserById(Long userId) {
+    public UserInfoResponse getUserInfoById(Long userId) {
         UserEntity user = userDao.getById(userId);
         AssertUtil.notNull(user, "用户不存在");
-        return user;
+        return entityToUserInfoResponse(user);
+    }
+
+    /**
+     * 用户实体转用户信息响应
+     * @param user 用户实体
+     * @return 用户信息响应
+     */
+    public UserInfoResponse entityToUserInfoResponse(UserEntity user) {
+        return UserInfoResponse.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .wxOpenid(user.getWxOpenid())
+                .nickname(user.getNickname())
+                .avatar(user.getAvatar())
+                .email(user.getEmail())
+                .phone(user.getPhone())
+                .gender(user.getGender())
+                .realName(user.getRealName())
+                .userType(user.getUserType())
+                .companyName(user.getCompanyName())
+                .jobTitle(user.getJobTitle())
+                .industry(user.getIndustry())
+                .province(user.getProvince())
+                .city(user.getCity())
+                .district(user.getDistrict())
+                .address(user.getAddress())
+                .longitude(user.getLongitude())
+                .latitude(user.getLatitude())
+                .bio(user.getBio())
+                .birthday(user.getBirthday())
+                .qq(user.getQq())
+                .wechat(user.getWechat())
+                .collegeLeaderId(user.getCollegeLeaderId())
+                .build();
     }
 
 

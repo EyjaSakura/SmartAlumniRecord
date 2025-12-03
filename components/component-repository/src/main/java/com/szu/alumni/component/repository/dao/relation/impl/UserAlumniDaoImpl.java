@@ -34,6 +34,18 @@ public class UserAlumniDaoImpl extends ServiceImpl<UserAlumniMapper, UserAlumniE
     }
 
     /**
+     * 根据用户ID获取用户和校友关系
+     *
+     * @param userId 用户ID
+     * @return 用户和校友关系列表
+     */
+    @Override
+    public List<Long> selectAlumniIdsByUserId(Long userId) {
+        List<UserAlumniEntity> list = lambdaQuery().eq(UserAlumniEntity::getUserId, userId).list();
+        return list.stream().map(UserAlumniEntity::getAlumniId).collect(Collectors.toList());
+    }
+
+    /**
      * 根据用户ID列表查询用户与校友档案的映射关系
      *
      * @param userIds 用户ID列表

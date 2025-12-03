@@ -2,7 +2,7 @@ package com.szu.alumni.application.auth.service;
 
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
-import com.szu.alumni.component.common.entity.user.UserEntity;
+import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 
 /**
@@ -17,7 +17,12 @@ public interface UserService {
      */
     PageResult<NoAdminUserPageResponse> getNoAdminUserPages(UserPagesRequest request);
 
-    UserEntity getUserById(Long userId);
+    /**
+     * 根据用户ID获取用户信息
+     * @param userId 用户ID
+     * @return 用户信息
+     */
+    UserInfoResponse getUserInfoById(Long userId);
 
 
 }
