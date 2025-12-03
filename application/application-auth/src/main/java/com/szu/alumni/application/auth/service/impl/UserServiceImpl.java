@@ -65,13 +65,13 @@ public class UserServiceImpl implements UserService {
                 .distinct()
                 .toList();
 
-        log.info("allAlumniIds: {}", allAlumniIds);
+
         // 通过Feign调用获取校友档案详细信息
         List<AlumniPageResponse> alumniListByIds = new ArrayList<>();
         if (!allAlumniIds.isEmpty()) {
             alumniListByIds = alumniClient.getAlumniListByIds(allAlumniIds).getData();
         }
-        log.info("alumniListByIds: {}", alumniListByIds);
+
 
         // 构建校友档案ID到详细信息的映射
         Map<Long, AlumniPageResponse> alumniIdToInfoMap = alumniListByIds.stream()
