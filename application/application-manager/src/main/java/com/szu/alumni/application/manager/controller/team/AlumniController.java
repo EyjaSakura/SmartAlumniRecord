@@ -1,6 +1,7 @@
 package com.szu.alumni.application.manager.controller.team;
 
 import com.szu.alumni.application.manager.service.team.AlumniService;
+import com.szu.alumni.application.manager.service.team.UserAlumniService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniPageRequest;
@@ -8,6 +9,7 @@ import com.szu.alumni.component.common.dto.alumni.request.CreateAlumniRequest;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniExcelResponse;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.user.request.BindUserAlumniRequest;
 import com.szu.alumni.framework.base.response.Result;
 import com.szu.alumni.framework.excel.annotation.RequestExcel;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,6 +31,7 @@ import java.util.List;
 public class AlumniController {
 
     private final AlumniService alumniService;
+    private final UserAlumniService userAlumniService;
 
     @PostMapping("/page")
     @Operation(summary = "分页查询校友信息")
@@ -67,6 +70,17 @@ public class AlumniController {
     @GetMapping("/name")
     public Result<List<AlumniPageResponse>> getAlumniByName(@RequestParam @Schema(description = "姓名") String name) {
         return Result.success(alumniService.getAlumniByName(name));
+    }
+
+    /**
+     * 绑定校友信息
+     * @param request 请求
+     * @return 是否成功
+     */
+    @PostMapping("/bind/alumni")
+    @Operation(summary = "绑定校友信息", description = "绑定校友信息 简单实现")
+    public Result<Boolean> bindAlumni(@RequestBody BindUserAlumniRequest request){
+        return Result.success(userAlumniService.bindAlumni(request));
     }
 
     /**
