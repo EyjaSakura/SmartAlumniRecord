@@ -1,8 +1,11 @@
 package com.szu.alumni.application.manager.service.team;
 
 import com.szu.alumni.component.common.dto.clazz.request.ClassPagesRequest;
+import com.szu.alumni.component.common.dto.clazz.request.ClassQueryRequest;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
+
+import java.util.List;
 
 /**
  * Created by IntelliJ IDEA.
@@ -37,4 +40,6 @@ public interface ClassService {
      * @return 添加结果
      */
     Boolean addClass(ClassEntity classEntity);
+
+    List<ClassEntity> getClassList(ClassQueryRequest request);
 }

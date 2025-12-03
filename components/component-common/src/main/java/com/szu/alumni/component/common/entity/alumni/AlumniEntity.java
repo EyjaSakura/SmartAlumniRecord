@@ -25,16 +25,16 @@ public class AlumniEntity extends BaseEntity {
     @Schema(description = "学号", example = "2020001001")
     private String number;
 
-    @Schema(description = "身份 1 学生 2 教师 3 其它", example = "1", allowableValues = {"1", "2", "3"})
+    @Schema(description = "身份 1 学生 2 教师 3 校友", example = "1", allowableValues = {"1", "2", "3"})
     private Integer identity;
 
     @Schema(description = "入学年份", example = "2020")
     private Integer grade;
 
-    @Schema(description = "学院", example = "计算机学院")
+    @Schema(description = "学院", example = "1")
     private Long collegeId;
 
-    @Schema(description = "班级", example = "计算机2020级1班")
+    @Schema(description = "班级", example = "1")
     private Long classId;
 
     @Schema(description = "专业", example = "计算机科学与技术")

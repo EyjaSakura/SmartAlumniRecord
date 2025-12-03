@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.manager.service.team.ClassService;
 import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.common.dto.clazz.request.ClassPagesRequest;
+import com.szu.alumni.component.common.dto.clazz.request.ClassQueryRequest;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
@@ -12,6 +13,8 @@ import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * Created by IntelliJ IDEA.
@@ -81,5 +84,10 @@ public class ClassServiceImpl implements ClassService {
 
         AssertUtil.isTrue(requestCollegeId.equals(collegeLeaderId) || collegeLeaderId == 0L, "无权限向该学院添加班级");
         return classDao.save(classEntity);
+    }
+
+    @Override
+    public List<ClassEntity> getClassList(ClassQueryRequest request) {
+        return classDao.listByQueryRequest(request);
     }
 }

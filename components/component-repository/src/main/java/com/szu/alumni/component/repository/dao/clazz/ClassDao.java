@@ -3,6 +3,7 @@ package com.szu.alumni.component.repository.dao.clazz;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.szu.alumni.component.common.dto.clazz.request.ClassPagesRequest;
+import com.szu.alumni.component.common.dto.clazz.request.ClassQueryRequest;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 
 import java.util.List;
@@ -44,5 +45,13 @@ public interface ClassDao extends IService<ClassEntity> {
      * @return 班级
      */
     List<ClassEntity> listEnabledClass();
+
+    /**
+     * 根据查询条件查询班级列表
+     *
+     * @param request 查询条件
+     * @return 班级列表
+     */
+    List<ClassEntity> listByQueryRequest(ClassQueryRequest request);
 }
 

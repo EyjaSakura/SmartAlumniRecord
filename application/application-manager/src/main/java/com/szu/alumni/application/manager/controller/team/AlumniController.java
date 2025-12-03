@@ -3,12 +3,19 @@ package com.szu.alumni.application.manager.controller.team;
 import com.szu.alumni.application.manager.service.team.AlumniService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
+import com.szu.alumni.component.common.dto.alumni.request.AlumniPageRequest;
+import com.szu.alumni.component.common.dto.alumni.request.CreateAlumniRequest;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniExcelResponse;
+import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
+import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.framework.base.response.Result;
 import com.szu.alumni.framework.excel.annotation.RequestExcel;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,15 +33,33 @@ public class AlumniController {
 
     private final AlumniService alumniService;
 
+    @PostMapping("/page")
+    @Operation(summary = "分页查询校友信息")
+    public Result<PageResult<AlumniPageResponse>> getAlumniPage(@RequestBody AlumniPageRequest request){
+        return Result.success(alumniService.getAlumniPage(request));
+    }
+
     /**
      * 批量上传校友信息
      * @param alumniList 校友信息 excel导入
      * @return 错误信息
      */
     @PostMapping("/batch")
+    @Operation(summary = "批量导入校友信息")
     public Result<AlumniExcelResponse> batchAddAlumni(@RequestExcel List<AlumniExcelRequest> alumniList) {
         AlumniExcelResponse alumniExcelResponse = alumniService.batchAddAlumni(alumniList);
         return Result.success(alumniExcelResponse);
+    }
+
+    /**
+     *  添加校友信息
+     * @param request 新增的校友信息
+     * @return 是否成功
+     */
+    @PostMapping("")
+    @Operation(summary = "添加校友信息")
+    public Result<Boolean> addAlumni(@RequestBody CreateAlumniRequest request) {
+        return Result.status(alumniService.addAlumni(request));
     }
 
 

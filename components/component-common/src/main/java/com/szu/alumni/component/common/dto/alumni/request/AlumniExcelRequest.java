@@ -31,7 +31,7 @@ public class AlumniExcelRequest implements Serializable {
     private String number;
 
     @ExcelProperty("身份")
-    @Schema(description = "身份")
+    @Schema(description = "身份", example = "学生 ,教师 , 校友")
     @DictTypeProperty("identity")
     private String identity;
 

@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.component.common.dto.clazz.request.ClassPagesRequest;
+import com.szu.alumni.component.common.dto.clazz.request.ClassQueryRequest;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.common.enums.StatusEnum;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
@@ -64,6 +65,24 @@ public class ClassDaoImpl extends ServiceImpl<ClassMapper, ClassEntity> implemen
         return lambdaQuery()
                 .select(ClassEntity::getId, ClassEntity::getClassName, ClassEntity::getGrade)
                 .eq(ClassEntity::getStatus, StatusEnum.ENABLE.getCode())
+                .list();
+    }
+
+    /**
+     * 根据查询条件查询班级列表
+     *
+     * @param request 查询条件
+     * @return 班级列表
+     */
+    @Override
+    public List<ClassEntity> listByQueryRequest(ClassQueryRequest request) {
+        // 创建查询条件
+        return lambdaQuery()
+                .eq(request.getCollegeId() != null, ClassEntity::getCollegeId, request.getCollegeId())
+                .eq(request.getGrade() != null, ClassEntity::getGrade, request.getGrade())
+                .eq(request.getClassType() != null, ClassEntity::getClassType, request.getClassType())
+                .like(StrUtil.isNotBlank(request.getClassName()), ClassEntity::getClassName, request.getClassName())
+                .like(StrUtil.isNotBlank(request.getMajor()), ClassEntity::getMajor, request.getMajor())
                 .list();
     }
 }
