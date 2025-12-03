@@ -46,4 +46,11 @@ public class AlumniDaoImpl extends ServiceImpl<AlumniMapper, AlumniEntity> imple
         return lambdaQuery()
                 .eq(AlumniEntity::getName, name).list();
     }
+
+    @Override
+    public List<AlumniEntity> getAlumniListByIds(List<Long> ids) {
+        return lambdaQuery()
+                .in(AlumniEntity::getId, ids)
+                .list();
+    }
 }

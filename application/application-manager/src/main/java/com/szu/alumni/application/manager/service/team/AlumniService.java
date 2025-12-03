@@ -22,4 +22,6 @@ public interface AlumniService {
     PageResult<AlumniPageResponse> getAlumniPage(AlumniPageRequest request);
 
     List<AlumniPageResponse> getAlumniByName(String name);
+
+    List<AlumniPageResponse> getAlumniListByIds(List<Long> ids);
 }

@@ -4,20 +4,28 @@ import cn.hutool.crypto.digest.DigestUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.common.constant.SystemConstants;
+import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
-import com.szu.alumni.component.common.dto.user.response.UserPageResponse;
-import com.szu.alumni.component.common.entity.role.RoleEntity;
+import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.feign.client.manager.AlumniClient;
+import com.szu.alumni.component.repository.dao.relation.UserAlumniDao;
 import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
 import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
+import com.szu.alumni.framework.base.response.Result;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -31,51 +39,67 @@ import java.util.stream.Collectors;
 public class UserServiceImpl implements UserService {
 
     private final UserDao userDao;
-    private final UserRoleDao userRoleDao;
-    private final RoleDao roleDao;
+    private final UserAlumniDao userAlumniDao;
+    private final AlumniClient alumniClient;
+
 
     /**
-     * 获取用户分页信息
-     * 返回基本信息+角色信息
+     * 获取用户分页信息 不含管理员
+     * 返回基本信息 + 校友档案信息
      * @param request 请求参数
      * @return 分页结果
      */
     @Override
-    public PageResult<UserPageResponse> getUserPages(UserPagesRequest request) {
+    public PageResult<NoAdminUserPageResponse> getNoAdminUserPages(UserPagesRequest request) {
         // 调用 UserDao 的分页查询方法
-        Page<UserEntity> page = userDao.selectUserPages(request);
+        Page<UserEntity> page = userDao.selectNoAdminUserPages(request);
 
-        // 获取所有角色
-        List<RoleEntity> roleEntityList = roleDao.list();
+        // 收集本次用户id列表 查询对应的校友档案信息id
+        List<Long> userIdList = page.getRecords().stream().map(UserEntity::getId).toList();
+        Map<Long, List<Long>> userIdToAlumniIdsMap = userAlumniDao.selectUserIdToAlumniIdsMap(userIdList);
 
-        // 将 UserEntity 转换为 UserPageResponse
-        List<UserPageResponse> userPageResponseList = page.getRecords().stream()
-                .map(userEntity -> {
-                    UserPageResponse vo = new UserPageResponse();
-                    vo.setId(userEntity.getId());
-                    vo.setUsername(userEntity.getUsername());
-                    vo.setWxMpCode(userEntity.getWxOpenid());
-                    vo.setAvatar(userEntity.getAvatar());
-                    vo.setUserType(userEntity.getUserType());
-                    // 获取用户角色
-                    List<Long> userRoles = userRoleDao.listRoleIdsByUserId(userEntity.getId());
-                    List<RoleResponse> roleResponses = roleEntityList.stream()
-                            .filter(role -> userRoles.contains(role.getId()))
-                            .map(role -> {
-                                RoleResponse response = new RoleResponse();
-                                response.setId(role.getId());
-                                response.setRoleCode(role.getRoleCode());
-                                response.setRoleName(role.getRoleName());
-                                return response;
-                            })
-                            .toList();
-                    vo.setRoles(roleResponses);
-                    return vo;
-                })
-                .collect(Collectors.toList());
+        // 收集所有需要的校友档案ID
+        List<Long> allAlumniIds = userIdToAlumniIdsMap.values().stream()
+                .flatMap(List::stream)
+                .distinct()
+                .toList();
+
+        log.info("allAlumniIds: {}", allAlumniIds);
+        // 通过Feign调用获取校友档案详细信息
+        List<AlumniPageResponse> alumniListByIds = new ArrayList<>();
+        if (!allAlumniIds.isEmpty()) {
+            alumniListByIds = alumniClient.getAlumniListByIds(allAlumniIds).getData();
+        }
+        log.info("alumniListByIds: {}", alumniListByIds);
+
+        // 构建校友档案ID到详细信息的映射
+        Map<Long, AlumniPageResponse> alumniIdToInfoMap = alumniListByIds.stream()
+                .collect(Collectors.toMap(AlumniPageResponse::getId, Function.identity()));
 
         // 构造返回结果
-        return new PageResult<UserPageResponse>(userPageResponseList, page.getTotal(), page.getCurrent(), page.getSize());
+        List<NoAdminUserPageResponse> noAdminUserPageResponseList = page.getRecords().stream()
+                .map(userEntity -> {
+                    Long userId = userEntity.getId();
+                    List<Long> alumniIds = userIdToAlumniIdsMap.getOrDefault(userId, new ArrayList<>());
+                    List<AlumniPageResponse> alumniInfos = alumniIds.stream()
+                            .map(alumniIdToInfoMap::get)
+                            .filter(Objects::nonNull)
+                            .toList();
+                    return NoAdminUserPageResponse.builder()
+                            .id(userId)
+                            .username(userEntity.getUsername())
+                            .realName(userEntity.getRealName())
+                            .gender(userEntity.getGender())
+                            .avatar(userEntity.getAvatar())
+                            .userType(userEntity.getUserType())
+                            .email(userEntity.getEmail())
+                            .phone(userEntity.getPhone())
+                            .companyName(userEntity.getCompanyName())
+                            .alumniInfos(alumniInfos)
+                            .build();
+                })
+                .collect(Collectors.toList());
+        return new PageResult<NoAdminUserPageResponse>(noAdminUserPageResponseList, page.getTotal(), page.getCurrent(), page.getSize());
 
     }
 
@@ -91,18 +115,5 @@ public class UserServiceImpl implements UserService {
         return user;
     }
 
-    /**
-     * 重置密码
-     * 重置密码为默认密码 SystemConstants.DEFAULT_RESET_PASSWORD
-     * @param userId 用户ID
-     * @return 重置结果
-     */
-    @Override
-    public Boolean resetPassword(Long userId) {
-        UserEntity user = userDao.getById(userId);
-        AssertUtil.notNull(user, "用户不存在");
-        user.setPassword(DigestUtil.md5Hex(SystemConstants.DEFAULT_RESET_PASSWORD));
-        return userDao.updateById(user);
-    }
 
 }

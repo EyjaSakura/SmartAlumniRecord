@@ -6,6 +6,11 @@ import com.szu.alumni.component.repository.dao.relation.UserAlumniDao;
 import com.szu.alumni.component.repository.mapper.UserAlumniMapper;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 /**
  * Created by IntelliJ IDEA.
  *
@@ -14,11 +19,42 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class UserAlumniDaoImpl extends ServiceImpl<UserAlumniMapper, UserAlumniEntity> implements UserAlumniDao {
+    /**
+     * 根据用户ID和校友ID获取用户和校友关系
+     * @param userId 用户ID
+     * @param alumniId 校友ID
+     * @return 用户和校友关系
+     */
     @Override
     public UserAlumniEntity getByUserIdAndAlumniId(Long userId, Long alumniId) {
         return lambdaQuery()
                 .eq(UserAlumniEntity::getUserId, userId)
                 .eq(UserAlumniEntity::getAlumniId, alumniId)
                 .one();
+    }
+
+    /**
+     * 根据用户ID列表查询用户与校友档案的映射关系
+     *
+     * @param userIds 用户ID列表
+     * @return 用户ID到校友档案ID列表的映射
+     */
+    @Override
+    public Map<Long, List<Long>> selectUserIdToAlumniIdsMap(List<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        // 查询用户与校友档案的关系
+        List<UserAlumniEntity> relations = lambdaQuery()
+                .in(UserAlumniEntity::getUserId, userIds)
+                .list();
+
+        // 按用户ID分组，收集对应的校友档案ID列表
+        return relations.stream()
+                .collect(Collectors.groupingBy(
+                        UserAlumniEntity::getUserId,
+                        Collectors.mapping(UserAlumniEntity::getAlumniId, Collectors.toList())
+                ));
     }
 }

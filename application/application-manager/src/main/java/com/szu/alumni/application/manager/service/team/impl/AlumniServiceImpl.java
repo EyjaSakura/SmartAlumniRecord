@@ -144,6 +144,7 @@ public class AlumniServiceImpl implements AlumniService {
                 .number(request.getNumber())
                 .identity(request.getIdentity())
                 .grade(request.getGrade())
+                .alumniType(request.getAlumniType())
                 .collegeId(request.getCollegeId())
                 .classId(request.getClassId())
                 .major(request.getMajor())
@@ -160,34 +161,45 @@ public class AlumniServiceImpl implements AlumniService {
     @Override
     public PageResult<AlumniPageResponse> getAlumniPage(AlumniPageRequest request) {
         Page<AlumniEntity> alumniPage = alumniDao.getAlumniPage(request);
-        List<AlumniPageResponse> alumniPageResponses = alumniPage.getRecords().stream()
-                .map(entity -> AlumniPageResponse.builder()
-                        .id(entity.getId())
-                        .name(entity.getName())
-                        .number(entity.getNumber())
-                        .identity(entity.getIdentity())
-                        .grade(entity.getGrade())
-                        .collegeName(entity.getCollegeId()!= null?collegeDao.getById(entity.getCollegeId()).getCollegeName(): null)
-                        .collegeId(entity.getCollegeId())
-                        .className(entity.getClassId()!= null?classDao.getById(entity.getClassId()).getClassName(): null)
-                        .classId(entity.getClassId())
-                        .major(entity.getMajor())
-                        .status(entity.getStatus())
-                        .build()
-                )
-                .toList();
+        List<AlumniPageResponse> alumniPageResponses = buildAlumniPageResponseList(alumniPage.getRecords());
         return new PageResult<>(alumniPageResponses, alumniPage.getTotal(), request.getCurrent(), request.getSize(), alumniPage.getPages());
     }
 
+    /**
+     * 通过姓名获取校友信息
+     * @param name 名称
+     * @return 校友信息列表
+     */
     @Override
     public List<AlumniPageResponse> getAlumniByName(String name) {
         List<AlumniEntity> alumniEntities = alumniDao.getAlumniByName(name);
+        return buildAlumniPageResponseList(alumniEntities);
+    }
+
+    /**
+     * 通过id列表获取校友信息列表
+     * @param ids id列表
+     * @return 校友信息列表
+     */
+    @Override
+    public List<AlumniPageResponse> getAlumniListByIds(List<Long> ids) {
+        List<AlumniEntity> alumniEntities = alumniDao.getAlumniListByIds(ids);
+        return buildAlumniPageResponseList(alumniEntities);
+    }
+
+    /**
+     * 通过实体 构建校友信息相应列表
+     * @param alumniEntities 校友信息实体列表
+     * @return 校友信息相应列表
+     */
+    public List<AlumniPageResponse> buildAlumniPageResponseList(List<AlumniEntity> alumniEntities) {
         return alumniEntities.stream().map(entity -> AlumniPageResponse.builder()
                 .id(entity.getId())
                 .name(entity.getName())
                 .number(entity.getNumber())
                 .identity(entity.getIdentity())
                 .grade(entity.getGrade())
+                .alumniType(entity.getAlumniType())
                 .collegeName(entity.getCollegeId()!= null?collegeDao.getById(entity.getCollegeId()).getCollegeName(): null)
                 .collegeId(entity.getCollegeId())
                 .className(entity.getClassId()!= null?classDao.getById(entity.getClassId()).getClassName(): null)

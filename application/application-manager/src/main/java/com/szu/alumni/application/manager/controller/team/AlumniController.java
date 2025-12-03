@@ -69,5 +69,15 @@ public class AlumniController {
         return Result.success(alumniService.getAlumniByName(name));
     }
 
+    /**
+     *  根据id列表查询校友信息
+     * @param ids id列表
+     * @return  校友信息
+     */
+    @PostMapping("/list")
+    public Result<List<AlumniPageResponse>> getAlumniListByIds(@RequestBody List<Long> ids) {
+        return Result.success(alumniService.getAlumniListByIds(ids));
+    }
+
 
 }

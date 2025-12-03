@@ -31,6 +31,9 @@ public class AlumniEntity extends BaseEntity {
     @Schema(description = "入学年份", example = "2020")
     private Integer grade;
 
+    @Schema(description = "本校学历 0 - 无 1 - 本科 2 - 硕士 3 - 博士", example = "1", allowableValues = {"1", "2", "3", "0"})
+    private Integer alumniType;
+
     @Schema(description = "学院", example = "1")
     private Long collegeId;
 

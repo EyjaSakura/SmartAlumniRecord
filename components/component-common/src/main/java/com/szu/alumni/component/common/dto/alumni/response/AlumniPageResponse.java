@@ -1,8 +1,10 @@
 package com.szu.alumni.component.common.dto.alumni.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * Created by IntelliJ IDEA.
@@ -12,6 +14,8 @@ import lombok.Data;
  */
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class AlumniPageResponse {
 
     @Schema(description = "id")
@@ -28,6 +32,9 @@ public class AlumniPageResponse {
 
     @Schema(description = "入学年份", example = "2020")
     private Integer grade;
+
+    @Schema(description = "本校学历 0 - 未知 1 - 本科 2 - 硕士 3 - 博士", example = "1", allowableValues = {"1", "2", "3", "0"})
+    private Integer alumniType;
 
     @Schema(description = "学院名称", example = "计算机与软件学院")
     private String collegeName;
