@@ -3,12 +3,16 @@ package com.szu.alumni.application.manager.controller.team;
 import com.szu.alumni.application.manager.service.team.ClassService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.clazz.request.ClassPagesRequest;
+import com.szu.alumni.component.common.dto.clazz.request.ClassQueryRequest;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.framework.base.response.Result;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 班级相关信息 班级控制器
@@ -64,5 +68,16 @@ public class ClassController {
     @RequirePermission("class:update")
     public Result<Boolean> updateClass(@RequestBody ClassEntity classEntity) {
         return classService.updateClass(classEntity)?Result.success(true):Result.fail();
+    }
+
+    /**
+     * 根据自由组合的查询条件 获取班级列表
+     * @param request 查询条件
+     * @return 班级列表
+     */
+    @GetMapping("/list")
+    @Operation(summary = "根据自由组合的查询条件 获取班级列表")
+    public Result<List<ClassEntity>> getClassList(@RequestBody ClassQueryRequest request) {
+        return Result.success(classService.getClassList(request));
     }
 }

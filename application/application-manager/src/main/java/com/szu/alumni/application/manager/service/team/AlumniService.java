@@ -1,7 +1,11 @@
 package com.szu.alumni.application.manager.service.team;
 
 import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
+import com.szu.alumni.component.common.dto.alumni.request.AlumniPageRequest;
+import com.szu.alumni.component.common.dto.alumni.request.CreateAlumniRequest;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniExcelResponse;
+import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
+import com.szu.alumni.component.common.dto.page.PageResult;
 
 import java.util.List;
 
@@ -12,4 +16,8 @@ import java.util.List;
  */
 public interface AlumniService {
     AlumniExcelResponse batchAddAlumni(List<AlumniExcelRequest> alumniList);
+
+    boolean addAlumni(CreateAlumniRequest request);
+
+    PageResult<AlumniPageResponse> getAlumniPage(AlumniPageRequest request);
 }

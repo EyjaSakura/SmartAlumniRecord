@@ -1,10 +1,17 @@
 package com.szu.alumni.application.manager.service.team.impl;
 
 
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.manager.service.team.AlumniService;
+import com.szu.alumni.application.manager.service.team.impl.strategy.AlumniImportStrategy;
 import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
+import com.szu.alumni.component.common.dto.alumni.request.AlumniPageRequest;
+import com.szu.alumni.component.common.dto.alumni.request.CreateAlumniRequest;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniExcelResponse;
+import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
+import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.alumni.AlumniEntity;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
@@ -12,6 +19,8 @@ import com.szu.alumni.component.common.enums.StatusEnum;
 import com.szu.alumni.component.repository.dao.alumni.AlumniDao;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
 import com.szu.alumni.component.repository.dao.college.CollegeDao;
+import com.szu.alumni.framework.base.util.AssertUtil;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,6 +28,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -34,6 +44,17 @@ public class AlumniServiceImpl implements AlumniService {
     private final CollegeDao collegeDao;
     private final ClassDao classDao;
     private final AlumniDao alumniDao;
+    // 注入所有策略实现
+    private final List<AlumniImportStrategy> strategies;
+
+    // 策略映射缓存
+    private Map<Integer, AlumniImportStrategy> strategyMap;
+
+    @PostConstruct
+    public void initStrategyMap() {
+        strategyMap = strategies.stream()
+                .collect(Collectors.toMap(AlumniImportStrategy::getIdentityType, Function.identity()));
+    }
 
     /**
      * 批量导入校友信息
@@ -69,41 +90,90 @@ public class AlumniServiceImpl implements AlumniService {
 
         // 校验每个校友数据的学院信息 分离合法和非法数据
         for (AlumniExcelRequest alumni : alumniList) {
-            AlumniEntity existAlumni = alumniDao.selectOneByNumber(alumni.getNumber());
-            if (existAlumni != null) {
-                errorLine.add(alumni.getLineNumber());
-                errorMessages.add("行号:" + alumni.getLineNumber() + "学号 " + alumni.getNumber() + "档案信息已存在");
-                continue;
-            }
-            String collegeName = alumni.getCollegeName();
-            Long collegeId = collegeNameIdMap.get(collegeName);
-            String classKey = alumni.getClassName() + alumni.getGrade();
-            Long classId = classNameGradeIdMap.get(classKey);
-            if (collegeId == null) {
-                errorLine.add(alumni.getLineNumber());
-                errorMessages.add("行号:" + alumni.getLineNumber() + "学院名称 " + collegeName + " 不存在");
-            } else if (classId == null) {
-                errorLine.add(alumni.getLineNumber());
-                errorMessages.add("行号:" + alumni.getLineNumber() + "班级名称 " + classKey + " 不存在");
-            } else {
-                // 转换为 AlumniEntity
-                AlumniEntity alumniEntity = AlumniEntity.builder()
-                        .name(alumni.getName())
-                        .number(alumni.getNumber())
-                        .identity(Integer.valueOf(alumni.getIdentity()))
-                        .grade(alumni.getGrade())
-                        .collegeId(collegeId)
-                        .classId(classId)
-                        .major(alumni.getMajor())
-                        .status(StatusEnum.ENABLE.getCode()) // 默认未认证状态
-                        .build();
+            AlumniEntity alumniEntity = processAlumni(alumni, collegeNameIdMap, classNameGradeIdMap, errorLine, errorMessages);
+            if(alumniEntity != null)
                 alumniDao.save(alumniEntity);
-            }
         }
         return AlumniExcelResponse.builder()
                 .hasError(!errorLine.isEmpty())
                 .errorLine(errorLine)
                 .errorMessages(errorMessages)
                 .build();
+    }
+
+    /**
+     * 处理校友数据
+     */
+    private AlumniEntity processAlumni(AlumniExcelRequest alumni,
+                                       Map<String, Long> collegeNameIdMap,
+                                       Map<String, Long> classNameGradeIdMap,
+                                       List<Integer> errorLine,
+                                       List<String> errorMessages){
+        // 检查学号是否已存在
+        AlumniEntity existAlumni = alumniDao.selectOneByNumber(alumni.getNumber());
+        if (existAlumni != null) {
+            errorLine.add(alumni.getLineNumber());
+            errorMessages.add("行号:" + alumni.getLineNumber() + "学号/工号 " + alumni.getNumber() + "档案信息已存在");
+            return null;
+        }
+
+        // 根据身份类型选择相应策略
+        int identity = Integer.parseInt(alumni.getIdentity());
+        AlumniImportStrategy strategy = strategyMap.get(identity);
+
+        if (strategy != null) {
+            return strategy.process(alumni, collegeNameIdMap, classNameGradeIdMap, errorLine, errorMessages);
+        } else {
+            errorLine.add(alumni.getLineNumber());
+            errorMessages.add("行号:" + alumni.getLineNumber() + "不支持的身份类型: " + identity);
+        }
+        return null;
+    }
+
+    /**
+     * 添加校友信息
+     * @param request 创建校友信息
+     * @return 添加成功
+     */
+    @Override
+    public boolean addAlumni(CreateAlumniRequest request) {
+        AlumniEntity alumniEntity = alumniDao.selectOneByNumber(request.getNumber());
+        AssertUtil.isNull(alumniEntity, "学号 " + request.getNumber() + "档案信息已存在");
+        AlumniEntity entity = AlumniEntity.builder()
+                .name(request.getName())
+                .number(request.getNumber())
+                .identity(request.getIdentity())
+                .grade(request.getGrade())
+                .collegeId(request.getCollegeId())
+                .classId(request.getClassId())
+                .major(request.getMajor())
+                .status(StatusEnum.ENABLE.getCode())
+                .build();
+        return alumniDao.save(entity);
+    }
+
+    /**
+     * 获取校友信息分页
+     * @param request 分页参数
+     * @return 分页结果
+     */
+    @Override
+    public PageResult<AlumniPageResponse> getAlumniPage(AlumniPageRequest request) {
+        Page<AlumniEntity> alumniPage = alumniDao.getAlumniPage(request);
+        List<AlumniPageResponse> alumniPageResponses = alumniPage.getRecords().stream()
+                .map(entity -> AlumniPageResponse.builder()
+                        .id(entity.getId())
+                        .name(entity.getName())
+                        .number(entity.getNumber())
+                        .identity(entity.getIdentity())
+                        .grade(entity.getGrade())
+                        .collegeId(entity.getCollegeId())
+                        .classId(entity.getClassId())
+                        .major(entity.getMajor())
+                        .status(entity.getStatus())
+                        .build()
+                )
+                .toList();
+        return new PageResult<>(alumniPageResponses, alumniPage.getTotal(), request.getCurrent(), request.getSize(), alumniPage.getPages());
     }
 }
