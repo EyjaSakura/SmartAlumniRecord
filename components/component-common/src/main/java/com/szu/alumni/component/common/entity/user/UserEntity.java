@@ -55,20 +55,9 @@ public class UserEntity extends BaseEntity {
     @Schema(description = "真实姓名", example = "张三")
     private String realName;
 
-    @Schema(description = "学号/工号", example = "2020001")
-    private String studentId;
-
     @Schema(description = "用户类型（1-学生，2-教师，3-校友 4-游客 5-管理员）", example = "1", allowableValues = {"1", "2", "3", "4", "5"})
     private Integer userType;
 
-    @Schema(description = "入学年份", example = "2020")
-    private Integer admissionYear;
-
-    @Schema(description = "毕业年份", example = "2024")
-    private Integer graduationYear;
-
-    @Schema(description = "专业", example = "计算机科学与技术")
-    private String major;
 
     // ==================== 工作信息 ====================
     

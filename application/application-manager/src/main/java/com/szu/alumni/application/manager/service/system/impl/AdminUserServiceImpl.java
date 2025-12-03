@@ -12,7 +12,6 @@ import com.szu.alumni.component.common.dto.user.request.AdminUserUpdateRequest;
 import com.szu.alumni.component.common.dto.user.request.CreateCollegeAdminRequest;
 import com.szu.alumni.component.common.dto.user.response.AdminUserDetailsResponse;
 import com.szu.alumni.component.common.dto.user.response.AdminUserPageResponse;
-import com.szu.alumni.component.common.dto.user.response.UserPageResponse;
 import com.szu.alumni.component.common.entity.relation.UserRoleEntity;
 import com.szu.alumni.component.common.entity.role.RoleEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
@@ -20,14 +19,12 @@ import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
 import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.component.repository.dao.user.AdminUserDao;
 import com.szu.alumni.framework.base.util.AssertUtil;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Created by IntelliJ IDEA.

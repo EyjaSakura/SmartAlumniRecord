@@ -1,16 +1,18 @@
 package com.szu.alumni.application.auth.controller;
 
+import com.szu.alumni.application.auth.service.UserAlumniService;
 import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.application.auth.service.PermissionService;
 import com.szu.alumni.application.auth.service.UserRoleService;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
+import com.szu.alumni.component.common.dto.user.request.BindUserAlumniRequest;
 import com.szu.alumni.component.common.dto.user.request.UpdateUserRolesRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
-import com.szu.alumni.component.common.entity.user.UserEntity;
+import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.dto.user.response.UserPageResponse;
+import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -25,6 +27,7 @@ import java.util.List;
 /**
  * 用户管理控制器
  * 提供用户-角色关联管理等接口
+ * 提供用户-校友信息管理接口
  * 提供用户信息管理接口
  *
  * @author SmartAlumniRecord
@@ -38,6 +41,7 @@ import java.util.List;
 public class UserController {
 
     private final UserRoleService userRoleService;
+    private final UserAlumniService userAlumniService;
     private final PermissionService permissionService;
     private final UserService userService;
 
@@ -101,15 +105,16 @@ public class UserController {
     }
 
     /**
-     * 获取用户分页
-     * @param request 请求
+     * 获取用户分页信息 不含管理员
+     * 返回基本信息 + 校友档案信息
+     * @param request 请求参数
      * @return 分页结果
      */
     @PostMapping("pages")
     @Operation(summary = "获取用户分页", description = "[user:page] 获取用户分页")
     @RequirePermission("user:page")
-    public Result<PageResult<UserPageResponse>> getUserPages(@RequestBody UserPagesRequest request){
-        return Result.success(userService.getUserPages(request));
+    public Result<PageResult<NoAdminUserPageResponse>> getNoAdminUserPages(@RequestBody UserPagesRequest request){
+        return Result.success(userService.getNoAdminUserPages(request));
     }
 
     /**
@@ -119,20 +124,19 @@ public class UserController {
      */
     @GetMapping("/{userId}")
     @Operation(summary = "获取用户信息", description = "获取用户信息")
-    public Result<UserEntity> getUserById(@PathVariable Long userId){
-        return Result.success(userService.getUserById(userId));
+    public Result<UserInfoResponse> getUserById(@PathVariable Long userId){
+        return Result.success(userService.getUserInfoById(userId));
     }
 
     /**
-     * 重置用户密码
-     * @param userId 用户ID
+     * 绑定校友信息
+     * @param request 请求
      * @return 是否成功
      */
-    @PutMapping("/{userId}/resetPassword")
-    @Operation(summary = "重置用户密码", description = "[user:reset-password] 重置用户密码")
-    @RequirePermission("user:reset-password")
-    public Result<Boolean> resetPassword(@PathVariable Long userId){
-        return Result.success(userService.resetPassword(userId));
+    @PostMapping("/bind/alumni")
+    @Operation(summary = "绑定校友信息", description = "绑定校友信息 简单实现")
+    public Result<Boolean> bindAlumni(@RequestBody BindUserAlumniRequest request){
+        return Result.success(userAlumniService.bindAlumni(request));
     }
 
 }

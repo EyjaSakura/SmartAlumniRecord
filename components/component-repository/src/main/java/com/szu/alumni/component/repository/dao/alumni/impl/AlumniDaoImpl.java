@@ -9,6 +9,8 @@ import com.szu.alumni.component.repository.dao.alumni.AlumniDao;
 import com.szu.alumni.component.repository.mapper.AlumniMapper;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * Created by IntelliJ IDEA.
  * &#064;Author : Zys
@@ -37,5 +39,18 @@ public class AlumniDaoImpl extends ServiceImpl<AlumniMapper, AlumniEntity> imple
                 .likeRight(StrUtil.isNotBlank(request.getNumber()), AlumniEntity::getNumber, request.getNumber())
                 .like(StrUtil.isNotBlank(request.getMajor()), AlumniEntity::getMajor, request.getMajor())
                 .page(page);
+    }
+
+    @Override
+    public List<AlumniEntity> getAlumniByName(String name) {
+        return lambdaQuery()
+                .eq(AlumniEntity::getName, name).list();
+    }
+
+    @Override
+    public List<AlumniEntity> getAlumniListByIds(List<Long> ids) {
+        return lambdaQuery()
+                .in(AlumniEntity::getId, ids)
+                .list();
     }
 }

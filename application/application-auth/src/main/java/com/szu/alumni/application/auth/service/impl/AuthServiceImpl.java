@@ -237,9 +237,8 @@ public class AuthServiceImpl implements AuthService {
      */
     @Transactional(rollbackFor = Exception.class)
     public void registerByWxOpenId(String openId) {
-        // 生成唯一的用户名（使用UUID的简化形式）
         String password = SystemConstants.DEFAULT_RESET_PASSWORD;
-        String nickname = "微信用户_" + openId;
+        String nickname = "微信用户";
         register(openId, password, nickname, openId);
     }
 }

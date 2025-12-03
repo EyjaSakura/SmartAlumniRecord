@@ -40,5 +40,5 @@ public interface UserDao extends IService<UserEntity> {
      * @param request 分页查询条件
      * @return 分页结果
      */
-    Page<UserEntity> selectUserPages(UserPagesRequest request);
+    Page<UserEntity> selectNoAdminUserPages(UserPagesRequest request);
 }

@@ -14,10 +14,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -60,6 +57,26 @@ public class AlumniController {
     @Operation(summary = "添加校友信息")
     public Result<Boolean> addAlumni(@RequestBody CreateAlumniRequest request) {
         return Result.status(alumniService.addAlumni(request));
+    }
+
+    /**
+     * 根据姓名查询校友信息
+     * @param name  姓名
+     * @return 校友信息
+     */
+    @GetMapping("/name")
+    public Result<List<AlumniPageResponse>> getAlumniByName(@RequestParam @Schema(description = "姓名") String name) {
+        return Result.success(alumniService.getAlumniByName(name));
+    }
+
+    /**
+     *  根据id列表查询校友信息
+     * @param ids id列表
+     * @return  校友信息
+     */
+    @PostMapping("/list")
+    public Result<List<AlumniPageResponse>> getAlumniListByIds(@RequestBody List<Long> ids) {
+        return Result.success(alumniService.getAlumniListByIds(ids));
     }
 
 
