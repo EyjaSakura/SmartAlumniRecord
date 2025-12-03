@@ -167,7 +167,9 @@ public class AlumniServiceImpl implements AlumniService {
                         .number(entity.getNumber())
                         .identity(entity.getIdentity())
                         .grade(entity.getGrade())
+                        .collegeName(entity.getCollegeId()!= null?collegeDao.getById(entity.getCollegeId()).getCollegeName(): null)
                         .collegeId(entity.getCollegeId())
+                        .className(entity.getClassId()!= null?classDao.getById(entity.getClassId()).getClassName(): null)
                         .classId(entity.getClassId())
                         .major(entity.getMajor())
                         .status(entity.getStatus())
@@ -175,5 +177,24 @@ public class AlumniServiceImpl implements AlumniService {
                 )
                 .toList();
         return new PageResult<>(alumniPageResponses, alumniPage.getTotal(), request.getCurrent(), request.getSize(), alumniPage.getPages());
+    }
+
+    @Override
+    public List<AlumniPageResponse> getAlumniByName(String name) {
+        List<AlumniEntity> alumniEntities = alumniDao.getAlumniByName(name);
+        return alumniEntities.stream().map(entity -> AlumniPageResponse.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .number(entity.getNumber())
+                .identity(entity.getIdentity())
+                .grade(entity.getGrade())
+                .collegeName(entity.getCollegeId()!= null?collegeDao.getById(entity.getCollegeId()).getCollegeName(): null)
+                .collegeId(entity.getCollegeId())
+                .className(entity.getClassId()!= null?classDao.getById(entity.getClassId()).getClassName(): null)
+                .classId(entity.getClassId())
+                .major(entity.getMajor())
+                .status(entity.getStatus())
+                .build()
+        ).toList();
     }
 }

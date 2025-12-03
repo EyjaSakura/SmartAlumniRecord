@@ -29,8 +29,14 @@ public class AlumniPageResponse {
     @Schema(description = "入学年份", example = "2020")
     private Integer grade;
 
+    @Schema(description = "学院名称", example = "计算机与软件学院")
+    private String collegeName;
+
     @Schema(description = "学院", example = "1")
     private Long collegeId;
+
+    @Schema(description = "班级名称", example = "软件工程01b")
+    private String className;
 
     @Schema(description = "班级", example = "1")
     private Long classId;
