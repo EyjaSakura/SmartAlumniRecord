@@ -97,7 +97,7 @@ public class LocationEntity extends BaseEntity {
      * 是否对外可见：0-隐藏 1-显示
      */
     @Schema(description = "是否对外可见", example = "true")
-    private Boolean isVisible;
+    private Boolean isVisible = true;
     
     /**
      * 可见级别：1-精确 2-模糊到区 3-模糊到市

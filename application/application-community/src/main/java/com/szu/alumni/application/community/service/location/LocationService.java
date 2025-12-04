@@ -1,10 +1,10 @@
 package com.szu.alumni.application.community.service.location;
 
-import com.szu.alumni.component.common.dto.location.request.*;
+import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
+import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
+import com.szu.alumni.component.common.dto.location.request.PrivacySettingRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
-
-import java.util.List;
 
 /**
  * 位置服务接口
@@ -36,15 +36,7 @@ public interface LocationService {
      * @return 附近校友列表
      */
     PageResult<AlumniLocationResponse> getNearbyAlumni(NearbyAlumniRequest request);
-    
-    /**
-     * 查询地图可视区域内的校友
-     * 
-     * @param request 查询请求
-     * @return 校友列表
-     */
-    List<AlumniLocationResponse> getAlumniInBounds(BoundsQueryRequest request);
-    
+
     /**
      * 更新位置隐私设置
      * 

@@ -52,18 +52,13 @@ public class LocationDaoImpl extends ServiceImpl<LocationMapper, LocationEntity>
                 .list();
     }
     
+
     @Override
-    public boolean saveOrUpdateByUserId(LocationEntity entity) {
-        // 查询是否已存在
-        LocationEntity existing = getByUserId(entity.getUserId());
-        if (existing != null) {
-            // 更新
-            entity.setId(existing.getId());
-            return updateById(entity);
-        } else {
-            // 新增
-            return save(entity);
-        }
+    public List<LocationEntity> listByUserIds(List<Long> userIds) {
+        return lambdaQuery()
+                .in(LocationEntity::getUserId, userIds)
+                .eq(LocationEntity::getIsVisible, true)
+                .list();
     }
 }
 

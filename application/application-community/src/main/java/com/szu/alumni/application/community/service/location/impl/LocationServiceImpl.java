@@ -1,14 +1,18 @@
 package com.szu.alumni.application.community.service.location.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.szu.alumni.application.community.service.location.LocationService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
-import com.szu.alumni.component.common.dto.location.request.*;
+import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
+import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
+import com.szu.alumni.component.common.dto.location.request.PrivacySettingRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.location.LocationEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
+import com.szu.alumni.component.common.enums.VisibilityLevelEnum;
 import com.szu.alumni.component.common.utils.GeoUtils;
 import com.szu.alumni.component.repository.dao.location.LocationDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
@@ -21,7 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -48,14 +51,12 @@ public class LocationServiceImpl implements LocationService {
         
         // 检查用户是否已有位置信息
         LocationEntity existing = locationDao.getByUserId(userId);
-        AssertUtil.isTrue(existing == null, ResultCode.LOCATION_ALREADY_EXISTS);
-        
+        AssertUtil.isNull(existing, ResultCode.LOCATION_ALREADY_EXISTS);
+
         // 验证坐标有效性
-        AssertUtil.isTrue(
-            GeoUtils.isValidCoordinate(request.getLongitude().doubleValue(), request.getLatitude().doubleValue()),
-            ResultCode.LOCATION_COORDINATE_INVALID
-        );
-        
+        boolean validCoordinate = GeoUtils.isValidCoordinate(request.getLongitude().doubleValue(), request.getLatitude().doubleValue());
+        AssertUtil.isTrue(validCoordinate, ResultCode.LOCATION_COORDINATE_INVALID);
+
         // 记录日志
         log.info("添加用户位置：userId={}, lng={}, lat={}, city={}", 
             userId, request.getLongitude(), request.getLatitude(), request.getCity());
@@ -63,16 +64,9 @@ public class LocationServiceImpl implements LocationService {
         // 构建位置实体
         LocationEntity entity = BeanUtil.copyProperties(request, LocationEntity.class);
         entity.setUserId(userId);
-        entity.setIsVisible(true); // 默认可见
-        
+
         // 计算模糊位置
-        double[] fuzzyCoords = GeoUtils.fuzzyLocation(
-            request.getLongitude().doubleValue(),
-            request.getLatitude().doubleValue(),
-            request.getVisibilityLevel().getValue()
-        );
-        entity.setFuzzyLongitude(BigDecimal.valueOf(fuzzyCoords[0]));
-        entity.setFuzzyLatitude(BigDecimal.valueOf(fuzzyCoords[1]));
+        setFuzzyLocation(entity, request.getLongitude(), request.getLatitude(), request.getVisibilityLevel());
         
         // 保存到数据库
         boolean saved = locationDao.save(entity);
@@ -94,13 +88,11 @@ public class LocationServiceImpl implements LocationService {
         // 检查用户是否已有位置信息
         LocationEntity existing = locationDao.getByUserId(userId);
         AssertUtil.notNull(existing, ResultCode.LOCATION_NOT_FOUND);
-        
+
         // 验证坐标有效性
-        AssertUtil.isTrue(
-            GeoUtils.isValidCoordinate(request.getLongitude().doubleValue(), request.getLatitude().doubleValue()),
-            ResultCode.LOCATION_COORDINATE_INVALID
-        );
-        
+        boolean validCoordinate = GeoUtils.isValidCoordinate(request.getLongitude().doubleValue(), request.getLatitude().doubleValue());
+        AssertUtil.isTrue(validCoordinate, ResultCode.LOCATION_COORDINATE_INVALID);
+
         // 记录日志
         log.info("更新用户位置：userId={}, lng={}, lat={}, city={}", 
             userId, request.getLongitude(), request.getLatitude(), request.getCity());
@@ -109,16 +101,9 @@ public class LocationServiceImpl implements LocationService {
         LocationEntity entity = BeanUtil.copyProperties(request, LocationEntity.class);
         entity.setId(existing.getId());
         entity.setUserId(userId);
-        entity.setIsVisible(existing.getIsVisible()); // 保持原有可见性设置
-        
+
         // 计算模糊位置
-        double[] fuzzyCoords = GeoUtils.fuzzyLocation(
-            request.getLongitude().doubleValue(),
-            request.getLatitude().doubleValue(),
-            request.getVisibilityLevel().getValue()
-        );
-        entity.setFuzzyLongitude(BigDecimal.valueOf(fuzzyCoords[0]));
-        entity.setFuzzyLatitude(BigDecimal.valueOf(fuzzyCoords[1]));
+        setFuzzyLocation(entity, request.getLongitude(), request.getLatitude(), request.getVisibilityLevel());
         
         // 更新数据库
         boolean updated = locationDao.updateById(entity);
@@ -139,11 +124,12 @@ public class LocationServiceImpl implements LocationService {
         log.info("查询附近校友：userId={}, lng={}, lat={}, radius={}", 
             userId, request.getLongitude(), request.getLatitude(), request.getRadius());
         
-        // 方案1：优先从 Redis GEO 查询（性能更好）
-        List<Long> nearbyUserIds = queryFromRedisGeo(
-            request.getLongitude().doubleValue(),
-            request.getLatitude().doubleValue(),
-            request.getRadius()
+        // 优先从 Redis GEO 查询
+        List<Long> nearbyUserIds = redisClient.geoRadius(
+                CacheConstants.GEO_KEY,
+                request.getLongitude().doubleValue(),
+                request.getLatitude().doubleValue(),
+                request.getRadius()
         );
         
         // 如果 Redis 没有数据，从数据库查询
@@ -159,11 +145,7 @@ public class LocationServiceImpl implements LocationService {
         // 分页处理
         int start = (request.getPageNum() - 1) * request.getPageSize();
         int end = Math.min(start + request.getPageSize(), nearbyUserIds.size());
-        
-        if (start >= nearbyUserIds.size()) {
-            return new PageResult<>(new ArrayList<>(), 0L, (long) request.getPageNum(), (long) request.getPageSize());
-        }
-        
+        AssertUtil.isTrue(start < end && end < nearbyUserIds.size(), ResultCode.BAD_REQUEST);
         List<Long> pagedUserIds = nearbyUserIds.subList(start, end);
         
         // 构建响应数据
@@ -181,43 +163,7 @@ public class LocationServiceImpl implements LocationService {
         return new PageResult<>(responseList, (long) nearbyUserIds.size(), 
             (long) request.getPageNum(), (long) request.getPageSize());
     }
-    
-    @Override
-    public List<AlumniLocationResponse> getAlumniInBounds(BoundsQueryRequest request) {
-        // 获取当前用户ID
-        Long userId = UserContextHolder.getUserId();
-        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
-        
-        log.info("查询可视区域内校友：userId={}, 西南({}, {}), 东北({}, {})", 
-            userId, request.getSouthWestLng(), request.getSouthWestLat(),
-            request.getNorthEastLng(), request.getNorthEastLat());
-        
-        // 从数据库查询范围内的位置
-        List<LocationEntity> locations = locationDao.listByBounds(
-            request.getSouthWestLng(),
-            request.getSouthWestLat(),
-            request.getNorthEastLng(),
-            request.getNorthEastLat()
-        );
-        
-        // 过滤掉当前用户
-        locations = locations.stream()
-            .filter(loc -> !loc.getUserId().equals(userId))
-            .collect(Collectors.toList());
-        
-        // 构建响应（不计算距离）
-        List<AlumniLocationResponse> responseList = locations.stream()
-            .map(this::convertToResponse)
-            .collect(Collectors.toList());
-        
-        // 应用筛选条件
-        responseList = applyFilters(responseList, request.getIndustry(), request.getCity());
-        
-        log.info("查询可视区域内校友完成：总数={}", responseList.size());
-        
-        return responseList;
-    }
-    
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updatePrivacySetting(PrivacySettingRequest request) {
@@ -229,33 +175,32 @@ public class LocationServiceImpl implements LocationService {
             userId, request.getIsVisible(), request.getVisibilityLevel());
         
         // 查询现有位置
-        LocationEntity existing = locationDao.getByUserId(userId);
-        AssertUtil.notNull(existing, ResultCode.LOCATION_NOT_FOUND);
+        LocationEntity location = locationDao.getByUserId(userId);
+        AssertUtil.notNull(location, ResultCode.LOCATION_NOT_FOUND);
         
         // 更新隐私设置
-        existing.setIsVisible(request.getIsVisible());
-        if (request.getVisibilityLevel() != null) {
-            existing.setVisibilityLevel(request.getVisibilityLevel());
-            
+        location.setIsVisible(request.getIsVisible())
+            .setVisibilityLevel(request.getVisibilityLevel());
+
+        // 如果隐私级别发生变化，重新计算模糊位置
+        if (!location.getVisibilityLevel().equals(request.getVisibilityLevel())) {
             // 重新计算模糊位置
-            double[] fuzzyCoords = GeoUtils.fuzzyLocation(
-                existing.getLongitude().doubleValue(),
-                existing.getLatitude().doubleValue(),
-                request.getVisibilityLevel().getValue()
-            );
-            existing.setFuzzyLongitude(BigDecimal.valueOf(fuzzyCoords[0]));
-            existing.setFuzzyLatitude(BigDecimal.valueOf(fuzzyCoords[1]));
+            setFuzzyLocation(location, location.getLongitude(), location.getLatitude(), request.getVisibilityLevel());
         }
-        
+
         // 保存到数据库
-        boolean updated = locationDao.updateById(existing);
+        boolean updated = locationDao.updateById(location);
         AssertUtil.isTrue(updated, ResultCode.LOCATION_PRIVACY_UPDATE_ERROR);
-        
-        // 如果设置为不可见，从 Redis 中删除
-        if (Boolean.FALSE.equals(request.getIsVisible())) {
+
+        // 可见性调整redis
+        if (!request.getIsVisible()) {
+            // 删除Redis
             redisClient.geoRemove(CacheConstants.GEO_KEY, userId);
+        } else {
+            // 同步到 Redis GEO
+            syncToRedisGeo(userId, location.getLongitude().doubleValue(), location.getLatitude().doubleValue());
         }
-        
+
         log.info("位置隐私设置更新成功：userId={}", userId);
     }
     
@@ -264,26 +209,15 @@ public class LocationServiceImpl implements LocationService {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+
+        // 获取用户信息
+        UserEntity user = userDao.getById(userId);
+        AssertUtil.notNull(user, ResultCode.USER_NOT_FOUND);
         
         // 查询位置
         LocationEntity location = locationDao.getByUserId(userId);
-        if (location == null) {
-            return null;
-        }
-        
-        // 转换为响应（显示真实位置，不模糊）
-        AlumniLocationResponse response = new AlumniLocationResponse();
-        response.setUserId(userId);
-        response.setLongitude(location.getLongitude());
-        response.setLatitude(location.getLatitude());
-        response.setProvince(location.getProvince());
-        response.setCity(location.getCity());
-        response.setDistrict(location.getDistrict());
-        
-        // 填充用户信息
-        fillUserInfo(response, userId);
-        
-        return response;
+        AssertUtil.notNull(location, ResultCode.LOCATION_NOT_FOUND);
+        return convertToResponse(location, user);
     }
     
     // ================================ 私有方法 ================================
@@ -299,18 +233,7 @@ public class LocationServiceImpl implements LocationService {
         }
     }
     
-    /**
-     * 从 Redis GEO 查询附近用户
-     */
-    private List<Long> queryFromRedisGeo(double longitude, double latitude, int radius) {
-        try {
-            return redisClient.geoRadius(CacheConstants.GEO_KEY, longitude, latitude, radius);
-        } catch (Exception e) {
-            log.error("从Redis GEO查询失败", e);
-            return new ArrayList<>();
-        }
-    }
-    
+
     /**
      * 从数据库查询附近用户
      */
@@ -350,92 +273,82 @@ public class LocationServiceImpl implements LocationService {
     
     /**
      * 构建校友位置响应列表
+     * @param userIds 用户ID列表
+     * @param centerLng 中心经度
+     * @param centerLat 中心纬度
      */
-    private List<AlumniLocationResponse> buildAlumniLocationResponses(List<Long> userIds, 
-                                                                       double centerLng, 
-                                                                       double centerLat) {
-        return userIds.stream()
-            .map(uid -> {
-                // 查询位置
-                LocationEntity location = locationDao.getVisibleByUserId(uid);
-                if (location == null) {
-                    return null;
-                }
-                
-                // 转换为响应
-                AlumniLocationResponse response = convertToResponse(location);
-                
+    private List<AlumniLocationResponse> buildAlumniLocationResponses(List<Long> userIds, double centerLng, double centerLat) {
+        // 查询位置集合
+        List<LocationEntity> locationEntitieList = locationDao.listByUserIds(userIds);
+        // 查询用户集合
+        List<UserEntity> userEntities = userDao.listByIds(userIds);
+        // 构建响应
+        return locationEntitieList.stream()
+            .map(location -> {
+                // 查询用户
+                UserEntity userEntity = userEntities.stream()
+                        .filter(user -> user.getId().equals(location.getUserId()))
+                        .findFirst()
+                        .orElse(new UserEntity());
+                // 构建响应
+                AlumniLocationResponse alumniLocationResponse = convertToResponse(location, userEntity);
                 // 计算距离
                 int distance = GeoUtils.calculateDistance(
-                    centerLng, centerLat,
-                    location.getFuzzyLongitude().doubleValue(),
-                    location.getFuzzyLatitude().doubleValue()
+                        centerLng, centerLat,
+                        location.getFuzzyLongitude().doubleValue(),
+                        location.getFuzzyLatitude().doubleValue()
                 );
-                response.setDistance(distance);
-                
-                return response;
+                return alumniLocationResponse.setDistance(distance);
             })
-            .filter(java.util.Objects::nonNull)
-            .collect(Collectors.toList());
+            .toList();
     }
     
     /**
      * 转换位置实体为响应对象
      */
-    private AlumniLocationResponse convertToResponse(LocationEntity location) {
-        AlumniLocationResponse response = new AlumniLocationResponse();
-        response.setUserId(location.getUserId());
-        // 使用模糊位置
-        response.setLongitude(location.getFuzzyLongitude());
-        response.setLatitude(location.getFuzzyLatitude());
-        response.setProvince(location.getProvince());
-        response.setCity(location.getCity());
-        response.setDistrict(location.getDistrict());
-        
-        // 填充用户信息
-        fillUserInfo(response, location.getUserId());
-        
-        return response;
+    private AlumniLocationResponse convertToResponse(LocationEntity location, UserEntity user) {
+        // 转换为响应对象
+        AlumniLocationResponse response = BeanUtil.copyProperties(location, AlumniLocationResponse.class);
+
+        // 设置用户信息并返回
+        return response.setName(user.getRealName())
+                .setAvatar(user.getAvatar())
+                .setCompany(user.getCompanyName())
+                .setPosition(user.getJobTitle())
+                .setIndustry(user.getIndustry());
     }
-    
-    /**
-     * 填充用户信息
-     */
-    private void fillUserInfo(AlumniLocationResponse response, Long userId) {
-        try {
-            UserEntity user = userDao.getById(userId);
-            if (user != null) {
-                response.setName(user.getRealName());
-                response.setAvatar(user.getAvatar());
-                response.setCompany(user.getCompanyName());
-                response.setPosition(user.getJobTitle());
-                response.setIndustry(user.getIndustry());
-            }
-        } catch (Exception e) {
-            log.error("填充用户信息失败：userId={}", userId, e);
-        }
-    }
-    
+
     /**
      * 应用筛选条件
+     * @param list 位置列表
+     * @param industry 行业筛选条件
+     * @param city 城市筛选条件
      */
-    private List<AlumniLocationResponse> applyFilters(List<AlumniLocationResponse> list, 
-                                                       String industry, 
-                                                       String city) {
+    private List<AlumniLocationResponse> applyFilters(List<AlumniLocationResponse> list, String industry, String city) {
         return list.stream()
-            .filter(item -> {
-                if (industry != null && !industry.isEmpty()) {
-                    return industry.equals(item.getIndustry());
-                }
-                return true;
-            })
-            .filter(item -> {
-                if (city != null && !city.isEmpty()) {
-                    return city.equals(item.getCity());
-                }
-                return true;
-            })
-            .collect(Collectors.toList());
+            .filter(item ->
+                    !StringUtils.isNotBlank(industry) || industry.equals(item.getIndustry()))
+            .filter(item ->
+                    !StringUtils.isNotBlank(city) || city.equals(item.getCity()))
+            .toList();
+    }
+
+    /**
+     * 设置模糊位置
+     * @param entity 位置实体
+     * @param longitude 经度
+     * @param latitude 纬度
+     * @param visibilityLevel 模糊位置等级
+     */
+    private void setFuzzyLocation(LocationEntity entity, BigDecimal longitude, BigDecimal latitude, VisibilityLevelEnum visibilityLevel) {
+        // 计算模糊位置
+        double[] fuzzyCoords = GeoUtils.fuzzyLocation(
+                longitude.doubleValue(),
+                latitude.doubleValue(),
+                visibilityLevel
+        );
+        entity.setFuzzyLongitude(BigDecimal.valueOf(fuzzyCoords[0]))
+            .setFuzzyLatitude(BigDecimal.valueOf(fuzzyCoords[1]));
     }
 }
 

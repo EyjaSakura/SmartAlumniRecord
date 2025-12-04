@@ -48,13 +48,10 @@ public interface LocationDao extends IService<LocationEntity> {
      * @return 位置列表
      */
     List<LocationEntity> listVisibleByCity(String city);
-    
+
     /**
-     * 保存或更新位置（根据 userId）
-     * 
-     * @param entity 位置实体
-     * @return 是否成功
+     * 根据用户Ids批量查询位置
      */
-    boolean saveOrUpdateByUserId(LocationEntity entity);
+    List<LocationEntity> listByUserIds(List<Long> userIds);
 }
 

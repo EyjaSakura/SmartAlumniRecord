@@ -1,7 +1,9 @@
 package com.szu.alumni.application.community.controller.location;
 
 import com.szu.alumni.application.community.service.location.LocationService;
-import com.szu.alumni.component.common.dto.location.request.*;
+import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
+import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
+import com.szu.alumni.component.common.dto.location.request.PrivacySettingRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.framework.auth.annotation.RequireLogin;
@@ -12,8 +14,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 地图位置控制器
@@ -84,27 +84,7 @@ public class LocationController {
         
         return Result.success(result);
     }
-    
-    /**
-     * 查询地图可视区域内的校友
-     * 
-     * @param request 查询请求
-     * @return 校友列表
-     */
-    @PostMapping("/bounds")
-    @RequireLogin
-    @Operation(summary = "查询地图可视区域内校友", description = "根据地图显示的矩形范围查询校友")
-    public Result<List<AlumniLocationResponse>> getAlumniInBounds(
-            @Valid @RequestBody BoundsQueryRequest request) {
-        log.debug("查询可视区域内校友：西南({}, {}), 东北({}, {})",
-            request.getSouthWestLng(), request.getSouthWestLat(),
-            request.getNorthEastLng(), request.getNorthEastLat());
-        
-        List<AlumniLocationResponse> result = locationService.getAlumniInBounds(request);
-        
-        return Result.success(result);
-    }
-    
+
     /**
      * 更新位置隐私设置
      * 

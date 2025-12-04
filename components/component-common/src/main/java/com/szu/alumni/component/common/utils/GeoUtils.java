@@ -1,5 +1,7 @@
 package com.szu.alumni.component.common.utils;
 
+import com.szu.alumni.component.common.enums.VisibilityLevelEnum;
+
 /**
  * 地理位置工具类
  * 提供距离计算、位置模糊化等功能
@@ -14,7 +16,7 @@ public class GeoUtils {
     private static final double EARTH_RADIUS = 6371000;
     
     /**
-     * 计算两点间距离（Haversine公式）
+     * 计算两点间的距离（Haversine公式）
      * 适用于球面距离计算，精度较高
      * 
      * @param lng1 经度1
@@ -43,17 +45,12 @@ public class GeoUtils {
      * 
      * @param longitude 原始经度
      * @param latitude  原始纬度
-     * @param level     模糊级别：1-精确(10米) 2-模糊到区(1公里) 3-模糊到市(5公里)
+     * @param visibilityLevel 隐私级别
      * @return [模糊经度, 模糊纬度]
      */
-    public static double[] fuzzyLocation(double longitude, double latitude, int level) {
+    public static double[] fuzzyLocation(double longitude, double latitude, VisibilityLevelEnum visibilityLevel) {
         // 根据级别确定偏移量（经纬度）
-        double offset = switch (level) {
-            case 1 -> 0.0001;  // 约10米
-            case 2 -> 0.01;    // 约1公里
-            case 3 -> 0.05;    // 约5公里
-            default -> 0.001;  // 默认约100米
-        };
+        double offset = visibilityLevel.getFuzzyOffset();
         
         // 添加随机偏移（-offset ~ +offset）
         double fuzzyLng = longitude + (Math.random() - 0.5) * offset * 2;
