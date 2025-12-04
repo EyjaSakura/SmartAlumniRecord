@@ -45,7 +45,7 @@ public class AlumniPageRequest implements Serializable {
     @Schema(description = "学号 后模糊匹配", example = "2020001001")
     private String number;
 
-    @Schema(description = "是否认证 0 认证 1 未认证", example = "1", allowableValues = {"1", "0"})
+    @Schema(description = "是否认证 0 未认证 1 已认证", example = "1", allowableValues = {"1", "0"})
     private Integer status;
 
 

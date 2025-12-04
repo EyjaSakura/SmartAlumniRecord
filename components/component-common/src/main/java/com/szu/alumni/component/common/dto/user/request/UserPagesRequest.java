@@ -17,6 +17,6 @@ public class UserPagesRequest {
     @Schema(description = "每页大小", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
     private Integer size;
 
-    @Schema(description = "用户名（唯一）", example = "zhangsan", requiredMode = Schema.RequiredMode.REQUIRED)
-    private String username;
+    @Schema(description = "真实姓名", example = "张三")
+    private String realName;
 }

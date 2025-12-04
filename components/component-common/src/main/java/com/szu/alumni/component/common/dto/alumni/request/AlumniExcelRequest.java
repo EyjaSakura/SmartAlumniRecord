@@ -35,6 +35,10 @@ public class AlumniExcelRequest implements Serializable {
     @DictTypeProperty("identity")
     private String identity;
 
+    @ExcelProperty("本校学历")
+    @Schema(description = "本校学历 0 - 未知 1 - 本科 2 - 硕士 3 - 博士", example = "1", allowableValues = {"1", "2", "3", "0"})
+    private Integer alumniType;
+
     @ExcelProperty("年份")
     @Schema(description = "年份")
     private Integer grade;

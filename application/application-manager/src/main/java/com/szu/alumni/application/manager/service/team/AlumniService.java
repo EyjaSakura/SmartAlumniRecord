@@ -20,4 +20,8 @@ public interface AlumniService {
     boolean addAlumni(CreateAlumniRequest request);
 
     PageResult<AlumniPageResponse> getAlumniPage(AlumniPageRequest request);
+
+    List<AlumniPageResponse> getAlumniByName(String name);
+
+    List<AlumniPageResponse> getAlumniListByIds(List<Long> ids);
 }

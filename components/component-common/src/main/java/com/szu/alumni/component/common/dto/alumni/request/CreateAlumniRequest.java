@@ -34,6 +34,10 @@ public class CreateAlumniRequest {
     @NotNull
     private Integer grade;
 
+    @Schema(description = "本校学历 0 - 未知 1 - 本科 2 - 硕士 3 - 博士", example = "1", allowableValues = {"1", "2", "3", "0"})
+    @NotNull
+    private Integer alumniType;
+
     @Schema(description = "学院", example = "1")
     @NotNull
     private Long collegeId;
@@ -42,6 +46,5 @@ public class CreateAlumniRequest {
     private Long classId;
 
     @Schema(description = "专业", example = "计算机科学与技术")
-    @NotBlank
     private String major;
 }

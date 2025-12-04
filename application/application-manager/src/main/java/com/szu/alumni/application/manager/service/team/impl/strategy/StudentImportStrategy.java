@@ -1,6 +1,7 @@
 package com.szu.alumni.application.manager.service.team.impl.strategy;
 
 import com.szu.alumni.component.common.constant.AlumniIdentity;
+import com.szu.alumni.component.common.constant.AlumniStatus;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
 import com.szu.alumni.component.common.entity.alumni.AlumniEntity;
 import com.szu.alumni.component.common.enums.StatusEnum;
@@ -46,10 +47,11 @@ public class StudentImportStrategy implements AlumniImportStrategy{
                     .number(alumni.getNumber())
                     .identity(Integer.valueOf(alumni.getIdentity()))
                     .grade(alumni.getGrade())
+                    .alumniType(alumni.getAlumniType())
                     .collegeId(collegeId)
                     .classId(classId)
                     .major(alumni.getMajor())
-                    .status(StatusEnum.ENABLE.getCode())
+                    .status(AlumniStatus.NOT_VERIFIED.getCode())
                     .build();
         }
         return null;
