@@ -145,7 +145,13 @@ public class LocationServiceImpl implements LocationService {
         // 分页处理
         int start = (request.getPageNum() - 1) * request.getPageSize();
         int end = Math.min(start + request.getPageSize(), nearbyUserIds.size());
-        AssertUtil.isTrue(start < end && end < nearbyUserIds.size(), ResultCode.BAD_REQUEST);
+        
+        // 如果起始位置超出范围，返回空结果
+        if (start >= nearbyUserIds.size()) {
+            return new PageResult<>(List.of(), (long) nearbyUserIds.size(), 
+                (long) request.getPageNum(), (long) request.getPageSize());
+        }
+        
         List<Long> pagedUserIds = nearbyUserIds.subList(start, end);
         
         // 构建响应数据
