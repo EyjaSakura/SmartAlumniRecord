@@ -89,6 +89,18 @@ public class AssertUtil {
     }
 
     /**
+     * 断言对象为空，否则抛出异常
+     *
+     * @param obj     对象
+     * @resultCode resultCode 错误码
+     */
+    public static void isNull(Object obj, ResultCode resultCode) {
+        if (ObjectUtil.isNotNull(obj)) {
+            throw new BusinessException(resultCode);
+        }
+    }
+
+    /**
      * 断言字符串不为空，否则抛出异常
      *
      * @param str     字符串

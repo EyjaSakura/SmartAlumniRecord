@@ -2,9 +2,15 @@ package com.szu.alumni.framework.redis.util;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.geo.Circle;
+import org.springframework.data.geo.Distance;
+import org.springframework.data.geo.GeoResults;
+import org.springframework.data.geo.Point;
+import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.domain.geo.Metrics;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -1204,6 +1210,196 @@ public class RedisUtil {
         } catch (Exception e) {
             log.error("递增并设置过期时间失败, key: {}, delta: {}, expireTime: {}", key, delta, expireTime, e);
             throw e;
+        }
+    }
+
+    // ============================GEO (地理位置)=============================
+
+    /**
+     * 添加地理位置（经纬度）
+     *
+     * @param key       键
+     * @param longitude 经度
+     * @param latitude  纬度
+     * @param member    成员（用户ID等）
+     * @return 添加的成员数量
+     */
+    public Long geoAdd(String key, double longitude, double latitude, Object member) {
+        try {
+            org.springframework.data.geo.Point point = new org.springframework.data.geo.Point(longitude, latitude);
+            return redisTemplate.opsForGeo().add(key, point, member);
+        } catch (Exception e) {
+            log.error("添加地理位置失败, key: {}, lng: {}, lat: {}, member: {}", key, longitude, latitude, member, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 批量添加地理位置
+     *
+     * @param key       键
+     * @param locations 位置Map（member -> Point(lng, lat)）
+     * @return 添加的成员数量
+     */
+    public Long geoAddBatch(String key, Map<Object, org.springframework.data.geo.Point> locations) {
+        try {
+            return redisTemplate.opsForGeo().add(key, locations);
+        } catch (Exception e) {
+            log.error("批量添加地理位置失败, key: {}, size: {}", key, locations != null ? locations.size() : 0, e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 获取地理位置（经纬度）
+     *
+     * @param key     键
+     * @param members 成员列表
+     * @return 位置列表
+     */
+    public List<Point> geoPos(String key, Object... members) {
+        try {
+            return redisTemplate.opsForGeo().position(key, members);
+        } catch (Exception e) {
+            log.error("获取地理位置失败, key: {}, members: {}", key, Arrays.toString(members), e);
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * 计算两个成员之间的距离
+     *
+     * @param key     键
+     * @param member1 成员1
+     * @param member2 成员2
+     * @return 距离（米）
+     */
+    public Double geoDistance(String key, Object member1, Object member2) {
+        try {
+            Distance distance = redisTemplate.opsForGeo().distance(key, member1, member2, Metrics.METERS);
+            return distance != null ? distance.getValue() : null;
+        } catch (Exception e) {
+            log.error("计算距离失败, key: {}, member1: {}, member2: {}", key, member1, member2, e);
+            return null;
+        }
+    }
+
+    /**
+     * 查询指定半径内的成员（带距离）
+     *
+     * @param key       键
+     * @param longitude 中心点经度
+     * @param latitude  中心点纬度
+     * @param radius    半径（米）
+     * @return 查询结果（包含成员、距离、坐标）
+     */
+    public GeoResults<RedisGeoCommands.GeoLocation<Object>>
+            geoRadius(String key, double longitude, double latitude, double radius) {
+        try {
+            Point center = new Point(longitude, latitude);
+            Distance distance = new Distance(radius, Metrics.METERS);
+            Circle within = new Circle(center, distance);
+            
+            RedisGeoCommands.GeoRadiusCommandArgs args =
+                RedisGeoCommands.GeoRadiusCommandArgs.newGeoRadiusArgs()
+                    .includeDistance()
+                    .includeCoordinates()
+                    .sortAscending();
+            
+            return redisTemplate.opsForGeo().radius(key, within, args);
+        } catch (Exception e) {
+            log.error("查询半径内成员失败, key: {}, lng: {}, lat: {}, radius: {}", key, longitude, latitude, radius, e);
+            return null;
+        }
+    }
+
+    /**
+     * 查询指定半径内的成员（带距离和数量限制）
+     *
+     * @param key       键
+     * @param longitude 中心点经度
+     * @param latitude  中心点纬度
+     * @param radius    半径（米）
+     * @param count     限制数量
+     * @return 查询结果
+     */
+    public GeoResults<RedisGeoCommands.GeoLocation<Object>>
+            geoRadiusWithLimit(String key, double longitude, double latitude, double radius, long count) {
+        try {
+            Point center = new Point(longitude, latitude);
+            Distance distance = new Distance(radius, Metrics.METERS);
+            Circle within = new Circle(center, distance);
+            
+            RedisGeoCommands.GeoRadiusCommandArgs args =
+                RedisGeoCommands.GeoRadiusCommandArgs.newGeoRadiusArgs()
+                    .includeDistance()
+                    .includeCoordinates()
+                    .sortAscending()
+                    .limit(count);
+            
+            return redisTemplate.opsForGeo().radius(key, within, args);
+        } catch (Exception e) {
+            log.error("查询半径内成员失败(带限制), key: {}, lng: {}, lat: {}, radius: {}, count: {}", 
+                key, longitude, latitude, radius, count, e);
+            return null;
+        }
+    }
+
+    /**
+     * 查询某个成员指定半径内的其他成员
+     *
+     * @param key    键
+     * @param member 成员
+     * @param radius 半径（米）
+     * @return 查询结果
+     */
+    public GeoResults<RedisGeoCommands.GeoLocation<Object>>
+            geoRadiusByMember(String key, Object member, double radius) {
+        try {
+            Distance distance = new Distance(radius, Metrics.METERS);
+            
+            RedisGeoCommands.GeoRadiusCommandArgs args =
+                RedisGeoCommands.GeoRadiusCommandArgs.newGeoRadiusArgs()
+                    .includeDistance()
+                    .includeCoordinates()
+                    .sortAscending();
+            
+            return redisTemplate.opsForGeo().radius(key, member, distance, args);
+        } catch (Exception e) {
+            log.error("查询成员半径内其他成员失败, key: {}, member: {}, radius: {}", key, member, radius, e);
+            return null;
+        }
+    }
+
+    /**
+     * 删除地理位置成员
+     *
+     * @param key     键
+     * @param members 成员列表
+     * @return 删除的数量
+     */
+    public Long geoRemove(String key, Object... members) {
+        try {
+            return redisTemplate.opsForGeo().remove(key, members);
+        } catch (Exception e) {
+            log.error("删除地理位置成员失败, key: {}, members: {}", key, Arrays.toString(members), e);
+            return 0L;
+        }
+    }
+
+    /**
+     * 获取GeoHash值
+     *
+     * @param key     键
+     * @param members 成员列表
+     * @return GeoHash值列表
+     */
+    public List<String> geoHash(String key, Object... members) {
+        try {
+            return redisTemplate.opsForGeo().hash(key, members);
+        } catch (Exception e) {
+            log.error("获取GeoHash失败, key: {}, members: {}", key, Arrays.toString(members), e);
+            return Collections.emptyList();
         }
     }
 }
