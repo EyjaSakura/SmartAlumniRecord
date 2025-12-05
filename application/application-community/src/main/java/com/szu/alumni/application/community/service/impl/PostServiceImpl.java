@@ -3,7 +3,6 @@ package com.szu.alumni.application.community.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.szu.alumni.component.kafka.post.producer.PostKafkaProducer;
 import com.szu.alumni.application.community.service.PostService;
 import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
 import com.szu.alumni.component.cache.constant.CacheConstants;
@@ -20,7 +19,10 @@ import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
 import com.szu.alumni.component.common.enums.PostActionEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
+import com.szu.alumni.component.common.enums.SensitiveWordLevelEnum;
 import com.szu.alumni.component.common.utils.FindUtils;
+import com.szu.alumni.component.feign.service.WordsCheckService;
+import com.szu.alumni.component.kafka.post.producer.PostKafkaProducer;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
@@ -54,6 +56,7 @@ public class PostServiceImpl implements PostService {
     private final CacheAsyncHelper cacheAsyncHelper;
     private final PostKafkaProducer postKafkaProducer;
     private final RedissonLockTemplate redissonLockTemplate;
+    private final WordsCheckService wordsCheckService;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
 
 
@@ -68,6 +71,10 @@ public class PostServiceImpl implements PostService {
         log.info("用户 {} 发布帖子：title={}", userId, request.getTitle());
 
         PostEntity postEntity = buildPostEntity(request, userId);
+
+        // TODO异步敏感词检查
+        SensitiveWordLevelEnum sensitiveWordLevelEnum = wordsCheckService.checkWords(postEntity.getContent());
+        AssertUtil.isTrue(!SensitiveWordLevelEnum.hasSensitiveWords(sensitiveWordLevelEnum), "有敏感词，发布失败！");
 
         // 保存到数据库
         boolean saved = postDao.save(postEntity);
