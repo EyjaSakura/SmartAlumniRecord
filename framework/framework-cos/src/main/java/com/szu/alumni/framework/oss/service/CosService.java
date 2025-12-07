@@ -1,5 +1,6 @@
 package com.szu.alumni.framework.oss.service;
 
+import cn.hutool.core.util.IdUtil;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.exception.CosClientException;
 import com.qcloud.cos.model.GetObjectRequest;
@@ -37,14 +38,12 @@ public class CosService {
             File tempFile = convertMultipartFileToFile(file);
 
             String oFileName = file.getOriginalFilename();
-            // 获取文件的文件名
-            String fileName = oFileName.substring(0, oFileName.lastIndexOf("."));
             // 获取文件的后缀名
             String fileFormat = oFileName.substring(oFileName.lastIndexOf(".") + 1);
             // 获取文件类型
             String type = UploadUtil.getType(fileFormat);
             // 创建对应key
-            key = type + "/" + new LocalDateTime() + fileName + "." + fileFormat;
+            key = type + "/" + IdUtil.fastSimpleUUID() + "." + fileFormat;
             // 创建上传请求
             PutObjectRequest putObjectRequest = new PutObjectRequest(
                     cosProperties.getBucketName(),
