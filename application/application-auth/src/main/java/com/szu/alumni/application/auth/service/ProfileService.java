@@ -1,5 +1,6 @@
 package com.szu.alumni.application.auth.service;
 
+import com.szu.alumni.component.common.dto.profile.request.UpdateProfileRequest;
 import com.szu.alumni.component.common.dto.profile.response.ProfileResponse;
 
 /**
@@ -15,4 +16,6 @@ public interface ProfileService {
      * @return 个人资料
      */
     ProfileResponse getProfileByUserId(Long userId);
+
+    Boolean updateProfile(UpdateProfileRequest request);
 }
