@@ -3,11 +3,15 @@ package com.szu.alumni.application.auth.service.impl;
 import com.szu.alumni.application.auth.service.ProfileService;
 import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
+import com.szu.alumni.component.common.dto.profile.request.UpdateProfileRequest;
 import com.szu.alumni.component.common.dto.profile.response.ProfileResponse;
 import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
+import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.feign.client.manager.AlumniClient;
 import com.szu.alumni.component.repository.dao.relation.UserAlumniDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
+import com.szu.alumni.framework.base.response.ResultCode;
+import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -49,5 +53,35 @@ public class ProfileServiceImpl implements ProfileService {
                 .userInfo(userInfo)
                 .alumniInfos(alumniList)
                 .build();
+    }
+
+
+    @Override
+    public Boolean updateProfile(UpdateProfileRequest request) {
+        UserEntity user = userDao.getById(request.getId());
+        AssertUtil.notNull(user, ResultCode.USER_NOT_FOUND);
+        user = UserEntity.builder()
+                .nickname(request.getNickname())
+                .avatar(request.getAvatar())
+                .email(request.getEmail())
+                .phone(request.getPhone())
+                .gender(request.getGender())
+                .realName(request.getRealName())
+                .companyName(request.getCompanyName())
+                .jobTitle(request.getJobTitle())
+                .industry(request.getIndustry())
+                .province(request.getProvince())
+                .city(request.getCity())
+                .district(request.getDistrict())
+                .address(request.getAddress())
+                .longitude(request.getLongitude())
+                .latitude(request.getLatitude())
+                .bio(request.getBio())
+                .birthday(request.getBirthday())
+                .qq(request.getQq())
+                .wechat(request.getWechat())
+                .build();
+        user.setId(request.getId());
+        return userDao.updateById(user);
     }
 }
