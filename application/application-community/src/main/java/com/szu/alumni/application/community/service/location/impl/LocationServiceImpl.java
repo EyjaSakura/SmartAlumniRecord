@@ -21,6 +21,7 @@ import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import lombok.val;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,74 +45,45 @@ public class LocationServiceImpl implements LocationService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void addLocation(LocationUpdateRequest request) {
-        // 获取当前用户ID
-        Long userId = UserContextHolder.getUserId();
-        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
-        
-        // 检查用户是否已有位置信息
-        LocationEntity existing = locationDao.getByUserId(userId);
-        AssertUtil.isNull(existing, ResultCode.LOCATION_ALREADY_EXISTS);
-
-        // 验证坐标有效性
-        boolean validCoordinate = GeoUtils.isValidCoordinate(request.getLongitude().doubleValue(), request.getLatitude().doubleValue());
-        AssertUtil.isTrue(validCoordinate, ResultCode.LOCATION_COORDINATE_INVALID);
-
-        // 记录日志
-        log.info("添加用户位置：userId={}, lng={}, lat={}, city={}", 
-            userId, request.getLongitude(), request.getLatitude(), request.getCity());
-        
-        // 构建位置实体
-        LocationEntity entity = BeanUtil.copyProperties(request, LocationEntity.class);
-        entity.setUserId(userId);
-
-        // 计算模糊位置
-        setFuzzyLocation(entity, request.getLongitude(), request.getLatitude(), request.getVisibilityLevel());
-        
-        // 保存到数据库
-        boolean saved = locationDao.save(entity);
-        AssertUtil.isTrue(saved, ResultCode.LOCATION_SAVE_ERROR);
-        
-        // 同步到 Redis GEO
-        syncToRedisGeo(userId, request.getLongitude().doubleValue(), request.getLatitude().doubleValue());
-        
-        log.info("位置添加成功：userId={}", userId);
-    }
-    
-    @Override
-    @Transactional(rollbackFor = Exception.class)
     public void updateLocation(LocationUpdateRequest request) {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
-        
-        // 检查用户是否已有位置信息
-        LocationEntity existing = locationDao.getByUserId(userId);
-        AssertUtil.notNull(existing, ResultCode.LOCATION_NOT_FOUND);
 
         // 验证坐标有效性
         boolean validCoordinate = GeoUtils.isValidCoordinate(request.getLongitude().doubleValue(), request.getLatitude().doubleValue());
         AssertUtil.isTrue(validCoordinate, ResultCode.LOCATION_COORDINATE_INVALID);
 
-        // 记录日志
-        log.info("更新用户位置：userId={}, lng={}, lat={}, city={}", 
-            userId, request.getLongitude(), request.getLatitude(), request.getCity());
-        
-        // 构建位置实体（保留原有ID）
+        // 检查用户是否已有位置信息
+        LocationEntity existing = locationDao.getByUserId(userId);
+
+        // 构建位置实体
         LocationEntity entity = BeanUtil.copyProperties(request, LocationEntity.class);
-        entity.setId(existing.getId());
-        entity.setUserId(userId);
+
+        // 保留用户id 和 id（existing存在的情况下）
+        entity.setUserId(userId)
+                .setId(existing != null ? existing.getId() : null);
 
         // 计算模糊位置
         setFuzzyLocation(entity, request.getLongitude(), request.getLatitude(), request.getVisibilityLevel());
-        
-        // 更新数据库
-        boolean updated = locationDao.updateById(entity);
-        AssertUtil.isTrue(updated, ResultCode.LOCATION_UPDATE_ERROR);
-        
-        // 同步到 Redis GEO
-        syncToRedisGeo(userId, request.getLongitude().doubleValue(), request.getLatitude().doubleValue());
-        
+
+        // 记录日志
+        log.info("开始更新用户位置：userId={}, lng={}, lat={}, city={}",
+            userId, request.getLongitude(), request.getLatitude(), request.getCity());
+
+        // 保存到数据库
+        boolean success = existing != null ? locationDao.updateById(entity) : locationDao.save(entity);
+        AssertUtil.isTrue(success, ResultCode.LOCATION_UPDATE_ERROR);
+
+        // 可见性调整redis
+        if (!request.getIsVisible()) {
+            // 删除Redis
+            redisClient.geoRemove(CacheConstants.GEO_KEY, userId);
+        } else {
+            // 同步到 Redis GEO
+            syncToRedisGeo(userId, request.getLongitude().doubleValue(), request.getLatitude().doubleValue());
+        }
+
         log.info("位置更新成功：userId={}", userId);
     }
     
@@ -171,46 +143,6 @@ public class LocationServiceImpl implements LocationService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void updatePrivacySetting(PrivacySettingRequest request) {
-        // 获取当前用户ID
-        Long userId = UserContextHolder.getUserId();
-        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
-        
-        log.info("更新位置隐私设置：userId={}, isVisible={}, level={}", 
-            userId, request.getIsVisible(), request.getVisibilityLevel());
-        
-        // 查询现有位置
-        LocationEntity location = locationDao.getByUserId(userId);
-        AssertUtil.notNull(location, ResultCode.LOCATION_NOT_FOUND);
-        
-        // 更新隐私设置
-        location.setIsVisible(request.getIsVisible())
-            .setVisibilityLevel(request.getVisibilityLevel());
-
-        // 如果隐私级别发生变化，重新计算模糊位置
-        if (!location.getVisibilityLevel().equals(request.getVisibilityLevel())) {
-            // 重新计算模糊位置
-            setFuzzyLocation(location, location.getLongitude(), location.getLatitude(), request.getVisibilityLevel());
-        }
-
-        // 保存到数据库
-        boolean updated = locationDao.updateById(location);
-        AssertUtil.isTrue(updated, ResultCode.LOCATION_PRIVACY_UPDATE_ERROR);
-
-        // 可见性调整redis
-        if (!request.getIsVisible()) {
-            // 删除Redis
-            redisClient.geoRemove(CacheConstants.GEO_KEY, userId);
-        } else {
-            // 同步到 Redis GEO
-            syncToRedisGeo(userId, location.getLongitude().doubleValue(), location.getLatitude().doubleValue());
-        }
-
-        log.info("位置隐私设置更新成功：userId={}", userId);
-    }
-    
-    @Override
     public AlumniLocationResponse getMyLocation() {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
@@ -238,7 +170,6 @@ public class LocationServiceImpl implements LocationService {
             log.error("同步位置到Redis失败：userId={}", userId, e);
         }
     }
-    
 
     /**
      * 从数据库查询附近用户

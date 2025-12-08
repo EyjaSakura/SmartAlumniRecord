@@ -29,25 +29,7 @@ import org.springframework.web.bind.annotation.*;
 public class LocationController {
     
     private final LocationService locationService;
-    
-    /**
-     * 添加用户位置（首次添加）
-     * 
-     * @param request 位置添加请求
-     * @return 操作结果
-     */
-    @PostMapping("/add")
-    @RequireLogin
-    @Operation(summary = "添加用户位置", description = "首次添加用户的地理位置信息，如果已存在则返回错误")
-    public Result<Void> addLocation(@Valid @RequestBody LocationUpdateRequest request) {
-        log.info("添加位置请求：lng={}, lat={}, city={}", 
-            request.getLongitude(), request.getLatitude(), request.getCity());
-        
-        locationService.addLocation(request);
-        
-        return Result.success();
-    }
-    
+
     /**
      * 更新用户位置
      * 
@@ -85,24 +67,6 @@ public class LocationController {
         return Result.success(result);
     }
 
-    /**
-     * 更新位置隐私设置
-     * 
-     * @param request 隐私设置请求
-     * @return 操作结果
-     */
-    @PutMapping("/privacy")
-    @RequireLogin
-    @Operation(summary = "更新位置隐私设置", description = "设置位置可见性和模糊级别")
-    public Result<Void> updatePrivacySetting(@Valid @RequestBody PrivacySettingRequest request) {
-        log.info("更新隐私设置：isVisible={}, level={}", 
-            request.getIsVisible(), request.getVisibilityLevel());
-        
-        locationService.updatePrivacySetting(request);
-        
-        return Result.success();
-    }
-    
     /**
      * 获取我的位置信息
      * 
