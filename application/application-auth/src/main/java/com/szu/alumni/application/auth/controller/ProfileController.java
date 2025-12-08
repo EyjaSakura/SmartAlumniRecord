@@ -4,6 +4,7 @@ import com.szu.alumni.application.auth.service.ProfileService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.profile.request.UpdateProfileRequest;
 import com.szu.alumni.component.common.dto.profile.response.ProfileResponse;
+import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -28,9 +29,11 @@ public class ProfileController {
      * 用户资料 + 校友信息
      * @return 个人资料
      */
-    @RequestMapping("/{userId}")
-    public Result<ProfileResponse> getProfileByUserId(@PathVariable Long userId) {
-        return Result.success(profileService.getProfileByUserId(userId));
+    @RequestMapping("")
+    public Result<ProfileResponse> getProfile() {
+        // 获取当前用户ID
+        Long userId = UserContextHolder.getUserId();
+        return Result.success(profileService.getProfile(userId));
     }
 
     /**
