@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.profile.request;
 
+import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,9 +22,6 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @NoArgsConstructor
 public class UpdateProfileRequest {
-
-    @Schema(description = "用户ID", example = "1")
-    private Long id;
 
     @Schema(description = "昵称", example = "张三")
     private String nickname;
@@ -54,26 +52,6 @@ public class UpdateProfileRequest {
     @Schema(description = "所在行业", example = "互联网")
     private String industry;
 
-    // ==================== 联系信息 ====================
-
-    @Schema(description = "省份", example = "广东省")
-    private String province;
-
-    @Schema(description = "城市", example = "深圳市")
-    private String city;
-
-    @Schema(description = "区/县", example = "南山区")
-    private String district;
-
-    @Schema(description = "详细地址", example = "科技园路1号")
-    private String address;
-
-    @Schema(description = "经度", example = "113.123456")
-    private BigDecimal longitude;
-
-    @Schema(description = "纬度", example = "23.123456")
-    private BigDecimal latitude;
-
     // ==================== 个人信息 ====================
 
     @Schema(description = "个人简介/一句话介绍", example = "热爱编程的开发者")
@@ -87,5 +65,8 @@ public class UpdateProfileRequest {
 
     @Schema(description = "微信号", example = "wechat123")
     private String wechat;
+
+    @Schema(description = "位置信息更新请求")
+    private LocationUpdateRequest locationUpdateRequest;
 
 }
