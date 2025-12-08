@@ -49,5 +49,8 @@ public class LocationUpdateRequest {
     
     @Schema(description = "可见级别：1-精确(10米) 2-模糊到区(1公里) 3-模糊到市(5公里)", example = "DISTRICT")
     private VisibilityLevelEnum visibilityLevel = VisibilityLevelEnum.DISTRICT;
+
+    @Schema(description = "是否对外可见", example = "true")
+    private Boolean isVisible = true;
 }
 
