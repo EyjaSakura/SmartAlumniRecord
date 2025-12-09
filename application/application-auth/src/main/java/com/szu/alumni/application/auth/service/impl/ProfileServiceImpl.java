@@ -86,9 +86,10 @@ public class ProfileServiceImpl implements ProfileService {
         user.setId(userId);
         boolean userSave = userDao.updateById(user);
         AssertUtil.isTrue(userSave, "更新用户信息失败");
-
-        Result<Void> response = locationClient.updateLocation(request.getLocationUpdateRequest());
-        AssertUtil.isTrue(response.isSuccess(), response.getMessage());
+        if(request.getLocationUpdateRequest() != null){
+            Result<Void> response = locationClient.updateLocation(request.getLocationUpdateRequest());
+            AssertUtil.isTrue(response.isSuccess(), response.getMessage());
+        }
         return true;
     }
 }
