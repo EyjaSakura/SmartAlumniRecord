@@ -55,7 +55,8 @@ public class UserAlumniServiceImpl implements UserAlumniService {
                 .build());
         AssertUtil.isTrue(saveUserAlumni, "绑定校友信息失败");
         // 3. 更新用户信息
-        user.setUserType(alumni.getIdentity());
+        user.setRealName(alumni.getName())
+            .setUserType(alumni.getIdentity());
         boolean saveUser = userDao.updateById(user);
         AssertUtil.isTrue(saveUser, "更新用户信息失败");
         return true;
