@@ -156,6 +156,7 @@ public class AuthServiceImpl implements AuthService {
                 .username(user.getUsername())
                 .nickname(user.getNickname())
                 .avatar(user.getAvatar())
+                .userType(user.getUserType())
                 .collegeLeaderId(user.getCollegeLeaderId())
                 .permissionTree(permissionTree)
                 .build();

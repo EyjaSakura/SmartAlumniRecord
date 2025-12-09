@@ -35,6 +35,9 @@ public class LoginResponse implements Serializable {
     @Schema(description = "头像")
     private String avatar;
 
+    @Schema(description = "1-学生，2-教师，3-校友 4-游客 5-管理员")
+    private Integer userType;
+
     @Schema(description = "管理学院ID")
     private Long collegeLeaderId;
 
