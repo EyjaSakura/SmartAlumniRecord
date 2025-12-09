@@ -7,7 +7,6 @@ import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
-import com.szu.alumni.component.common.dto.location.request.PrivacySettingRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.location.LocationEntity;
@@ -21,7 +20,6 @@ import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import lombok.val;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -154,7 +152,9 @@ public class LocationServiceImpl implements LocationService {
         
         // 查询位置
         LocationEntity location = locationDao.getByUserId(userId);
-        AssertUtil.notNull(location, ResultCode.LOCATION_NOT_FOUND);
+        if (location == null) {
+            return new AlumniLocationResponse();
+        }
         return convertToResponse(location, user);
     }
     
