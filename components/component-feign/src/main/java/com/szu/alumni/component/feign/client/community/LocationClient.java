@@ -1,10 +1,8 @@
 package com.szu.alumni.component.feign.client.community;
 
 import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
-import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
-import com.szu.alumni.framework.auth.annotation.RequireLogin;
+import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
 import com.szu.alumni.framework.base.response.Result;
-import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,6 +37,6 @@ public interface LocationClient {
      * @return 位置信息
      */
     @GetMapping("/my")
-    Result<AlumniLocationResponse> getMyLocation();
+    Result<MyLocationResponse> getMyLocation();
 
 }

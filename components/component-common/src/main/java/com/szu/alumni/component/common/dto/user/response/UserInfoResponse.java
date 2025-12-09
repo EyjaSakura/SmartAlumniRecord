@@ -1,13 +1,12 @@
 package com.szu.alumni.component.common.dto.user.response;
 
-import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
+import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -68,7 +67,7 @@ public class UserInfoResponse {
 
     // ==================== 位置信息 ====================
     @Schema(description = "位置信息")
-    private AlumniLocationResponse locationResponse;
+    private MyLocationResponse locationResponse;
 
     // =================== 个人信息 ====================
 

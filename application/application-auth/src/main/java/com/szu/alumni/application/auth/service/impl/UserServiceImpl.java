@@ -6,6 +6,7 @@ import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
+import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
@@ -124,7 +125,7 @@ public class UserServiceImpl implements UserService {
      */
     public UserInfoResponse entityToUserInfoResponse(UserEntity user) {
         // 查询地理位置信息
-        AlumniLocationResponse myLocation = locationClient.getMyLocation().isSuccess()? locationClient.getMyLocation().getData() : new AlumniLocationResponse();
+        MyLocationResponse myLocation = locationClient.getMyLocation().isSuccess()? locationClient.getMyLocation().getData() : new MyLocationResponse();
         return UserInfoResponse.builder()
                 .id(user.getId())
                 .username(user.getUsername())
