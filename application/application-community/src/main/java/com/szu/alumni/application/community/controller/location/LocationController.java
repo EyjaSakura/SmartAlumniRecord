@@ -3,8 +3,8 @@ package com.szu.alumni.application.community.controller.location;
 import com.szu.alumni.application.community.service.location.LocationService;
 import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
-import com.szu.alumni.component.common.dto.location.request.PrivacySettingRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
+import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.framework.auth.annotation.RequireLogin;
 import com.szu.alumni.framework.base.response.Result;
@@ -75,10 +75,10 @@ public class LocationController {
     @GetMapping("/my")
     @RequireLogin
     @Operation(summary = "获取我的位置", description = "查询当前用户的位置信息")
-    public Result<AlumniLocationResponse> getMyLocation() {
+    public Result<MyLocationResponse> getMyLocation() {
         log.debug("查询我的位置");
-        
-        AlumniLocationResponse result = locationService.getMyLocation();
+
+        MyLocationResponse result = locationService.getMyLocation();
         
         return Result.success(result);
     }

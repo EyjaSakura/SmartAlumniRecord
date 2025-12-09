@@ -8,6 +8,7 @@ import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
+import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.location.LocationEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
@@ -141,7 +142,7 @@ public class LocationServiceImpl implements LocationService {
     }
 
     @Override
-    public AlumniLocationResponse getMyLocation() {
+    public MyLocationResponse getMyLocation() {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
@@ -153,9 +154,18 @@ public class LocationServiceImpl implements LocationService {
         // 查询位置
         LocationEntity location = locationDao.getByUserId(userId);
         if (location == null) {
-            return new AlumniLocationResponse();
+            return new MyLocationResponse();
         }
-        return convertToResponse(location, user);
+
+        // 构建响应数据
+        MyLocationResponse myLocationResponse = BeanUtil.copyProperties(location, MyLocationResponse.class);
+        // 填充用户信息
+        myLocationResponse.setName(user.getRealName())
+                .setAvatar(user.getAvatar())
+                .setCompany(user.getCompanyName())
+                .setPosition(user.getJobTitle())
+                .setIndustry(user.getIndustry());
+        return myLocationResponse;
     }
     
     // ================================ 私有方法 ================================

@@ -2,8 +2,8 @@ package com.szu.alumni.application.community.service.location;
 
 import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
-import com.szu.alumni.component.common.dto.location.request.PrivacySettingRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
+import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 
 /**
@@ -35,6 +35,6 @@ public interface LocationService {
      * 
      * @return 位置信息
      */
-    AlumniLocationResponse getMyLocation();
+    MyLocationResponse getMyLocation();
 }
 
