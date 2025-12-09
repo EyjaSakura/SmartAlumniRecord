@@ -20,25 +20,25 @@ public enum SensitiveWordLevelEnum implements IEnum<String> {
     /**
      * 无敏感词
      */
-    NONE("无", "没有敏感词，直接发布成功！"),
+    NONE("无", "没有敏感词，直接发布成功！", 0),
 
     /**
      * 低级别敏感词
      * 处理方式：可能需要人工审核
      */
-    LOW("低", "低等级敏感词，需要人工审核"),
+    LOW("低", "低等级敏感词，需要人工审核", 1),
 
     /**
      * 中级别敏感词
      * 处理方式：建议进入人工审核
      */
-    MEDIUM("中", "中等级敏感词，需要人工审核"),
+    MEDIUM("中", "中等级敏感词，需要人工审核", 2),
 
     /**
      * 高级别敏感词
      * 处理方式：直接拒绝发布
      */
-    HIGH( "高", "高等级敏感词，发布失败！");
+    HIGH( "高", "高等级敏感词，发布失败！", 3);
 
     /**
      * 等级值（存储到数据库时使用）
@@ -51,6 +51,11 @@ public enum SensitiveWordLevelEnum implements IEnum<String> {
      * 等级描述（中文）
      */
     private final String description;
+
+    /**
+     * 等级级别
+     */
+    private final Integer level;
 
     /**
      * 根据值获取枚举
@@ -78,16 +83,6 @@ public enum SensitiveWordLevelEnum implements IEnum<String> {
      * @return 是否为高级别
      */
     public static boolean isHigh(SensitiveWordLevelEnum level) {
-        return HIGH == level;
-    }
-
-    /**
-     * 判断是否需要拒绝发布（高级别）
-     * 
-     * @param level 敏感词等级
-     * @return 是否需要拒绝发布
-     */
-    public static boolean shouldReject(SensitiveWordLevelEnum level) {
         return HIGH == level;
     }
 
