@@ -8,11 +8,13 @@ import com.szu.alumni.component.common.constant.UserAuthStatus;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestHandlerRequest;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestsPageRequest;
 import com.szu.alumni.component.common.dto.auth.request.IdentityAuthSubmitRequest;
+import com.szu.alumni.component.common.dto.auth.response.AuthRequestPageResponse;
 import com.szu.alumni.component.common.dto.auth.response.IdentityAuthRequestResponse;
 import com.szu.alumni.component.common.dto.auth.response.IdentityAuthResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.auth.AuthRequestEntity;
 import com.szu.alumni.component.common.entity.auth.UserAuthEntity;
+import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.repository.dao.auth.AuthRequestDao;
 import com.szu.alumni.component.repository.dao.auth.UserAuthDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
@@ -20,6 +22,7 @@ import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.catalina.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,10 +76,7 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
                                 .id(request.getId())
                                 .userId(request.getUserId())
                                 .status(request.getStatus())
-                                .realName(request.getRealName())
                                 .identity(request.getIdentity())
-                                .gender(request.getGender())
-                                .phone(request.getPhone())
                                 .info(request.getInfo())
                                 .rejectReason(request.getRejectReason())
                                 .reviewedTime(request.getReviewedTime())
@@ -123,10 +123,7 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
                 .builder()
                 .userId(userId)
                 .status(UserAuthStatus.PENDING.getCode())
-                .realName(request.getRealName())
                 .identity(request.getIdentity())
-                .gender(request.getGender())
-                .phone(request.getPhone())
                 .info(request.getInfo())
                 .build();
         AssertUtil.isTrue(authRequestDao.save(authRequest),"认证请求提交失败");
@@ -147,10 +144,29 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
      * @return 分页结果
      */
     @Override
-    public PageResult<AuthRequestEntity> getIdentityAuthRequestsPage(AuthRequestsPageRequest request) {
+    public PageResult<AuthRequestPageResponse> getIdentityAuthRequestsPage(AuthRequestsPageRequest request) {
         Page<AuthRequestEntity> authRequestsPage = authRequestDao.getAuthRequestsPage(request);
-        return new PageResult<>(authRequestsPage.getRecords(), authRequestsPage.getTotal(), authRequestsPage.getCurrent(), authRequestsPage.getSize());
+
+        return new PageResult<>(authRequestsPage.getRecords().stream().map(a ->{
+                    UserEntity user = userDao.getById(a.getUserId());
+                    return AuthRequestPageResponse
+                            .builder()
+                            .id(a.getId())
+                            .userId(a.getUserId())
+                            .status(a.getStatus())
+                            .identity(a.getIdentity())
+                            .realName(user.getRealName())
+                            .gender(user.getGender())
+                            .phone(user.getPhone())
+                            .info(a.getInfo())
+                            .rejectReason(a.getRejectReason())
+                            .reviewedTime(a.getReviewedTime())
+                            .build();
+                }
+
+        ).toList(), authRequestsPage.getTotal(), authRequestsPage.getCurrent(), authRequestsPage.getSize(), authRequestsPage.getPages());
     }
+
 
     /**
      * 管理端

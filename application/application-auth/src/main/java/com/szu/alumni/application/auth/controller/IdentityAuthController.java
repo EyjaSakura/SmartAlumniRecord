@@ -11,6 +11,7 @@ import com.szu.alumni.application.auth.service.IdentityAuthService;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestHandlerRequest;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestsPageRequest;
 import com.szu.alumni.component.common.dto.auth.request.IdentityAuthSubmitRequest;
+import com.szu.alumni.component.common.dto.auth.response.AuthRequestPageResponse;
 import com.szu.alumni.component.common.dto.auth.response.IdentityAuthRequestResponse;
 import com.szu.alumni.component.common.dto.auth.response.IdentityAuthResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
@@ -56,7 +57,7 @@ public class IdentityAuthController {
      */
     @PostMapping("/requests/page")
     @Operation(summary = "管理端分页查询用户认证请求")
-    public Result<PageResult<AuthRequestEntity>> getIdentityAuthRequestsPage(@RequestBody AuthRequestsPageRequest  request){
+    public Result<PageResult<AuthRequestPageResponse>> getIdentityAuthRequestsPage(@RequestBody AuthRequestsPageRequest  request){
         return Result.success(identityAuthService.getIdentityAuthRequestsPage(request));
     }
 

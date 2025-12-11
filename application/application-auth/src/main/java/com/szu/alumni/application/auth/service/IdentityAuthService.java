@@ -3,9 +3,9 @@ package com.szu.alumni.application.auth.service;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestHandlerRequest;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestsPageRequest;
 import com.szu.alumni.component.common.dto.auth.request.IdentityAuthSubmitRequest;
+import com.szu.alumni.component.common.dto.auth.response.AuthRequestPageResponse;
 import com.szu.alumni.component.common.dto.auth.response.IdentityAuthResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.entity.auth.AuthRequestEntity;
 
 /**
  * Created by IntelliJ IDEA.
@@ -34,7 +34,7 @@ public interface IdentityAuthService {
      * @param request 分页请求
      * @return 分页结果
      */
-    PageResult<AuthRequestEntity> getIdentityAuthRequestsPage(AuthRequestsPageRequest request);
+    PageResult<AuthRequestPageResponse> getIdentityAuthRequestsPage(AuthRequestsPageRequest request);
 
     /**
      * 管理端
