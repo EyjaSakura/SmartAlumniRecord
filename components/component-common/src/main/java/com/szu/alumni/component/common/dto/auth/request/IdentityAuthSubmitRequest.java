@@ -20,25 +20,11 @@ import java.util.List;
 @NoArgsConstructor
 public class IdentityAuthSubmitRequest {
 
-    @Schema(description = "真实姓名", example = "张三")
-    @NotBlank
-    private String realName;
-
     @Schema(description = "认证身份 1-学生，2-教师，3-校友",
             example = "1",
             allowableValues = {"1", "2", "3"})
     @NotNull
     private Integer identity;
-
-    @Schema(description = "性别 1-男，2-女",
-            example = "1",
-            allowableValues = {"1", "2"})
-    @NotNull
-    private Integer gender;
-
-    @Schema(description = "手机号", example = "13800138000")
-    @NotBlank
-    private String phone;
 
     @Schema(description = "上传的认证信息（各种图片，以列表形式存储url）")
     private List<String> info;
