@@ -56,6 +56,8 @@ public class CollegeServiceImpl implements CollegeService {
     @Log(module = "学院管理", action = "添加", description = "添加学院：#{#request.collegeName}")
     @Transactional(rollbackFor = Exception.class)
     public Boolean addCollege(CreateCollegeRequest request) {
+        CollegeEntity oneByCollegeName = collegeDao.getOneByCollegeName(request.getCollegeName());
+        AssertUtil.isNull(oneByCollegeName, "学院已存在");
         // 构造学院
         CollegeEntity college = CollegeEntity.builder()
                 .collegeName(request.getCollegeName())

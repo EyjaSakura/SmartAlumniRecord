@@ -1,0 +1,216 @@
+package com.szu.alumni.application.auth.service.impl;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.szu.alumni.application.auth.service.IdentityAuthService;
+import com.szu.alumni.component.auth.service.TokenService;
+import com.szu.alumni.component.common.constant.AuthRequestStatus;
+import com.szu.alumni.component.common.constant.UserAuthStatus;
+import com.szu.alumni.component.common.dto.auth.request.AuthRequestHandlerRequest;
+import com.szu.alumni.component.common.dto.auth.request.AuthRequestsPageRequest;
+import com.szu.alumni.component.common.dto.auth.request.IdentityAuthSubmitRequest;
+import com.szu.alumni.component.common.dto.auth.response.AuthRequestPageResponse;
+import com.szu.alumni.component.common.dto.auth.response.IdentityAuthRequestResponse;
+import com.szu.alumni.component.common.dto.auth.response.IdentityAuthResponse;
+import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.entity.auth.AuthRequestEntity;
+import com.szu.alumni.component.common.entity.auth.UserAuthEntity;
+import com.szu.alumni.component.common.entity.user.UserEntity;
+import com.szu.alumni.component.repository.dao.auth.AuthRequestDao;
+import com.szu.alumni.component.repository.dao.auth.UserAuthDao;
+import com.szu.alumni.component.repository.dao.user.UserDao;
+import com.szu.alumni.framework.auth.context.UserContextHolder;
+import com.szu.alumni.framework.base.util.AssertUtil;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.catalina.User;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Created by IntelliJ IDEA.
+ *
+ * @Author : Zys
+ * @create 2025/12/11 11:01
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class IdentityAuthServiceImpl implements IdentityAuthService {
+
+    private final UserDao userDao;
+    private final UserAuthDao userAuthDao;
+    private final AuthRequestDao authRequestDao;
+    private final TokenService tokenService;
+
+    /**
+     * 获取用户认证状态
+     *
+     * @return 认证状态响应
+     */
+    @Override
+    public IdentityAuthResponse getIdentityAuth() {
+        Long userId = UserContextHolder.getUserId();
+        IdentityAuthResponse identityAuthResponse = null;
+        log.debug("获取用户{}认证状态", userId);
+        UserAuthEntity userAuthEntity = userAuthDao.getByUserId(userId);
+        List<IdentityAuthRequestResponse> requests = null;
+        if (userAuthEntity == null) {
+            userAuthEntity = UserAuthEntity.builder()
+                    .userId(userId)
+                    .authStatus(UserAuthStatus.UNVERIFIED.getCode())
+                    .attemptCount(0)
+                    .maxAttempts(3)
+                    .build();
+            userAuthDao.save(userAuthEntity);
+        } else {
+            log.debug("获取用户{}已存在的认证请求", userId);
+            List<AuthRequestEntity> authRequestListByUserId = authRequestDao.getAuthRequestListByUserId(userId);
+            // 有存在的认证请求
+            if(!authRequestListByUserId.isEmpty()){
+                requests = authRequestListByUserId.stream().map(request ->
+                        IdentityAuthRequestResponse
+                                .builder()
+                                .id(request.getId())
+                                .userId(request.getUserId())
+                                .status(request.getStatus())
+                                .identity(request.getIdentity())
+                                .info(request.getInfo())
+                                .rejectReason(request.getRejectReason())
+                                .reviewedTime(request.getReviewedTime())
+                                .build()
+                ).toList();
+            }
+        }
+        // 认证状态响应
+        identityAuthResponse = IdentityAuthResponse
+                .builder()
+                .userId(userAuthEntity.getUserId())
+                .authStatus(userAuthEntity.getAuthStatus())
+                .attemptCount(userAuthEntity.getAttemptCount())
+                .maxAttempts(userAuthEntity.getMaxAttempts())
+                .currentRequestId(userAuthEntity.getCurrentRequestId())
+                .verifiedTime(userAuthEntity.getVerifiedTime())
+                .requests(requests)
+                .build();
+        return identityAuthResponse;
+    }
+
+    /**
+     * 提交认证请求
+     *
+     * @param request 认证请求
+     * @return 提交结果
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean submitIdentityAuth(IdentityAuthSubmitRequest request) {
+        // 校验用户认证状态
+        Long userId = UserContextHolder.getUserId();
+        log.debug("用户{}提交认证请求", userId);
+        UserAuthEntity userAuth = userAuthDao.getByUserId(userId);
+        AssertUtil.notNull(userAuth,"用户认证信息不存在");
+
+        // 认证状态校验
+        AssertUtil.isTrue(userAuth.getAuthStatus().equals(UserAuthStatus.UNVERIFIED.getCode()),"用户已通过认证或认证请求正在处理中");
+        // 认证次数校验
+        AssertUtil.isTrue(userAuth.getAttemptCount() + 1 <= userAuth.getMaxAttempts(),"认证请求次数已超过最大限制 请联系客服");
+
+        // 认证请求保存
+        AuthRequestEntity authRequest = AuthRequestEntity
+                .builder()
+                .userId(userId)
+                .status(UserAuthStatus.PENDING.getCode())
+                .identity(request.getIdentity())
+                .info(request.getInfo())
+                .build();
+        AssertUtil.isTrue(authRequestDao.save(authRequest),"认证请求提交失败");
+
+        // 认证状态信息更新
+        userAuth.setAuthStatus(UserAuthStatus.PENDING.getCode())
+                .setAttemptCount(userAuth.getAttemptCount() + 1)
+                .setCurrentRequestId(authRequest.getId());
+        AssertUtil.isTrue(userAuthDao.updateById(userAuth),"认证状态信息更新失败");
+        return true;
+    }
+
+    /**
+     * 管理端
+     * 分页查询用户认证请求
+     *
+     * @param request 分页请求
+     * @return 分页结果
+     */
+    @Override
+    public PageResult<AuthRequestPageResponse> getIdentityAuthRequestsPage(AuthRequestsPageRequest request) {
+        Page<AuthRequestEntity> authRequestsPage = authRequestDao.getAuthRequestsPage(request);
+
+        return new PageResult<>(authRequestsPage.getRecords().stream().map(a ->{
+                    UserEntity user = userDao.getById(a.getUserId());
+                    return AuthRequestPageResponse
+                            .builder()
+                            .id(a.getId())
+                            .userId(a.getUserId())
+                            .status(a.getStatus())
+                            .identity(a.getIdentity())
+                            .realName(user.getRealName())
+                            .gender(user.getGender())
+                            .phone(user.getPhone())
+                            .info(a.getInfo())
+                            .rejectReason(a.getRejectReason())
+                            .reviewedTime(a.getReviewedTime())
+                            .build();
+                }
+
+        ).toList(), authRequestsPage.getTotal(), authRequestsPage.getCurrent(), authRequestsPage.getSize(), authRequestsPage.getPages());
+    }
+
+
+    /**
+     * 管理端
+     * 进行用户认证请求处理
+     *
+     * @param request 处理请求
+     * @return 处理结果
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean handleIdentityAuthRequest(AuthRequestHandlerRequest request) {
+        AuthRequestEntity authRequest = authRequestDao.getById(request.getId());
+        AssertUtil.notNull(authRequest,"认证请求不存在");
+        authRequest.setStatus(request.getResult())
+                .setRejectReason(request.getRejectReason())
+                .setReviewerId(UserContextHolder.getUserId())
+                .setReviewedTime(LocalDateTime.now());
+        // 更新认证请求处理结果
+        Long userId = authRequest.getUserId();
+        log.debug("处理用户{}认证请求{}", userId, authRequest);
+        AssertUtil.isTrue(authRequestDao.updateById(authRequest),"更新认证请求处理结果失败");
+        // 更新用户认证状态
+        UserAuthEntity userAuth = userAuthDao.getByUserId(userId);
+        userAuth.setAuthStatus(convertAuthStatus(authRequest.getStatus()))
+                .setCurrentRequestId(0L)
+                .setVerifiedTime(authRequest.getStatus().equals(AuthRequestStatus.APPROVED.getCode())?LocalDateTime.now():null);
+        AssertUtil.isTrue(userAuthDao.updateById(userAuth),"更新用户认证状态失败");
+        // 更新用户身份
+        AssertUtil.isTrue(userDao.updateIdentity(userId, authRequest.getIdentity()), "更新用户身份失败");
+
+        // 登录态重置
+        tokenService.forceLogout(userId);
+        return true;
+    }
+
+    /**
+     * 认证状态转换
+     * @param authRequestStatus 认证请求处理结果
+     * @return 认证状态
+     */
+    private String convertAuthStatus(String authRequestStatus) {
+        if (authRequestStatus.equals("APPROVED")) {
+            return UserAuthStatus.VERIFIED.getCode();
+        }
+        return UserAuthStatus.UNVERIFIED.getCode();
+    }
+}

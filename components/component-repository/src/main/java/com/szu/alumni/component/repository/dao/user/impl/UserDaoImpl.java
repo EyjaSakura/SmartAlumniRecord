@@ -41,4 +41,18 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
                 .ne(UserEntity::getUserType, UserTypeConstant.ADMIN.getValue())
                 .page(new Page<>(request.getCurrent(), request.getSize()));
     }
+
+    /**
+     * 更新用户身份 - 用户类型
+     *
+     * @param userId   用户id
+     * @param identity 用户身份
+     */
+    @Override
+    public Boolean updateIdentity(Long userId, Integer identity) {
+        return lambdaUpdate()
+                .eq(UserEntity::getId, userId)
+                .set(UserEntity::getUserType, identity)
+                .update();
+    }
 }

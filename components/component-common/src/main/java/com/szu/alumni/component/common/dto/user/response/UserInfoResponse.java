@@ -1,12 +1,12 @@
 package com.szu.alumni.component.common.dto.user.response;
 
+import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -65,27 +65,11 @@ public class UserInfoResponse {
     @Schema(description = "所在行业", example = "互联网")
     private String industry;
 
-    // ==================== 联系信息 ====================
+    // ==================== 位置信息 ====================
+    @Schema(description = "位置信息")
+    private MyLocationResponse locationResponse;
 
-    @Schema(description = "省份", example = "广东省")
-    private String province;
-
-    @Schema(description = "城市", example = "深圳市")
-    private String city;
-
-    @Schema(description = "区/县", example = "南山区")
-    private String district;
-
-    @Schema(description = "详细地址", example = "科技园路1号")
-    private String address;
-
-    @Schema(description = "经度", example = "113.123456")
-    private BigDecimal longitude;
-
-    @Schema(description = "纬度", example = "23.123456")
-    private BigDecimal latitude;
-
-    // ==================== 个人信息 ====================
+    // =================== 个人信息 ====================
 
     @Schema(description = "个人简介/一句话介绍", example = "热爱编程的开发者")
     private String bio;

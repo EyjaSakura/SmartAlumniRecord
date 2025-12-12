@@ -5,16 +5,17 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
+import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
+import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
 import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.feign.client.community.LocationClient;
 import com.szu.alumni.component.feign.client.manager.AlumniClient;
 import com.szu.alumni.component.repository.dao.relation.UserAlumniDao;
-import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
-import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.base.response.Result;
 import com.szu.alumni.framework.base.util.AssertUtil;
@@ -42,6 +43,7 @@ public class UserServiceImpl implements UserService {
     private final UserDao userDao;
     private final UserAlumniDao userAlumniDao;
     private final AlumniClient alumniClient;
+    private final LocationClient locationClient;
 
 
     /**
@@ -122,6 +124,8 @@ public class UserServiceImpl implements UserService {
      * @return 用户信息响应
      */
     public UserInfoResponse entityToUserInfoResponse(UserEntity user) {
+        // 查询地理位置信息
+        MyLocationResponse myLocation = locationClient.getMyLocation().isSuccess()? locationClient.getMyLocation().getData() : new MyLocationResponse();
         return UserInfoResponse.builder()
                 .id(user.getId())
                 .username(user.getUsername())
@@ -136,12 +140,7 @@ public class UserServiceImpl implements UserService {
                 .companyName(user.getCompanyName())
                 .jobTitle(user.getJobTitle())
                 .industry(user.getIndustry())
-                .province(user.getProvince())
-                .city(user.getCity())
-                .district(user.getDistrict())
-                .address(user.getAddress())
-                .longitude(user.getLongitude())
-                .latitude(user.getLatitude())
+                .locationResponse(myLocation)
                 .bio(user.getBio())
                 .birthday(user.getBirthday())
                 .qq(user.getQq())

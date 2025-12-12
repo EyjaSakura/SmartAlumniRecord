@@ -1,6 +1,7 @@
 package com.szu.alumni.component.common.dto.profile.response;
 
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
+import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -27,4 +28,5 @@ public class ProfileResponse {
 
     @Schema(description = "校友档案信息")
     private List<AlumniPageResponse> alumniInfos;
+
 }

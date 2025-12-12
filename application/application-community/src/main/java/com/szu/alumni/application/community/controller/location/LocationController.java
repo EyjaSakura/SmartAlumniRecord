@@ -3,8 +3,8 @@ package com.szu.alumni.application.community.controller.location;
 import com.szu.alumni.application.community.service.location.LocationService;
 import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
-import com.szu.alumni.component.common.dto.location.request.PrivacySettingRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
+import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.framework.auth.annotation.RequireLogin;
 import com.szu.alumni.framework.base.response.Result;
@@ -29,25 +29,7 @@ import org.springframework.web.bind.annotation.*;
 public class LocationController {
     
     private final LocationService locationService;
-    
-    /**
-     * 添加用户位置（首次添加）
-     * 
-     * @param request 位置添加请求
-     * @return 操作结果
-     */
-    @PostMapping("/add")
-    @RequireLogin
-    @Operation(summary = "添加用户位置", description = "首次添加用户的地理位置信息，如果已存在则返回错误")
-    public Result<Void> addLocation(@Valid @RequestBody LocationUpdateRequest request) {
-        log.info("添加位置请求：lng={}, lat={}, city={}", 
-            request.getLongitude(), request.getLatitude(), request.getCity());
-        
-        locationService.addLocation(request);
-        
-        return Result.success();
-    }
-    
+
     /**
      * 更新用户位置
      * 
@@ -86,24 +68,6 @@ public class LocationController {
     }
 
     /**
-     * 更新位置隐私设置
-     * 
-     * @param request 隐私设置请求
-     * @return 操作结果
-     */
-    @PutMapping("/privacy")
-    @RequireLogin
-    @Operation(summary = "更新位置隐私设置", description = "设置位置可见性和模糊级别")
-    public Result<Void> updatePrivacySetting(@Valid @RequestBody PrivacySettingRequest request) {
-        log.info("更新隐私设置：isVisible={}, level={}", 
-            request.getIsVisible(), request.getVisibilityLevel());
-        
-        locationService.updatePrivacySetting(request);
-        
-        return Result.success();
-    }
-    
-    /**
      * 获取我的位置信息
      * 
      * @return 位置信息
@@ -111,10 +75,10 @@ public class LocationController {
     @GetMapping("/my")
     @RequireLogin
     @Operation(summary = "获取我的位置", description = "查询当前用户的位置信息")
-    public Result<AlumniLocationResponse> getMyLocation() {
+    public Result<MyLocationResponse> getMyLocation() {
         log.debug("查询我的位置");
-        
-        AlumniLocationResponse result = locationService.getMyLocation();
+
+        MyLocationResponse result = locationService.getMyLocation();
         
         return Result.success(result);
     }

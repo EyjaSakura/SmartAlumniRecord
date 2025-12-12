@@ -47,7 +47,7 @@ public class StudentImportStrategy implements AlumniImportStrategy{
                     .number(alumni.getNumber())
                     .identity(Integer.valueOf(alumni.getIdentity()))
                     .grade(alumni.getGrade())
-                    .alumniType(alumni.getAlumniType())
+                    .alumniType(Integer.valueOf(alumni.getAlumniType()))
                     .collegeId(collegeId)
                     .classId(classId)
                     .major(alumni.getMajor())

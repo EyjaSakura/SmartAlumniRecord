@@ -2,14 +2,14 @@ package com.szu.alumni.application.auth.controller;
 
 import com.szu.alumni.application.auth.service.ProfileService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
+import com.szu.alumni.component.common.dto.profile.request.UpdateProfileRequest;
 import com.szu.alumni.component.common.dto.profile.response.ProfileResponse;
+import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 个人资料管理控制器
@@ -29,8 +29,20 @@ public class ProfileController {
      * 用户资料 + 校友信息
      * @return 个人资料
      */
-    @RequestMapping("/{userId}")
-    public Result<ProfileResponse> getProfileByUserId(@PathVariable Long userId) {
-        return Result.success(profileService.getProfileByUserId(userId));
+    @RequestMapping("")
+    public Result<ProfileResponse> getProfile() {
+        // 获取当前用户ID
+        Long userId = UserContextHolder.getUserId();
+        return Result.success(profileService.getProfile(userId));
+    }
+
+    /**
+     * 修改个人资料
+     * @param request 修改个人资料请求
+     * @return 修改成功
+     */
+    @PostMapping
+    public Result<Boolean> updateProfile(@RequestBody UpdateProfileRequest request){
+        return Result.success(profileService.updateProfile(request));
     }
 }

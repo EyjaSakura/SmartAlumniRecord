@@ -41,4 +41,11 @@ public interface UserDao extends IService<UserEntity> {
      * @return 分页结果
      */
     Page<UserEntity> selectNoAdminUserPages(UserPagesRequest request);
+
+    /**
+     * 更新用户身份 - 用户类型
+     * @param userId 用户id
+     * @param identity 用户身份
+     */
+    Boolean updateIdentity(Long userId, Integer identity);
 }

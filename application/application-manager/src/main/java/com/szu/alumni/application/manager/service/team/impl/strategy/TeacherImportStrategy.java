@@ -45,7 +45,7 @@ public class TeacherImportStrategy implements AlumniImportStrategy{
                 .number(alumni.getNumber())
                 .identity(Integer.valueOf(alumni.getIdentity()))
                 .grade(alumni.getGrade())
-                .alumniType(alumni.getAlumniType())
+                .alumniType(Integer.valueOf(alumni.getAlumniType()))
                 .collegeId(collegeId)
                 .status(AlumniStatus.NOT_VERIFIED.getCode())
                 .build();
