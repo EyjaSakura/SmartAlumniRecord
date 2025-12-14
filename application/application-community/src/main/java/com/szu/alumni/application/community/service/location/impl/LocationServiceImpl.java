@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -239,14 +240,17 @@ public class LocationServiceImpl implements LocationService {
                         .orElse(new UserEntity());
                 // 构建响应
                 AlumniLocationResponse alumniLocationResponse = convertToResponse(location, userEntity);
-                // 计算距离
-                int distance = GeoUtils.calculateDistance(
-                        centerLng, centerLat,
-                        location.getFuzzyLongitude().doubleValue(),
-                        location.getFuzzyLatitude().doubleValue()
-                );
-                return alumniLocationResponse.setDistance(distance);
-            })
+                if (alumniLocationResponse != null) {
+                    // 计算距离
+                    int distance = GeoUtils.calculateDistance(
+                            centerLng, centerLat,
+                            location.getFuzzyLongitude().doubleValue(),
+                            location.getFuzzyLatitude().doubleValue()
+                    );
+                    alumniLocationResponse.setDistance(distance);
+                }
+                return alumniLocationResponse;
+            }).filter(Objects::nonNull)
             .toList();
     }
     
@@ -254,6 +258,11 @@ public class LocationServiceImpl implements LocationService {
      * 转换位置实体为响应对象
      */
     private AlumniLocationResponse convertToResponse(LocationEntity location, UserEntity user) {
+        // 去除游客
+        if (user == null || user.getUserType() == 4) {
+            return null;
+        }
+
         // 转换为响应对象
         AlumniLocationResponse response = BeanUtil.copyProperties(location, AlumniLocationResponse.class);
 
@@ -262,7 +271,9 @@ public class LocationServiceImpl implements LocationService {
                 .setAvatar(user.getAvatar())
                 .setCompany(user.getCompanyName())
                 .setPosition(user.getJobTitle())
-                .setIndustry(user.getIndustry());
+                .setIndustry(user.getIndustry())
+                .setPhone(user.getPhone())
+                .setEmail(user.getEmail());
     }
 
     /**
