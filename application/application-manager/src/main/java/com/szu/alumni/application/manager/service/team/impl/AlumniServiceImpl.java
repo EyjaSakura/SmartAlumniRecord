@@ -194,20 +194,24 @@ public class AlumniServiceImpl implements AlumniService {
      * @return 校友信息相应列表
      */
     public List<AlumniPageResponse> buildAlumniPageResponseList(List<AlumniEntity> alumniEntities) {
-        return alumniEntities.stream().map(entity -> AlumniPageResponse.builder()
-                .id(entity.getId())
-                .name(entity.getName())
-                .number(entity.getNumber())
-                .identity(entity.getIdentity())
-                .grade(entity.getGrade())
-                .alumniType(entity.getAlumniType())
-                .collegeName(entity.getCollegeId()!= null?collegeDao.getById(entity.getCollegeId()).getCollegeName(): null)
-                .collegeId(entity.getCollegeId())
-                .className(entity.getClassId()!= null?classDao.getById(entity.getClassId()).getClassName(): null)
-                .classId(entity.getClassId())
-                .major(entity.getMajor())
-                .status(entity.getStatus())
-                .build()
-        ).toList();
+        return alumniEntities.stream().map(entity -> {
+            CollegeEntity collegeEntity = entity.getCollegeId() != null ? collegeDao.getById(entity.getCollegeId()) : null;
+            ClassEntity classEntity = entity.getClassId() != null ? classDao.getById(entity.getClassId()) : null;
+
+            return AlumniPageResponse.builder()
+                    .id(entity.getId())
+                    .name(entity.getName())
+                    .number(entity.getNumber())
+                    .identity(entity.getIdentity())
+                    .grade(entity.getGrade())
+                    .alumniType(entity.getAlumniType())
+                    .collegeName(collegeEntity != null ? collegeEntity.getCollegeName() : null)
+                    .collegeId(entity.getCollegeId())
+                    .className(classEntity != null ? classEntity.getClassName() : null)
+                    .classId(entity.getClassId())
+                    .major(entity.getMajor())
+                    .status(entity.getStatus())
+                    .build();
+        }).toList();
     }
 }
