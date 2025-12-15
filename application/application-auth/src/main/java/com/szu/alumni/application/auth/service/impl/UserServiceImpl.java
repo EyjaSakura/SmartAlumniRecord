@@ -23,10 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -76,8 +73,13 @@ public class UserServiceImpl implements UserService {
 
 
         // 构建校友档案ID到详细信息的映射
-        Map<Long, AlumniPageResponse> alumniIdToInfoMap = alumniListByIds.stream()
-                .collect(Collectors.toMap(AlumniPageResponse::getId, Function.identity()));
+        Map<Long, AlumniPageResponse> alumniIdToInfoMap;
+        if (alumniListByIds != null && !alumniListByIds.isEmpty()) {
+            alumniIdToInfoMap = alumniListByIds.stream()
+                    .collect(Collectors.toMap(AlumniPageResponse::getId, Function.identity()));
+        } else {
+            alumniIdToInfoMap = Collections.emptyMap();
+        }
 
         // 构造返回结果
         List<NoAdminUserPageResponse> noAdminUserPageResponseList = page.getRecords().stream()
