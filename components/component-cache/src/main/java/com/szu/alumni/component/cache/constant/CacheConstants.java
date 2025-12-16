@@ -35,6 +35,11 @@ public class CacheConstants {
     public static final String POST_CACHE_PREFIX = CACHE_PREFIX + "post:";
 
     /**
+     * 行业分类缓存键前缀
+     */
+    public static final String INDUSTRY_CACHE_PREFIX = CACHE_PREFIX + "industry:";
+
+    /**
      * 锁键前缀
      */
     public static final String LOCK_CACHE_PREFIX = CACHE_PREFIX + "lock:";
@@ -96,6 +101,12 @@ public class CacheConstants {
      */
     public static final String GEO_KEY = CacheConstants.CACHE_PREFIX + "location:geo";
 
+    /**
+     * 行业分类树缓存键前缀（按第一层大类分片）
+     * 例如：alumni:industry:tree:A
+     */
+    public static final String INDUSTRY_TREE_PREFIX = INDUSTRY_CACHE_PREFIX + "tree:";
+
     // =====================================缓存过期时间=========================================
 
     /**
@@ -151,6 +162,11 @@ public class CacheConstants {
          * 用户位置缓存过期时间：30天
          */
         public static final long LOCATION_CACHE_EXPIRE = 30 * 24 * 60 * 60;
+
+        /**
+         * 行业分类树缓存过期时间：30天（1个月）
+         */
+        public static final long INDUSTRY_TREE_EXPIRE = 30 * 24 * 60 * 60;
     }
 
     /**
@@ -304,6 +320,16 @@ public class CacheConstants {
      */
     public static String getPostDetailLockCacheKey(Long postId) {
         return POST_DETAIL_LOCK_PREFIX + postId;
+    }
+
+    /**
+     * 生成行业分类树缓存键（按第一层大类分片）
+     * 
+     * @param topLevelCode 第一层大类代码（A-T）
+     * @return 缓存键
+     */
+    public static String getIndustryTreeCacheKey(String topLevelCode) {
+        return INDUSTRY_TREE_PREFIX + topLevelCode;
     }
 }
 
