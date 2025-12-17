@@ -33,6 +33,9 @@ public class NearbyAlumniRequest {
     
     @Schema(description = "城市筛选", example = "深圳市")
     private String city;
+
+    @Schema(description = "用户真实名称", example = "叶凡")
+    private String realName;
     
     @Min(value = 1, message = "页码从1开始")
     @Schema(description = "页码", example = "1")

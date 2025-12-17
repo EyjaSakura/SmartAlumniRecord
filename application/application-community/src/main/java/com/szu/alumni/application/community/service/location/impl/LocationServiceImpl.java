@@ -135,7 +135,7 @@ public class LocationServiceImpl implements LocationService {
         );
         
         // 应用筛选条件
-        responseList = applyFilters(responseList, request.getIndustry(), request.getCity());
+        responseList = applyFilters(responseList, request.getIndustry(), request.getCity(), request.getRealName());
         
         log.info("查询附近校友完成：总数={}, 当前页={}", nearbyUserIds.size(), responseList.size());
         
@@ -279,16 +279,24 @@ public class LocationServiceImpl implements LocationService {
 
     /**
      * 应用筛选条件
-     * @param list 位置列表
+     *
+     * @param list     位置列表
      * @param industry 行业筛选条件
-     * @param city 城市筛选条件
+     * @param city     城市筛选条件
+     * @param realName 人名
      */
-    private List<AlumniLocationResponse> applyFilters(List<AlumniLocationResponse> list, String industry, String city) {
+    private List<AlumniLocationResponse> applyFilters(List<AlumniLocationResponse> list, String industry, String city, String realName) {
+        if (list == null || list.isEmpty()) {
+            return list;
+        }
+
         return list.stream()
             .filter(item ->
-                    !StringUtils.isNotBlank(industry) || industry.equals(item.getIndustry()))
+                    StringUtils.isBlank(industry) || industry.equals(item.getIndustry()))
             .filter(item ->
-                    !StringUtils.isNotBlank(city) || city.equals(item.getCity()))
+                    StringUtils.isBlank(city) || city.equals(item.getCity()))
+            .filter(item ->
+                    StringUtils.isBlank(realName) || StringUtils.isBlank(item.getName()) || item.getName().contains(realName))
             .toList();
     }
 
