@@ -38,11 +38,12 @@ public class IndustryController {
     @Operation(summary = "批量导入行业分类", description = "将国民经济行业分类JSON数据批量导入到数据库，会清空现有数据")
     public Result<Integer> importIndustries(@RequestBody List<IndustryImportRequest> industries) {
         log.info("开始导入行业分类数据，顶级分类数量：{}", industries.size());
-        
-        Integer count = industryService.importIndustries(industries);
-        
-        log.info("行业分类数据导入完成，共导入：{} 条", count);
-        return Result.success(count);
+
+        return Result.fail("接口已关闭！");
+//        Integer count = industryService.importIndustries(industries);
+//
+//        log.info("行业分类数据导入完成，共导入：{} 条", count);
+//        return Result.success(count);
     }
 
     
