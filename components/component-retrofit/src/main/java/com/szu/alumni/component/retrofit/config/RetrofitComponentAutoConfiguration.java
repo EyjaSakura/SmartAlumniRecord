@@ -28,12 +28,15 @@ import org.springframework.context.annotation.ComponentScan;
 @AutoConfiguration
 @ComponentScan(basePackages = {
         "com.szu.alumni.component.retrofit.adapter",
-        "com.szu.alumni.component.retrofit.config"
+        "com.szu.alumni.component.retrofit.config",
+        "com.szu.alumni.component.retrofit.client",
+        "com.szu.alumni.component.retrofit.http"
 })
 public class RetrofitComponentAutoConfiguration {
 
     public RetrofitComponentAutoConfiguration() {
         log.info("=== Retrofit 业务组件初始化 ===");
+        log.info("已扫描包：adapter, config, client, http");
     }
 }
 
