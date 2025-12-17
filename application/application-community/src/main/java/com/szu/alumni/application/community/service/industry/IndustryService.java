@@ -2,7 +2,6 @@ package com.szu.alumni.application.community.service.industry;
 
 import com.szu.alumni.component.common.dto.industry.request.IndustryImportRequest;
 import com.szu.alumni.component.common.dto.industry.response.IndustryResponse;
-import com.szu.alumni.component.common.dto.industry.response.IndustryTreeResponse;
 
 import java.util.List;
 
@@ -20,13 +19,7 @@ public interface IndustryService {
      * @return 导入数量
      */
     Integer importIndustries(List<IndustryImportRequest> industries);
-    
-    /**
-     * 查询所有行业分类（树形结构）
-     * 
-     * @return 行业分类树
-     */
-    List<IndustryTreeResponse> getIndustryTree();
+
     
     /**
      * 关键字搜索行业
@@ -35,5 +28,13 @@ public interface IndustryService {
      * @return 行业列表
      */
     List<IndustryResponse> searchIndustries(String keyword);
+    
+    /**
+     * 根据父级代码查询下一级行业
+     * 
+     * @param parentCode 父级代码，为空时查询顶级行业
+     * @return 下一级行业列表
+     */
+    List<IndustryResponse> getChildrenByParentCode(String parentCode);
 }
 

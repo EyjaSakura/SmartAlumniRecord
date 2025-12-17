@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.industry.response;
 
+import com.szu.alumni.component.common.entity.company.IndustryEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -35,5 +36,21 @@ public class IndustryResponse {
     
     @Schema(description = "完整路径")
     private String fullPath;
+
+    /**
+     * from Industry
+     * @param entity 行业实体
+     * @return 行业响应
+     */
+    public static IndustryResponse from(IndustryEntity entity) {
+        return IndustryResponse.builder()
+                .id(entity.getId())
+                .code(entity.getCode())
+                .name(entity.getName())
+                .parentCode(entity.getParentCode())
+                .level(entity.getLevel())
+                .fullPath(entity.getFullPath())
+                .build();
+    }
 }
 

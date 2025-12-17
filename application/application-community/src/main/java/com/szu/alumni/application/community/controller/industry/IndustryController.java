@@ -3,7 +3,6 @@ package com.szu.alumni.application.community.controller.industry;
 import com.szu.alumni.application.community.service.industry.IndustryService;
 import com.szu.alumni.component.common.dto.industry.request.IndustryImportRequest;
 import com.szu.alumni.component.common.dto.industry.response.IndustryResponse;
-import com.szu.alumni.component.common.dto.industry.response.IndustryTreeResponse;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -45,22 +44,7 @@ public class IndustryController {
         log.info("行业分类数据导入完成，共导入：{} 条", count);
         return Result.success(count);
     }
-    
-    /**
-     * 查询所有行业分类（树形结构）
-     * 返回完整的行业分类树，包含所有层级
-     * 
-     * @return 行业分类树
-     */
-    @GetMapping("/tree")
-    @Operation(summary = "查询行业分类树", description = "查询所有行业分类，以树形结构返回")
-    public Result<List<IndustryTreeResponse>> getIndustryTree() {
-        log.debug("查询行业分类树");
-        
-        List<IndustryTreeResponse> tree = industryService.getIndustryTree();
-        
-        return Result.success(tree);
-    }
+
     
     /**
      * 关键字搜索行业
@@ -78,6 +62,26 @@ public class IndustryController {
         
         List<IndustryResponse> industries = industryService.searchIndustries(keyword);
         
+        return Result.success(industries);
+    }
+    
+    /**
+     * 分级查询行业
+     * 根据父级代码查询下一级行业列表
+     * 
+     * @param parentCode 父级行业代码，为空时查询顶级行业
+     * @return 下一级行业列表
+     */
+    @GetMapping("/children")
+    @Operation(summary = "分级查询行业", description = "根据父级代码查询下一级行业，不传或传空查询顶级行业")
+    public Result<List<IndustryResponse>> getChildren(
+            @Parameter(description = "父级行业代码，不传或传空查询顶级行业") 
+            @RequestParam(required = false) String parentCode) {
+        log.debug("查询下一级行业：parentCode={}", parentCode);
+        
+        List<IndustryResponse> industries = industryService.getChildrenByParentCode(parentCode);
+        
+        log.debug("查询到 {} 条下一级行业", industries.size());
         return Result.success(industries);
     }
 }
