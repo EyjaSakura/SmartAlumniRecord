@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.szu.alumni.application.community.service.location.LocationService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
+import com.szu.alumni.component.common.constant.UserTypeConstant;
 import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
@@ -259,7 +260,7 @@ public class LocationServiceImpl implements LocationService {
      */
     private AlumniLocationResponse convertToResponse(LocationEntity location, UserEntity user) {
         // 去除游客
-        if (user == null || user.getUserType() == 4) {
+        if (user == null || UserTypeConstant.TOURIST.getValue().equals(user.getUserType())) {
             return null;
         }
 
