@@ -46,5 +46,12 @@ public interface LocationService {
      * @return 地区信息
      */
     List<DistrictInfo> getRegion(String parentId);
+
+    /**
+     * 搜索地区
+     * @param keyword 关键词
+     * @return 地区信息
+     */
+    List<DistrictInfo> searchRegion(String keyword);
 }
 

@@ -75,16 +75,18 @@ public interface TencentMapHttpClient {
      * 
      * <p>根据关键词或行政区划代码搜索行政区划
      * 
+     * <p>注意：返回的 result 是二维数组，第0项代表一级行政区划，第1项代表二级行政区划，以此类推
+     * 
      * @param key 腾讯地图API密钥
      * @param keyword 搜索关键词：支持文本关键词或多个adcode（英文逗号分隔）
      * @param getPolygon 返回行政区划轮廓点串：0-不返回，1-固定3公里抽稀，2-多种抽稀粒度（仅keyword为单个adcode时生效）
      * @param maxOffset 轮廓点串的抽稀精度（仅get_polygon=2时支持），单位米，可选：100,500,1000,3000
      * @param output 返回格式，支持json/jsonp，默认json
      * @param callback JSONP方式回调函数
-     * @return 搜索结果响应
+     * @return 搜索结果响应（二维数组）
      */
     @GET("/ws/district/v1/search")
-    TencentMapResponse<List<DistrictInfo>> searchDistrict(
+    TencentMapResponse<List<List<DistrictInfo>>> searchDistrict(
             @Query("key") String key,
             @Query("keyword") String keyword,
             @Query("get_polygon") Integer getPolygon,

@@ -184,6 +184,11 @@ public class LocationServiceImpl implements LocationService {
         return tencentMapClient.getSubDistrictList(parentId);
     }
 
+    @Override
+    public List<DistrictInfo> searchRegion(String keyword) {
+        return tencentMapClient.searchDistrict(keyword);
+    }
+
     // ================================ 私有方法 ================================
     
     /**

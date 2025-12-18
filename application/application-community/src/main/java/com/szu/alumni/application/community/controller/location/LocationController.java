@@ -98,5 +98,16 @@ public class LocationController {
 
         return Result.success(result);
     }
+
+    /**
+     * 关键字搜索行政区划
+     */
+    @GetMapping("/region/search")
+    @Operation(summary = "关键字搜索行政区划", description = "根据关键字搜索行政区划")
+    public Result<List<DistrictInfo>> searchRegion(@RequestParam String keyword) {
+        log.debug("关键字搜索行政区划");
+        List<DistrictInfo> result = locationService.searchRegion(keyword);
+        return Result.success(result);
+    }
 }
 

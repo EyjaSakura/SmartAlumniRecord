@@ -70,10 +70,12 @@ public class TencentMapClient {
      * @return 搜索结果列表
      */
     public List<DistrictInfo> searchDistrict(String keyword) {
-        // 调用腾讯地图API
-        TencentMapResponse<List<DistrictInfo>> response =
+        log.info("调用腾讯地图API-行政区划搜索：keyword={}", keyword);
+        // 调用腾讯地图API（返回二维数组）
+        TencentMapResponse<List<List<DistrictInfo>>> response =
                 tencentMapHttpClient.searchDistrict(apiKey, keyword, null, null, null, null);
-        return getResult(response);
+        List<List<DistrictInfo>> result = getResult(response);
+        return result.getFirst();
     }
 
 
