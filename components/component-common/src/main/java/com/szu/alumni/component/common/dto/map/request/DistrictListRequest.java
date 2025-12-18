@@ -18,11 +18,12 @@ import lombok.NoArgsConstructor;
 @Schema(description = "获取省市区列表请求")
 public class DistrictListRequest {
     
-    @Schema(description = "腾讯地图API密钥", required = true)
+    @Schema(description = "腾讯地图API密钥")
     private String key;
     
     @Schema(description = "返回数据结构类型，1:省市区三级；2:省市二级；3:省级", example = "1")
-    private String structType;
+    @Builder.Default
+    private String structType = "1";
     
     @Schema(description = "返回格式，json或jsonp", example = "json")
     private String output;

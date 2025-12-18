@@ -14,6 +14,11 @@ spring:
         server-addr: 49.235.189.33:8848
         # 共享配置
         shared-configs:
+          # Retrofit 全局配置
+          - data-id: retrofit-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          # 社区服务地区配置
           - data-id: alumni-community-location.yaml
             group: DEFAULT_GROUP
             refresh: true

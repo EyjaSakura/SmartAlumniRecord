@@ -46,6 +46,15 @@ public class BusinessException extends BaseException {
     /**
      * 构造方法
      *
+     * @param resultCode 结果码枚举
+     */
+    public BusinessException(ResultCode resultCode, String message) {
+        super(resultCode.getCode(), String.format(resultCode.getMessage(), message));
+    }
+
+    /**
+     * 构造方法
+     *
      * @param message 错误消息
      * @param cause   原始异常
      */

@@ -4,7 +4,10 @@ import com.szu.alumni.component.common.dto.location.request.LocationUpdateReques
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
+import com.szu.alumni.component.common.dto.map.response.DistrictInfo;
 import com.szu.alumni.component.common.dto.page.PageResult;
+
+import java.util.List;
 
 /**
  * 位置服务接口
@@ -36,5 +39,12 @@ public interface LocationService {
      * @return 位置信息
      */
     MyLocationResponse getMyLocation();
+
+    /**
+     * 获取地区信息
+     * @param parentId 父级ID
+     * @return 地区信息
+     */
+    List<DistrictInfo> getRegion(String parentId);
 }
 

@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.map.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,6 +24,14 @@ public class TencentMapResponse<T> {
     
     @Schema(description = "状态消息")
     private String message;
+    
+    @Schema(description = "请求唯一标识")
+    @JsonProperty("request_id")
+    private String requestId;
+    
+    @Schema(description = "行政区划数据版本")
+    @JsonProperty("data_version")
+    private Integer dataVersion;
     
     @Schema(description = "业务数据")
     private T result;

@@ -51,6 +51,7 @@ retrofit:
       - token
       - password
       - secret
+      - key
 
   # ====================================
   # 全局重试配置

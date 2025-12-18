@@ -10,6 +10,7 @@ import com.szu.alumni.component.common.dto.location.request.LocationUpdateReques
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
+import com.szu.alumni.component.common.dto.map.response.DistrictInfo;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.location.LocationEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
@@ -17,6 +18,7 @@ import com.szu.alumni.component.common.enums.VisibilityLevelEnum;
 import com.szu.alumni.component.common.utils.GeoUtils;
 import com.szu.alumni.component.repository.dao.location.LocationDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
+import com.szu.alumni.component.retrofit.client.map.TencentMapClient;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
@@ -43,6 +45,7 @@ public class LocationServiceImpl implements LocationService {
     private final LocationDao locationDao;
     private final UserDao userDao;
     private final RedisClient redisClient;
+    private final TencentMapClient tencentMapClient;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -169,7 +172,18 @@ public class LocationServiceImpl implements LocationService {
                 .setIndustry(user.getIndustry());
         return myLocationResponse;
     }
-    
+
+    @Override
+    public List<DistrictInfo> getRegion(String parentId) {
+        // 获取地区信息: parentId 为空则获取所有省
+        if (StringUtils.isBlank(parentId)) {
+            List<DistrictInfo> districtList = tencentMapClient.getDistrictList();
+            return districtList.stream().map(district -> district.setDistricts(null)).toList();
+        }
+        // 获取子地区信息
+        return tencentMapClient.getSubDistrictList(parentId);
+    }
+
     // ================================ 私有方法 ================================
     
     /**

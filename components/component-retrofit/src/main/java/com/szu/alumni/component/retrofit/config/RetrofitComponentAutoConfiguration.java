@@ -1,5 +1,6 @@
 package com.szu.alumni.component.retrofit.config;
 
+import com.github.lianjiatech.retrofit.spring.boot.core.RetrofitScan;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.ComponentScan;
@@ -29,14 +30,16 @@ import org.springframework.context.annotation.ComponentScan;
 @ComponentScan(basePackages = {
         "com.szu.alumni.component.retrofit.adapter",
         "com.szu.alumni.component.retrofit.config",
-        "com.szu.alumni.component.retrofit.client",
-        "com.szu.alumni.component.retrofit.http"
+        "com.szu.alumni.component.retrofit.client"
+})
+@RetrofitScan(basePackages = {
+        "com.szu.alumni.component.retrofit.client"
 })
 public class RetrofitComponentAutoConfiguration {
 
     public RetrofitComponentAutoConfiguration() {
         log.info("=== Retrofit 业务组件初始化 ===");
-        log.info("已扫描包：adapter, config, client, http");
+        log.info("已扫描包：adapter, config, client");
     }
 }
 
