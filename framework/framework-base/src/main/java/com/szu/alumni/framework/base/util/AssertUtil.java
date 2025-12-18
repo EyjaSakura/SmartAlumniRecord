@@ -41,6 +41,19 @@ public class AssertUtil {
     }
 
     /**
+     * 断言条件为真，否则抛出异常
+     *
+     * @param condition  条件
+     * @param resultCode 结果码
+     * @param message 错误消息
+     */
+    public static void isTrue(boolean condition, ResultCode resultCode, String message) {
+        if (!condition) {
+            throw new BusinessException(resultCode, message);
+        }
+    }
+
+    /**
      * 断言条件为假，否则抛出异常
      *
      * @param condition 条件
@@ -73,6 +86,18 @@ public class AssertUtil {
     public static void notNull(Object obj, ResultCode resultCode) {
         if (ObjectUtil.isNull(obj)) {
             throw new BusinessException(resultCode);
+        }
+    }
+
+    /**
+     * 断言对象不为空，否则抛出异常
+     *
+     * @param obj        对象
+     * @param resultCode 结果码
+     */
+    public static void notNull(Object obj, ResultCode resultCode, String message) {
+        if (ObjectUtil.isNull(obj)) {
+            throw new BusinessException(resultCode, message);
         }
     }
 

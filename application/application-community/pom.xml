@@ -88,6 +88,12 @@
             <artifactId>component-kafka</artifactId>
         </dependency>
 
+        <!-- component-retrofit (包含 framework-retrofit，用于调用第三方HTTP接口) -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-retrofit</artifactId>
+        </dependency>
+
         <!-- Spring Cloud Bootstrap (支持 bootstrap.yml) -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
