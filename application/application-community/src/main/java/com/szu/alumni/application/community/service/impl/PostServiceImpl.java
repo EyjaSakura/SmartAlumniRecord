@@ -23,6 +23,7 @@ import com.szu.alumni.component.common.utils.FindUtils;
 import com.szu.alumni.component.kafka.post.producer.PostKafkaProducer;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
+import com.szu.alumni.component.retrofit.client.tencent.TencentCloudClient;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
@@ -55,6 +56,7 @@ public class PostServiceImpl implements PostService {
     private final PostKafkaProducer postKafkaProducer;
     private final RedissonLockTemplate redissonLockTemplate;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
+    private final TencentCloudClient tencentCloudClient;
 
 
     @Override
@@ -70,7 +72,7 @@ public class PostServiceImpl implements PostService {
         PostEntity postEntity = buildPostEntity(request, userId);
 
         // TODO异步敏感词检查
-
+        tencentCloudClient.test(postEntity.getContent());
 
         // 保存到数据库
         boolean saved = postDao.save(postEntity);

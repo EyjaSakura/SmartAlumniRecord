@@ -2,10 +2,10 @@ package com.szu.alumni.component.retrofit.client.tencent;
 
 import com.github.lianjiatech.retrofit.spring.boot.core.RetrofitClient;
 import com.github.lianjiatech.retrofit.spring.boot.interceptor.Intercept;
-import com.szu.alumni.component.common.dto.tencent.request.TextModerationRequest;
 import com.szu.alumni.component.common.dto.tencent.response.TextModerationResponse;
 import com.szu.alumni.component.common.dto.tencent.response.TencentCloudResponse;
 import com.szu.alumni.framework.retrofit.interceptor.TencentCloudSignInterceptor;
+import com.tencentcloudapi.tms.v20201229.models.TextModerationRequest;
 import retrofit2.http.Body;
 import retrofit2.http.Header;
 import retrofit2.http.Headers;
