@@ -55,4 +55,17 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
                 .set(UserEntity::getUserType, identity)
                 .update();
     }
+
+    /**
+     * 根据真实姓名查询用户
+     *
+     * @param realName 真实姓名
+     * @return 用户实体 id + 真实姓名
+     */
+    @Override
+    public UserEntity getOneByRealName(String realName) {
+        return lambdaQuery()
+                .select(UserEntity::getId,UserEntity::getRealName)
+                .eq(UserEntity::getRealName, realName).one();
+    }
 }

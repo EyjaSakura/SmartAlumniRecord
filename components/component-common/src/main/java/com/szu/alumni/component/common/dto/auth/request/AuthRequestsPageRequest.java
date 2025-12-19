@@ -29,6 +29,9 @@ public class AuthRequestsPageRequest implements Serializable {
     @Schema(description = "每页大小", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
     private Integer size;
 
+    @Schema(description = "姓名", example = "张三")
+    private String name;
+
     @Schema(description = "认证身份 1-学生，2-教师，3-校友",
             example = "1",
             allowableValues = {"1", "2", "3"})

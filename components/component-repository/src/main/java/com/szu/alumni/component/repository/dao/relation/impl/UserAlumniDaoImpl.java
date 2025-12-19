@@ -69,4 +69,15 @@ public class UserAlumniDaoImpl extends ServiceImpl<UserAlumniMapper, UserAlumniE
                         Collectors.mapping(UserAlumniEntity::getAlumniId, Collectors.toList())
                 ));
     }
+
+    /**
+     * 根据校友ID获取用户和校友关系
+     *
+     * @param alumniId 校友ID
+     * @return 用户和校友关系
+     */
+    @Override
+    public List<UserAlumniEntity> getByAlumniId(Long alumniId) {
+        return lambdaQuery().eq(UserAlumniEntity::getAlumniId, alumniId).list();
+    }
 }
