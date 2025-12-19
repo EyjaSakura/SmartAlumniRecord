@@ -3,6 +3,7 @@ package com.szu.alumni.application.manager.service.team;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniPageRequest;
 import com.szu.alumni.component.common.dto.alumni.request.CreateAlumniRequest;
+import com.szu.alumni.component.common.dto.alumni.request.UpdateAlumniRequest;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniExcelResponse;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
@@ -24,4 +25,8 @@ public interface AlumniService {
     List<AlumniPageResponse> getAlumniByName(String name);
 
     List<AlumniPageResponse> getAlumniListByIds(List<Long> ids);
+
+    boolean deleteAlumniById(Long id);
+
+    boolean updateAlumniById(UpdateAlumniRequest request);
 }

@@ -6,6 +6,7 @@ import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniPageRequest;
 import com.szu.alumni.component.common.dto.alumni.request.CreateAlumniRequest;
+import com.szu.alumni.component.common.dto.alumni.request.UpdateAlumniRequest;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniExcelResponse;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
@@ -33,6 +34,11 @@ public class AlumniController {
     private final AlumniService alumniService;
     private final UserAlumniService userAlumniService;
 
+    /**
+     * 管理端 分页查询校友信息
+     * @param request
+     * @return
+     */
     @PostMapping("/page")
     @Operation(summary = "分页查询校友信息")
     public Result<PageResult<AlumniPageResponse>> getAlumniPage(@RequestBody AlumniPageRequest request){
@@ -40,26 +46,52 @@ public class AlumniController {
     }
 
     /**
-     * 批量上传校友信息
+     * 管理端 批量上传校友信息
      * @param alumniList 校友信息 excel导入
      * @return 错误信息
      */
     @PostMapping("/batch")
     @Operation(summary = "批量导入校友信息")
+    @RequirePermission("alumni:batch")
     public Result<AlumniExcelResponse> batchAddAlumni(@RequestExcel List<AlumniExcelRequest> alumniList) {
         AlumniExcelResponse alumniExcelResponse = alumniService.batchAddAlumni(alumniList);
         return Result.success(alumniExcelResponse);
     }
 
     /**
-     *  添加校友信息
+     * 管理端 添加校友信息
      * @param request 新增的校友信息
      * @return 是否成功
      */
     @PostMapping("")
     @Operation(summary = "添加校友信息")
+    @RequirePermission("alumni:add")
     public Result<Boolean> addAlumni(@RequestBody CreateAlumniRequest request) {
         return Result.status(alumniService.addAlumni(request));
+    }
+
+    /**
+     * 管理端 删除校友信息
+     * @param id 删除的校友信息 id
+     * @return 是否成功
+     */
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除校友信息")
+    @RequirePermission("alumni:delete")
+    public Result<Boolean> deleteAlumniById(@PathVariable @Schema(description = "校友信息 id") Long id) {
+        return Result.status(alumniService.deleteAlumniById(id));
+    }
+
+    /**
+     * 管理端 修改校友信息
+     * @param request 修改的校友信息
+     * @return 是否成功
+     */
+    @PutMapping("")
+    @Operation(summary = "修改校友信息")
+    @RequirePermission("alumni:update")
+    public Result<Boolean> updateAlumniById(@RequestBody UpdateAlumniRequest request) {
+        return Result.status(alumniService.updateAlumniById(request));
     }
 
     /**
