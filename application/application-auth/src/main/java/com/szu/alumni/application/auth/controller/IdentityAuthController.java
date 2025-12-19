@@ -8,6 +8,7 @@ package com.szu.alumni.application.auth.controller;
  */
 
 import com.szu.alumni.application.auth.service.IdentityAuthService;
+import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestHandlerRequest;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestsPageRequest;
 import com.szu.alumni.component.common.dto.auth.request.IdentityAuthSubmitRequest;
@@ -67,6 +68,7 @@ public class IdentityAuthController {
      */
     @PostMapping("/requests/handle")
     @Operation(summary = "管理端进行用户认证请求处理")
+    @RequirePermission("identity-auth:handle")
     public Result<Boolean> handleIdentityAuthRequest(@RequestBody AuthRequestHandlerRequest request){
         return Result.success(identityAuthService.handleIdentityAuthRequest(request));
     }
