@@ -1,7 +1,5 @@
 package com.szu.alumni.component.retrofit.client.tencent;
 
-
-import com.szu.alumni.component.common.dto.tencent.response.TencentCloudResponse;
 import com.szu.alumni.framework.base.exception.BusinessException;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.tencentcloudapi.common.Credential;
@@ -11,14 +9,11 @@ import com.tencentcloudapi.tms.v20200713.models.TextModerationRequest;
 import com.tencentcloudapi.tms.v20200713.models.TextModerationResponse;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import lombok.val;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.stereotype.Component;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.Base64;
 
 /**
@@ -30,12 +25,14 @@ import java.util.Base64;
  *   <li>自动处理签名认证</li>
  *   <li>统一异常处理和响应校验</li>
  *   <li>提供简化版方法，方便快速调用</li>
+ *   <li>支持配置热更新（@RefreshScope）</li>
  * </ul>
  * 
  * @author SZU Alumni Team
  */
 @Slf4j
 @Component
+@RefreshScope
 public class TencentCloudClient {
     
     @Resource
@@ -44,13 +41,13 @@ public class TencentCloudClient {
     /**
      * 腾讯云 SecretId
      */
-    @Value("${tencent.cloud.secret-id:}")
+    @Value("${tencent.cloud.secret-id}")
     private String secretId;
     
     /**
      * 腾讯云 SecretKey
      */
-    @Value("${tencent.cloud.secret-key:}")
+    @Value("${tencent.cloud.secret-key}")
     private String secretKey;
     
     /**
@@ -261,17 +258,23 @@ public class TencentCloudClient {
         Credential credential = new Credential(secretId, secretKey);
         // 创建客户端
         TmsClient client = new TmsClient(credential, region);
+        
+        // 将文本内容转为 Base64 编码
+        String base64Content = Base64.getEncoder().encodeToString(text.getBytes(StandardCharsets.UTF_8));
+        
         // 创建请求
         TextModerationRequest request = new TextModerationRequest();
-        request.setContent(text);
+        request.setContent(base64Content);  // 使用 Base64 编码后的内容
         request.setBizType(bizType);
         request.setDataId("test");
+        
         try {
+            log.debug("文本内容安全检测：原文长度={}, Base64长度={}", text.length(), base64Content.length());
             TextModerationResponse textModerationResponse = client.TextModeration(request);
             return textModerationResponse;
         } catch (TencentCloudSDKException e) {
-            throw new BusinessException(ResultCode.THIRD_PARTY_ERROR.getCode(),
-                    "文本内容安全检测失败：" + e.getMessage());
+            log.error("文本内容安全检测失败：{}", e.getMessage(), e);
+            throw new BusinessException(ResultCode.THIRD_PARTY_ERROR, "文本内容安全检测失败：" + e.getMessage());
         }
     }
 }
