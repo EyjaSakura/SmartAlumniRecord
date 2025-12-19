@@ -5,10 +5,12 @@ import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.szu.alumni.application.community.service.location.LocationService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
+import com.szu.alumni.component.common.constant.UserTypeConstant;
 import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
+import com.szu.alumni.component.common.dto.map.response.DistrictInfo;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.location.LocationEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
@@ -16,6 +18,7 @@ import com.szu.alumni.component.common.enums.VisibilityLevelEnum;
 import com.szu.alumni.component.common.utils.GeoUtils;
 import com.szu.alumni.component.repository.dao.location.LocationDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
+import com.szu.alumni.component.retrofit.client.map.TencentMapClient;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
@@ -26,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -41,6 +45,7 @@ public class LocationServiceImpl implements LocationService {
     private final LocationDao locationDao;
     private final UserDao userDao;
     private final RedisClient redisClient;
+    private final TencentMapClient tencentMapClient;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -133,7 +138,7 @@ public class LocationServiceImpl implements LocationService {
         );
         
         // 应用筛选条件
-        responseList = applyFilters(responseList, request.getIndustry(), request.getCity());
+        responseList = applyFilters(responseList, request.getIndustry(), request.getCity(), request.getRealName());
         
         log.info("查询附近校友完成：总数={}, 当前页={}", nearbyUserIds.size(), responseList.size());
         
@@ -167,7 +172,23 @@ public class LocationServiceImpl implements LocationService {
                 .setIndustry(user.getIndustry());
         return myLocationResponse;
     }
-    
+
+    @Override
+    public List<DistrictInfo> getRegion(String parentId) {
+        // 获取地区信息: parentId 为空则获取所有省
+        if (StringUtils.isBlank(parentId)) {
+            List<DistrictInfo> districtList = tencentMapClient.getDistrictList();
+            return districtList.stream().map(district -> district.setDistricts(null)).toList();
+        }
+        // 获取子地区信息
+        return tencentMapClient.getSubDistrictList(parentId);
+    }
+
+    @Override
+    public List<DistrictInfo> searchRegion(String keyword) {
+        return tencentMapClient.searchDistrict(keyword);
+    }
+
     // ================================ 私有方法 ================================
     
     /**
@@ -239,14 +260,17 @@ public class LocationServiceImpl implements LocationService {
                         .orElse(new UserEntity());
                 // 构建响应
                 AlumniLocationResponse alumniLocationResponse = convertToResponse(location, userEntity);
-                // 计算距离
-                int distance = GeoUtils.calculateDistance(
-                        centerLng, centerLat,
-                        location.getFuzzyLongitude().doubleValue(),
-                        location.getFuzzyLatitude().doubleValue()
-                );
-                return alumniLocationResponse.setDistance(distance);
-            })
+                if (alumniLocationResponse != null) {
+                    // 计算距离
+                    int distance = GeoUtils.calculateDistance(
+                            centerLng, centerLat,
+                            location.getFuzzyLongitude().doubleValue(),
+                            location.getFuzzyLatitude().doubleValue()
+                    );
+                    alumniLocationResponse.setDistance(distance);
+                }
+                return alumniLocationResponse;
+            }).filter(Objects::nonNull)
             .toList();
     }
     
@@ -254,6 +278,11 @@ public class LocationServiceImpl implements LocationService {
      * 转换位置实体为响应对象
      */
     private AlumniLocationResponse convertToResponse(LocationEntity location, UserEntity user) {
+        // 去除游客
+        if (user == null || UserTypeConstant.TOURIST.getValue().equals(user.getUserType())) {
+            return null;
+        }
+
         // 转换为响应对象
         AlumniLocationResponse response = BeanUtil.copyProperties(location, AlumniLocationResponse.class);
 
@@ -262,21 +291,31 @@ public class LocationServiceImpl implements LocationService {
                 .setAvatar(user.getAvatar())
                 .setCompany(user.getCompanyName())
                 .setPosition(user.getJobTitle())
-                .setIndustry(user.getIndustry());
+                .setIndustry(user.getIndustry())
+                .setPhone(user.getPhone())
+                .setEmail(user.getEmail());
     }
 
     /**
      * 应用筛选条件
-     * @param list 位置列表
+     *
+     * @param list     位置列表
      * @param industry 行业筛选条件
-     * @param city 城市筛选条件
+     * @param city     城市筛选条件
+     * @param realName 人名
      */
-    private List<AlumniLocationResponse> applyFilters(List<AlumniLocationResponse> list, String industry, String city) {
+    private List<AlumniLocationResponse> applyFilters(List<AlumniLocationResponse> list, String industry, String city, String realName) {
+        if (list == null || list.isEmpty()) {
+            return list;
+        }
+
         return list.stream()
             .filter(item ->
-                    !StringUtils.isNotBlank(industry) || industry.equals(item.getIndustry()))
+                    StringUtils.isBlank(industry) || industry.equals(item.getIndustry()))
             .filter(item ->
-                    !StringUtils.isNotBlank(city) || city.equals(item.getCity()))
+                    StringUtils.isBlank(city) || city.equals(item.getCity()))
+            .filter(item ->
+                    StringUtils.isBlank(realName) || StringUtils.isBlank(item.getName()) || item.getName().contains(realName))
             .toList();
     }
 

@@ -3,6 +3,7 @@ package com.szu.alumni.component.repository.dao.auth.impl;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.szu.alumni.component.common.dto.auth.QueryIdentityRequestDto;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestsPageRequest;
 import com.szu.alumni.component.common.entity.auth.AuthRequestEntity;
 import com.szu.alumni.component.repository.dao.auth.AuthRequestDao;
@@ -35,15 +36,16 @@ public class AuthRequestDaoImpl extends ServiceImpl<AuthRequestMapper, AuthReque
     /**
      * 分页获取认证请求列表
      *
-     * @param request 分页请求
+     * @param dto 分页请求
      * @return 认证请求列表
      */
     @Override
-    public Page<AuthRequestEntity> getAuthRequestsPage(AuthRequestsPageRequest request) {
+    public Page<AuthRequestEntity> getAuthRequestsPage(QueryIdentityRequestDto dto) {
         return lambdaQuery()
-                .eq(StrUtil.isNotBlank(request.getStatus()), AuthRequestEntity::getStatus, request.getStatus())
-                .eq(request.getIdentity() != null, AuthRequestEntity::getIdentity, request.getIdentity())
+                .eq(dto.getUserId()!= null,AuthRequestEntity::getUserId, dto.getUserId())
+                .eq(StrUtil.isNotBlank(dto.getStatus()), AuthRequestEntity::getStatus, dto.getStatus())
+                .eq(dto.getIdentity() != null, AuthRequestEntity::getIdentity, dto.getIdentity())
                 .orderByDesc(AuthRequestEntity::getCreateTime)
-                .page(new Page<>(request.getCurrent(), request.getSize()));
+                .page(new Page<>(dto.getCurrent(), dto.getSize()));
     }
 }

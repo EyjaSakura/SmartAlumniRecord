@@ -107,6 +107,9 @@
         <!-- Kafka -->
         <spring-kafka.version>3.3.0</spring-kafka.version>
 
+        <!-- Retrofit -->
+        <retrofit.version>3.1.7</retrofit.version>
+
     </properties>
 
     <!-- 依赖版本管理 -->
@@ -360,6 +363,13 @@
                 <version>${spring-kafka.version}</version>
             </dependency>
 
+            <!-- Retrofit Spring Boot Starter -->
+            <dependency>
+                <groupId>com.github.lianjiatech</groupId>
+                <artifactId>retrofit-spring-boot-starter</artifactId>
+                <version>${retrofit.version}</version>
+            </dependency>
+
             <!-- Hutool工具类库 -->
             <dependency>
                 <groupId>cn.hutool</groupId>
@@ -502,6 +512,11 @@
                 <artifactId>framework-kafka</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.szu.alumni</groupId>
+                <artifactId>framework-retrofit</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- 项目内部模块 - components -->
             <dependency>
@@ -542,6 +557,11 @@
             <dependency>
                 <groupId>com.szu.alumni</groupId>
                 <artifactId>component-kafka</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.szu.alumni</groupId>
+                <artifactId>component-retrofit</artifactId>
                 <version>${project.version}</version>
             </dependency>
 

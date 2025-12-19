@@ -1,21 +1,23 @@
 package com.szu.alumni.application.manager.service.team.impl;
 
 
-import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.manager.service.team.AlumniService;
+import com.szu.alumni.application.manager.service.team.UserAlumniService;
 import com.szu.alumni.application.manager.service.team.impl.strategy.AlumniImportStrategy;
 import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.common.constant.AlumniStatus;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
 import com.szu.alumni.component.common.dto.alumni.request.AlumniPageRequest;
 import com.szu.alumni.component.common.dto.alumni.request.CreateAlumniRequest;
+import com.szu.alumni.component.common.dto.alumni.request.UpdateAlumniRequest;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniExcelResponse;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.alumni.AlumniEntity;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
+import com.szu.alumni.component.common.entity.relation.UserAlumniEntity;
 import com.szu.alumni.component.common.enums.StatusEnum;
 import com.szu.alumni.component.repository.dao.alumni.AlumniDao;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
@@ -45,6 +47,7 @@ public class AlumniServiceImpl implements AlumniService {
     private final CollegeDao collegeDao;
     private final ClassDao classDao;
     private final AlumniDao alumniDao;
+    private final UserAlumniService userAlumniService;
     // 注入所有策略实现
     private final List<AlumniImportStrategy> strategies;
 
@@ -137,6 +140,7 @@ public class AlumniServiceImpl implements AlumniService {
      * @return 添加成功
      */
     @Override
+    @Log(module = "校友管理", action = "添加", description = "添加校友信息")
     public boolean addAlumni(CreateAlumniRequest request) {
         AlumniEntity alumniEntity = alumniDao.selectOneByNumber(request.getNumber());
         AssertUtil.isNull(alumniEntity, "学号 " + request.getNumber() + "档案信息已存在");
@@ -189,25 +193,66 @@ public class AlumniServiceImpl implements AlumniService {
     }
 
     /**
+     * 删除校友信息
+     * @param id  id
+     * @return 删除成功
+     */
+    @Override
+    @Log(module = "校友管理", action = "删除", description = "删除校友信息")
+    public boolean deleteAlumniById(Long id) {
+        List<UserAlumniEntity> userAlumni = userAlumniService.getUserAlumni(id);
+        AssertUtil.isTrue(userAlumni.isEmpty(), "校友信息已绑定用户，请先解绑用户");
+        return alumniDao.removeById(id);
+    }
+
+    /**
+     * 更新校友信息
+     * @param request 更新校友信息
+     * @return 更新成功
+     */
+    @Override
+    @Log(module = "校友管理", action = "更新", description = "更新校友信息")
+    public boolean updateAlumniById(UpdateAlumniRequest request) {
+        AlumniEntity alumni = alumniDao.getById(request.getId());
+        AssertUtil.notNull(alumni, "校友信息不存在");
+        alumni = AlumniEntity.builder()
+                .name(request.getName())
+                .number(request.getNumber())
+                .identity(request.getIdentity())
+                .grade(request.getGrade())
+                .alumniType(request.getAlumniType())
+                .collegeId(request.getCollegeId())
+                .classId(request.getClassId())
+                .major(request.getMajor())
+                .build();
+        alumni.setId(request.getId());
+        return alumniDao.updateById(alumni);
+    }
+
+    /**
      * 通过实体 构建校友信息相应列表
      * @param alumniEntities 校友信息实体列表
      * @return 校友信息相应列表
      */
     public List<AlumniPageResponse> buildAlumniPageResponseList(List<AlumniEntity> alumniEntities) {
-        return alumniEntities.stream().map(entity -> AlumniPageResponse.builder()
-                .id(entity.getId())
-                .name(entity.getName())
-                .number(entity.getNumber())
-                .identity(entity.getIdentity())
-                .grade(entity.getGrade())
-                .alumniType(entity.getAlumniType())
-                .collegeName(entity.getCollegeId()!= null?collegeDao.getById(entity.getCollegeId()).getCollegeName(): null)
-                .collegeId(entity.getCollegeId())
-                .className(entity.getClassId()!= null?classDao.getById(entity.getClassId()).getClassName(): null)
-                .classId(entity.getClassId())
-                .major(entity.getMajor())
-                .status(entity.getStatus())
-                .build()
-        ).toList();
+        return alumniEntities.stream().map(entity -> {
+            CollegeEntity collegeEntity = entity.getCollegeId() != null ? collegeDao.getById(entity.getCollegeId()) : null;
+            ClassEntity classEntity = entity.getClassId() != null ? classDao.getById(entity.getClassId()) : null;
+
+            return AlumniPageResponse.builder()
+                    .id(entity.getId())
+                    .name(entity.getName())
+                    .number(entity.getNumber())
+                    .identity(entity.getIdentity())
+                    .grade(entity.getGrade())
+                    .alumniType(entity.getAlumniType())
+                    .collegeName(collegeEntity != null ? collegeEntity.getCollegeName() : null)
+                    .collegeId(entity.getCollegeId())
+                    .className(classEntity != null ? classEntity.getClassName() : null)
+                    .classId(entity.getClassId())
+                    .major(entity.getMajor())
+                    .status(entity.getStatus())
+                    .build();
+        }).toList();
     }
 }

@@ -27,6 +27,12 @@ public class AlumniLocationResponse {
     
     @Schema(description = "公司")
     private String company;
+
+    @Schema(description = "邮箱", example = "zhangsan@example.com")
+    private String email;
+
+    @Schema(description = "手机号", example = "13800138000")
+    private String phone;
     
     @Schema(description = "职位")
     private String position;
@@ -51,5 +57,8 @@ public class AlumniLocationResponse {
     
     @Schema(description = "区县")
     private String district;
+
+    @Schema(description = "详细地址", example = "粤海街道科技园")
+    private String address;
 }
 

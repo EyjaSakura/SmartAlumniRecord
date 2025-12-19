@@ -5,6 +5,7 @@ import com.szu.alumni.component.common.dto.location.request.LocationUpdateReques
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
+import com.szu.alumni.component.common.dto.map.response.DistrictInfo;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.framework.auth.annotation.RequireLogin;
 import com.szu.alumni.framework.base.response.Result;
@@ -14,6 +15,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 地图位置控制器
@@ -80,6 +83,30 @@ public class LocationController {
 
         MyLocationResponse result = locationService.getMyLocation();
         
+        return Result.success(result);
+    }
+
+    /**
+     * 获取行政区划信息
+     */
+    @GetMapping("/region")
+    @Operation(summary = "获取行政区划信息", description = "查询行政区划信息")
+    public Result<List<DistrictInfo>> getRegion(@RequestParam String parentId) {
+        log.debug("查询行政区划信息");
+
+        List<DistrictInfo> result = locationService.getRegion(parentId);
+
+        return Result.success(result);
+    }
+
+    /**
+     * 关键字搜索行政区划
+     */
+    @GetMapping("/region/search")
+    @Operation(summary = "关键字搜索行政区划", description = "根据关键字搜索行政区划")
+    public Result<List<DistrictInfo>> searchRegion(@RequestParam String keyword) {
+        log.debug("关键字搜索行政区划");
+        List<DistrictInfo> result = locationService.searchRegion(keyword);
         return Result.success(result);
     }
 }

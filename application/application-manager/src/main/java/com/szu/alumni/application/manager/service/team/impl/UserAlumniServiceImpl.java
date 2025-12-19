@@ -16,6 +16,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
  * Created by IntelliJ IDEA.
  *
@@ -55,5 +57,15 @@ public class UserAlumniServiceImpl implements UserAlumniService {
                 .build());
         AssertUtil.isTrue(saveUserAlumni, "绑定校友信息失败");
         return true;
+    }
+
+    /**
+     * 查询 用户-校友关系
+     * @param alumniId 校友ID
+     * @return
+     */
+    @Override
+    public List<UserAlumniEntity> getUserAlumni(Long alumniId) {
+        return userAlumniDao.getByAlumniId(alumniId);
     }
 }

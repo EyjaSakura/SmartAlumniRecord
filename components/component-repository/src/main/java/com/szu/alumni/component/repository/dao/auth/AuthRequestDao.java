@@ -2,6 +2,7 @@ package com.szu.alumni.component.repository.dao.auth;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.szu.alumni.component.common.dto.auth.QueryIdentityRequestDto;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestsPageRequest;
 import com.szu.alumni.component.common.entity.auth.AuthRequestEntity;
 
@@ -24,8 +25,8 @@ public interface AuthRequestDao extends IService<AuthRequestEntity> {
 
     /**
      * 分页获取认证请求列表
-     * @param request 分页请求
+     * @param dto 分页请求
      * @return 认证请求列表
      */
-    Page<AuthRequestEntity> getAuthRequestsPage(AuthRequestsPageRequest request);
+    Page<AuthRequestEntity> getAuthRequestsPage(QueryIdentityRequestDto dto);
 }

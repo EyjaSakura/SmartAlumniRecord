@@ -23,6 +23,12 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
+        <!-- Spring Boot Validation -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
         <!-- component-common -->
         <dependency>
             <groupId>com.szu.alumni</groupId>
@@ -85,6 +91,12 @@
         <dependency>
             <groupId>com.szu.alumni</groupId>
             <artifactId>component-kafka</artifactId>
+        </dependency>
+
+        <!-- component-retrofit (包含 framework-retrofit，用于调用第三方HTTP接口) -->
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-retrofit</artifactId>
         </dependency>
 
         <!-- Spring Cloud Bootstrap (支持 bootstrap.yml) -->

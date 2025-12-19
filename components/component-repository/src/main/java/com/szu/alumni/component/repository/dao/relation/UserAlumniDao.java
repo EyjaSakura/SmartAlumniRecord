@@ -35,4 +35,11 @@ public interface UserAlumniDao extends IService<UserAlumniEntity> {
      * @return 用户ID到校友档案ID列表的映射
      */
     Map<Long, List<Long>> selectUserIdToAlumniIdsMap(List<Long> userIds);
+
+    /**
+     * 根据校友ID获取用户和校友关系
+     * @param alumniId 校友ID
+     * @return 用户和校友关系
+     */
+    List<UserAlumniEntity> getByAlumniId(Long alumniId);
 }

@@ -30,6 +30,7 @@
         <module>framework-threadpool</module>
         <module>framework-feign</module>
         <module>framework-kafka</module>
+        <module>framework-retrofit</module>
     </modules>
 </project>
 

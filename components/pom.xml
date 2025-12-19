@@ -27,6 +27,7 @@
         <module>component-feign</module>
         <module>component-excel</module>
         <module>component-kafka</module>
+        <module>component-retrofit</module>
     </modules>
 </project>
 

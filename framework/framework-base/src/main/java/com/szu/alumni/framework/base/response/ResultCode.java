@@ -98,7 +98,8 @@ public enum ResultCode {
      */
     THIRD_PARTY_ERROR(3000, "第三方服务调用失败"),
     OSS_UPLOAD_ERROR(3001, "文件上传失败"),
-    AI_SERVICE_ERROR(3002, "AI服务调用失败");
+    AI_SERVICE_ERROR(3002, "AI服务调用失败"),
+    GET_ADMINISTRATIVE_DIVISION_ERROR(3003, "获取行政区划失败");
 
     /**
      * 状态码

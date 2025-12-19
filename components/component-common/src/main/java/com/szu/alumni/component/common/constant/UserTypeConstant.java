@@ -7,9 +7,16 @@ package com.szu.alumni.component.common.constant;
  * @create 2025/11/27 12:59
  */
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 /**
  *  用户类型常量
  */
+@Getter
+@AllArgsConstructor
+@NoArgsConstructor
 public enum UserTypeConstant {
     /**
      *  学生
@@ -31,14 +38,7 @@ public enum UserTypeConstant {
      *  管理员
      */
     ADMIN(5);
-    private final Integer value;
 
-    UserTypeConstant(Integer value) {
-        this.value = value;
-    }
 
-    public Integer getValue() {
-        return value;
-    }
-
+    private Integer value;
 }

@@ -48,4 +48,11 @@ public interface UserDao extends IService<UserEntity> {
      * @param identity 用户身份
      */
     Boolean updateIdentity(Long userId, Integer identity);
+
+    /**
+     * 根据真实姓名查询用户
+     * @param realName 真实姓名
+     * @return 用户实体
+     */
+    UserEntity getOneByRealName(String realName);
 }

@@ -1,10 +1,13 @@
 package com.szu.alumni.application.auth.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.IdentityAuthService;
+import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.common.constant.AuthRequestStatus;
 import com.szu.alumni.component.common.constant.UserAuthStatus;
+import com.szu.alumni.component.common.dto.auth.QueryIdentityRequestDto;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestHandlerRequest;
 import com.szu.alumni.component.common.dto.auth.request.AuthRequestsPageRequest;
 import com.szu.alumni.component.common.dto.auth.request.IdentityAuthSubmitRequest;
@@ -145,7 +148,23 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
      */
     @Override
     public PageResult<AuthRequestPageResponse> getIdentityAuthRequestsPage(AuthRequestsPageRequest request) {
-        Page<AuthRequestEntity> authRequestsPage = authRequestDao.getAuthRequestsPage(request);
+        Long userId = null;
+        if(StrUtil.isNotBlank(request.getName())){
+            UserEntity user = userDao.getOneByRealName(request.getName());
+            if (user != null){
+                userId = user.getId();
+            }
+        }
+        QueryIdentityRequestDto dto = QueryIdentityRequestDto
+                .builder()
+                .userId(userId)
+                .status(request.getStatus())
+                .identity(request.getIdentity())
+                .current(request.getCurrent())
+                .size(request.getSize())
+                .build();
+
+        Page<AuthRequestEntity> authRequestsPage = authRequestDao.getAuthRequestsPage(dto);
 
         return new PageResult<>(authRequestsPage.getRecords().stream().map(a ->{
                     UserEntity user = userDao.getById(a.getUserId());
@@ -177,6 +196,7 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @Log(module = "用户认证管理", action = "审核", description = "处理认证请求")
     public Boolean handleIdentityAuthRequest(AuthRequestHandlerRequest request) {
         AuthRequestEntity authRequest = authRequestDao.getById(request.getId());
         AssertUtil.notNull(authRequest,"认证请求不存在");
