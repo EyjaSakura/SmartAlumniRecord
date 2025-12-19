@@ -1,0 +1,246 @@
+# ============================================
+# Retrofit 完整 Nacos 配置文件
+# ============================================
+# 配置说明：
+# - Data ID: retrofit-config.yaml
+# - Group: DEFAULT_GROUP
+# - 配置格式: YAML
+# - 说明：此配置文件包含 Retrofit 全局配置和所有第三方服务配置
+# ============================================
+
+# ====================================
+# Retrofit 全局配置
+# ====================================
+retrofit:
+  # ====================================
+  # 全局转换器工厂
+  # ====================================
+  global-converter-factories:
+    - retrofit2.converter.jackson.JacksonConverterFactory
+
+  # ====================================
+  # 全局调用适配器工厂
+  # ====================================
+  global-call-adapter-factories:
+    - com.github.lianjiatech.retrofit.spring.boot.core.BodyCallAdapterFactory
+    - com.github.lianjiatech.retrofit.spring.boot.core.ResponseCallAdapterFactory
+
+  # ====================================
+  # 全局日志配置
+  # ====================================
+  global-log:
+    # 启用日志打印
+    enable: true
+    # 日志级别：trace < debug < info < warn < error
+    # 开发环境建议: debug 或 info
+    # 生产环境建议: warn 或 error
+    log-level: info
+    # 日志策略：
+    # - none: 不打印任何日志
+    # - basic: 打印请求行和响应行
+    # - headers: 打印请求行、响应行、请求头、响应头
+    # - body: 打印完整的请求和响应内容（包括请求体和响应体）
+    log-strategy: body
+    # 聚合控制台日志输出
+    aggregate-console-log: true
+    # 禁用空响应日志
+    disable-void-log: true
+    # 排除敏感字段（防止敏感信息泄露）
+    exclude-headers:
+      - Authorization
+      - X-TC-SecretId
+      - X-TC-SecretKey
+      - X-Token
+      - token
+      - password
+      - secret
+      - secret-id
+      - secret-key
+
+  # ====================================
+  # 全局重试配置
+  # ====================================
+  global-retry:
+    # 启用重试
+    enable: true
+    # 重试间隔时间（毫秒）
+    interval-ms: 1000
+    # 最大重试次数
+    max-retries: 2
+    # 重试规则
+    retry-rules:
+      - response_status_not_2xx  # 响应状态码非 2xx 时重试
+      - occur_io_exception        # 发生 IO 异常时重试
+
+  # ====================================
+  # 全局超时配置
+  # ====================================
+  global-timeout:
+    # 读取超时（毫秒）
+    read-timeout-ms: 60000
+    # 写入超时（毫秒）
+    write-timeout-ms: 60000
+    # 连接超时（毫秒）
+    connect-timeout-ms: 10000
+    # 调用超时（毫秒，0 表示无限制）
+    call-timeout-ms: 0
+
+# ====================================
+# 第三方服务 BaseUrl 配置
+# ====================================
+baseurl:
+  # =====================================
+  # 腾讯系服务
+  # =====================================
+  tencent:
+    # 腾讯云内容安全服务
+    cloud: https://tms.tencentcloudapi.com
+    # 腾讯地图服务
+    map: https://apis.map.qq.com
+  
+  # =====================================
+  # 微信服务
+  # =====================================
+  wechat:
+    # 微信 API
+    api: https://api.weixin.qq.com
+
+# ====================================
+# 腾讯云服务配置
+# ====================================
+tencent:
+  cloud:
+    # === 认证信息（必填）===
+    # 获取地址：https://console.cloud.tencent.com/cam/capi
+    secret-id: YOUR_TENCENT_CLOUD_SECRET_ID
+    secret-key: YOUR_TENCENT_CLOUD_SECRET_KEY
+    
+    # === 地域配置 ===
+    # 可选值：ap-guangzhou(广州)、ap-shanghai(上海)、ap-beijing(北京)等
+    region: ap-guangzhou
+    
+    # === 文本内容安全配置 ===
+    tms:
+      # 业务类型（识别策略编号）
+      # 获取地址：https://console.cloud.tencent.com/cms/text/strategy
+      biz-type: TencentCloudDefault
+
+# ====================================
+# 腾讯地图服务配置
+# ====================================
+map:
+  tencent:
+    # 腾讯地图 API Key
+    # 获取地址：https://lbs.qq.com/console/mykey.html
+    key: 343BZ-TTHWC-ZMC2Z-ACWTS-6WATT-PWBXI
+
+# ============================================
+# 环境特定配置
+# ============================================
+---
+# 开发环境配置
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+retrofit:
+  global-log:
+    enable: true
+    log-level: debug
+    log-strategy: body
+
+tencent:
+  cloud:
+    # 开发环境使用测试密钥
+    secret-id: DEV_SECRET_ID
+    secret-key: DEV_SECRET_KEY
+    region: ap-guangzhou
+
+---
+# 测试环境配置
+spring:
+  config:
+    activate:
+      on-profile: test
+
+retrofit:
+  global-log:
+    enable: true
+    log-level: info
+    log-strategy: body
+
+tencent:
+  cloud:
+    # 测试环境使用测试密钥
+    secret-id: TEST_SECRET_ID
+    secret-key: TEST_SECRET_KEY
+    region: ap-guangzhou
+
+---
+# 生产环境配置
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+retrofit:
+  global-log:
+    enable: true
+    log-level: warn
+    log-strategy: basic  # 生产环境只打印基本信息
+  global-retry:
+    enable: true
+    max-retries: 3
+  global-timeout:
+    connect-timeout-ms: 5000
+    read-timeout-ms: 30000
+    write-timeout-ms: 30000
+
+tencent:
+  cloud:
+    # 生产环境使用正式密钥
+    secret-id: PROD_SECRET_ID
+    secret-key: PROD_SECRET_KEY
+    region: ap-guangzhou
+    tms:
+      biz-type: ProductionBizType
+
+# ============================================
+# 配置获取步骤
+# ============================================
+# 
+# 1. 腾讯云 SecretId/SecretKey：
+#    - 登录：https://console.cloud.tencent.com/
+#    - 访问：https://console.cloud.tencent.com/cam/capi
+#    - 点击「新建密钥」
+#    - 复制 SecretId 和 SecretKey
+#
+# 2. 腾讯云内容安全 BizType：
+#    - 登录：https://console.cloud.tencent.com/cms
+#    - 访问：https://console.cloud.tencent.com/cms/text/strategy
+#    - 创建策略或使用默认策略
+#    - 复制策略编号
+#
+# 3. 腾讯地图 API Key：
+#    - 登录：https://lbs.qq.com/
+#    - 访问：https://lbs.qq.com/console/mykey.html
+#    - 创建应用并获取 Key
+#    - 启用「WebServiceAPI」服务
+#
+# ============================================
+# 安全建议
+# ============================================
+# 
+# 1. 使用 Nacos 加密功能加密敏感配置：
+#    - secret-key（腾讯云密钥）
+#    - map.tencent.key（地图密钥）
+#
+# 2. 不同环境使用不同的密钥
+#
+# 3. 定期轮换密钥
+#
+# 4. 限制密钥权限（只授予必要的API权限）
+#
+# 5. 监控密钥使用情况，及时发现异常
+

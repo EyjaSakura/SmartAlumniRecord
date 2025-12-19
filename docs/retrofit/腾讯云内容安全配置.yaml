@@ -1,0 +1,183 @@
+# ============================================
+# 腾讯云内容安全服务配置
+# ============================================
+# 说明：
+# 1. 该配置需要添加到 Nacos 的 retrofit-config.yaml 中
+# 2. SecretId 和 SecretKey 需要在腾讯云控制台申请
+# 3. 地域建议选择就近地域，提高响应速度
+# ============================================
+
+# ====================================
+# BaseUrl 配置
+# ====================================
+baseurl:
+  # 腾讯云服务
+  tencent:
+    # 内容安全服务（文本内容安全）
+    cloud: https://tms.tencentcloudapi.com
+    # 地图服务
+    map: https://apis.map.qq.com
+
+# ====================================
+# 腾讯云认证配置
+# ====================================
+tencent:
+  cloud:
+    # SecretId（必填）
+    # 获取方式：https://console.cloud.tencent.com/cam/capi
+    secret-id: YOUR_SECRET_ID
+    
+    # SecretKey（必填）
+    # 获取方式：https://console.cloud.tencent.com/cam/capi
+    secret-key: YOUR_SECRET_KEY
+    
+    # 地域配置
+    # 可选值：ap-guangzhou(广州)、ap-shanghai(上海)、ap-beijing(北京)等
+    # 推荐使用就近地域
+    region: ap-guangzhou
+    
+    # 文本内容安全服务配置
+    tms:
+      # 业务类型（识别策略编号）
+      # 获取方式：https://console.cloud.tencent.com/cms/text/strategy
+      biz-type: TencentCloudDefault
+
+# ====================================
+# 腾讯地图配置
+# ====================================
+map:
+  tencent:
+    # 腾讯地图 API Key
+    # 获取方式：https://lbs.qq.com/console/mykey.html
+    key: YOUR_TENCENT_MAP_API_KEY
+
+# ============================================
+# 完整的 Nacos 配置示例（retrofit-config.yaml）
+# ============================================
+# 将以下内容添加到 Nacos 的 retrofit-config.yaml 中
+# ============================================
+
+# Retrofit 全局配置
+retrofit:
+  global-converter-factories:
+    - retrofit2.converter.jackson.JacksonConverterFactory
+  
+  global-call-adapter-factories:
+    - com.github.lianjiatech.retrofit.spring.boot.core.BodyCallAdapterFactory
+    - com.github.lianjiatech.retrofit.spring.boot.core.ResponseCallAdapterFactory
+  
+  global-log:
+    enable: true
+    log-level: info
+    log-strategy: body
+    aggregate-console-log: true
+    disable-void-log: true
+    exclude-headers:
+      - Authorization
+      - X-TC-SecretId
+      - X-TC-SecretKey
+      - secret-key
+  
+  global-retry:
+    enable: true
+    interval-ms: 1000
+    max-retries: 2
+    retry-rules:
+      - response_status_not_2xx
+      - occur_io_exception
+  
+  global-timeout:
+    read-timeout-ms: 60000
+    write-timeout-ms: 60000
+    connect-timeout-ms: 10000
+    call-timeout-ms: 0
+
+# BaseUrl 配置
+baseurl:
+  tencent:
+    # 腾讯云内容安全服务
+    cloud: https://tms.tencentcloudapi.com
+    # 腾讯地图服务
+    map: https://apis.map.qq.com
+
+# 腾讯云配置
+tencent:
+  cloud:
+    # === 认证信息（必填）===
+    secret-id: YOUR_SECRET_ID
+    secret-key: YOUR_SECRET_KEY
+    region: ap-guangzhou
+    
+    # === 文本内容安全配置 ===
+    tms:
+      biz-type: TencentCloudDefault
+
+# 腾讯地图配置
+map:
+  tencent:
+    key: 343BZ-TTHWC-ZMC2Z-ACWTS-6WATT-PWBXI
+
+# ============================================
+# 环境特定配置
+# ============================================
+---
+# 开发环境
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+tencent:
+  cloud:
+    # 开发环境使用测试密钥
+    secret-id: DEV_SECRET_ID
+    secret-key: DEV_SECRET_KEY
+
+---
+# 生产环境
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+tencent:
+  cloud:
+    # 生产环境使用正式密钥
+    secret-id: PROD_SECRET_ID
+    secret-key: PROD_SECRET_KEY
+    tms:
+      biz-type: ProductionBizType
+
+retrofit:
+  global-log:
+    log-level: warn
+    log-strategy: basic
+
+# ============================================
+# 配置说明
+# ============================================
+# 1. SecretId 和 SecretKey 获取步骤：
+#    - 登录腾讯云控制台：https://console.cloud.tencent.com/
+#    - 访问 API 密钥页面：https://console.cloud.tencent.com/cam/capi
+#    - 点击「新建密钥」创建 SecretId/SecretKey
+#    - 每个账号最多可拥有两对密钥
+#
+# 2. BizType（策略编号）获取步骤：
+#    - 登录内容安全控制台：https://console.cloud.tencent.com/cms/text/strategy
+#    - 点击「新建策略」或使用默认策略
+#    - 复制策略编号（BizType）
+#
+# 3. 地域列表：
+#    - ap-guangzhou: 华南地区(广州)
+#    - ap-shanghai: 华东地区(上海)
+#    - ap-beijing: 华北地区(北京)
+#    - ap-nanjing: 华东地区(南京)
+#    - ap-hongkong: 港澳台地区(中国香港)
+#    更多地域请参考：https://cloud.tencent.com/document/api/1124/51869
+#
+# 4. 安全建议：
+#    - SecretKey 为敏感信息，务必妥善保管
+#    - 建议使用 Nacos 加密功能加密 SecretKey
+#    - 生产环境和开发环境使用不同的密钥
+#    - 定期轮换密钥，提高安全性
+
