@@ -3,11 +3,13 @@ package com.szu.alumni.application.auth.service.impl;
 import com.szu.alumni.application.auth.service.ProfileService;
 import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
+import com.szu.alumni.component.common.dto.company.request.CreateCompanyInfoRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.profile.request.UpdateProfileRequest;
 import com.szu.alumni.component.common.dto.profile.response.ProfileResponse;
 import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
 import com.szu.alumni.component.common.entity.user.UserEntity;
+import com.szu.alumni.component.feign.client.community.CompanyInfoClient;
 import com.szu.alumni.component.feign.client.community.LocationClient;
 import com.szu.alumni.component.feign.client.manager.AlumniClient;
 import com.szu.alumni.component.repository.dao.relation.UserAlumniDao;
@@ -37,6 +39,7 @@ public class ProfileServiceImpl implements ProfileService {
     private final UserService userService;
     private final AlumniClient alumniClient;
     private final LocationClient locationClient;
+    private final CompanyInfoClient companyInfoClient;
 
 
     /**
@@ -89,6 +92,10 @@ public class ProfileServiceImpl implements ProfileService {
         if(request.getLocationUpdateRequest() != null){
             Result<Void> response = locationClient.updateLocation(request.getLocationUpdateRequest());
             AssertUtil.isTrue(response.isSuccess(), response.getMessage());
+        }
+        // 添加公司信息
+        if (request.getCompanyName() != null){
+            companyInfoClient.addCompanyInfo(new CreateCompanyInfoRequest(request.getCompanyName()));
         }
         return true;
     }
