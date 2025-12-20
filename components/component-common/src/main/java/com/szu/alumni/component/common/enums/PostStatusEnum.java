@@ -29,7 +29,12 @@ public enum PostStatusEnum implements IEnum<Integer> {
     /**
      * 已屏蔽
      */
-    BLOCKED(2, "已屏蔽");
+    BLOCKED(2, "已屏蔽"),
+
+    /**
+     * 审核中
+     */
+    REVIEWING(3, "审核中");
 
     /**
      * 状态值（存储到数据库时使用）

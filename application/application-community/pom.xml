@@ -99,6 +99,13 @@
             <artifactId>component-retrofit</artifactId>
         </dependency>
 
+        <!-- Spring State Machine (状态机) -->
+        <dependency>
+            <groupId>org.springframework.statemachine</groupId>
+            <artifactId>spring-statemachine-starter</artifactId>
+            <version>4.0.1</version>
+        </dependency>
+
         <!-- Spring Cloud Bootstrap (支持 bootstrap.yml) -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
