@@ -1,7 +1,6 @@
 package com.szu.alumni.application.community.service;
 
 import com.szu.alumni.component.common.entity.post.PostEntity;
-import com.szu.alumni.component.common.enums.PostEventEnum;
 
 /**
  * 帖子审核服务接口
@@ -25,14 +24,6 @@ public interface PostModerationService {
     void moderatePostAsync(PostEntity postEntity);
 
     /**
-     * 同步审核帖子（用于测试或特殊场景）
-     *
-     * @param postEntity 帖子实体
-     * @return 审核结果事件
-     */
-    PostEventEnum moderatePost(PostEntity postEntity);
-
-    /**
      * 人工审核通过
      *
      * @param postId    帖子ID
@@ -50,4 +41,3 @@ public interface PostModerationService {
      */
     void manualBlock(Long postId, Long operatorId, String reason);
 }
-

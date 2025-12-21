@@ -59,8 +59,7 @@ public class PostStateMachineHandler {
      * 维护帖子ID与状态机实例的映射关系，使用 ConcurrentHashMap 确保线程安全
      * 支持高并发场景下的状态机复用，避免频繁创建状态机实例
      */
-    private final ConcurrentMap<Long, StateMachine<PostStatusEnum, PostEventEnum>> stateMachineCache = 
-            new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, StateMachine<PostStatusEnum, PostEventEnum>> stateMachineCache = new ConcurrentHashMap<>();
 
     /**
      * 处理帖子状态变更事件（核心方法）
@@ -81,8 +80,7 @@ public class PostStateMachineHandler {
                 postId, sourceStatus.getDescription(), event.getDescription());
 
         // 1. 从缓存获取或创建状态机实例，并重置到当前帖子状态
-        StateMachine<PostStatusEnum, PostEventEnum> stateMachine = 
-                getOrCreateStateMachine(postId, sourceStatus);
+        StateMachine<PostStatusEnum, PostEventEnum> stateMachine = getOrCreateStateMachine(postId, sourceStatus);
 
         // 2. 构建包含事件和帖子ID的消息
         Message<PostEventEnum> message = MessageBuilder
@@ -133,8 +131,7 @@ public class PostStateMachineHandler {
                 postId, sourceStatus.getDescription(), event.getDescription(), operatorId, reason);
 
         // 1. 从缓存获取或创建状态机实例
-        StateMachine<PostStatusEnum, PostEventEnum> stateMachine = 
-                getOrCreateStateMachine(postId, sourceStatus);
+        StateMachine<PostStatusEnum, PostEventEnum> stateMachine = getOrCreateStateMachine(postId, sourceStatus);
 
         // 2. 构建包含事件、帖子ID、操作员信息的消息
         Message<PostEventEnum> message = MessageBuilder
@@ -185,8 +182,7 @@ public class PostStateMachineHandler {
             log.debug("创建新的状态机实例：帖子ID={}，初始状态={}", postId, status.getDescription());
             
             // 1. 从工厂创建具有唯一ID的状态机实例
-            StateMachine<PostStatusEnum, PostEventEnum> machine = 
-                    postStateMachineFactory.getStateMachine(String.valueOf(postId));
+            StateMachine<PostStatusEnum, PostEventEnum> machine = postStateMachineFactory.getStateMachine(String.valueOf(postId));
 
             // 2. 重置状态机到指定状态（从数据库读取的当前状态）
             // 先停止状态机以进入可配置状态
@@ -230,9 +226,10 @@ public class PostStateMachineHandler {
      * 用于应用关闭或定时清理
      */
     public void clearAllStateMachineCache() {
+        Integer size = stateMachineCache.size();
         stateMachineCache.values().forEach(sm -> sm.stopReactively().block());
         stateMachineCache.clear();
-        log.info("清除所有状态机缓存，数量={}", stateMachineCache.size());
+        log.info("清除所有状态机缓存，数量={}", size);
     }
 
     /**

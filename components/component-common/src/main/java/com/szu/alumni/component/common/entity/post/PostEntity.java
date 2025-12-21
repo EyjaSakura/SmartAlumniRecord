@@ -109,6 +109,6 @@ public class PostEntity extends BaseEntity {
     @Schema(description = "状态（0-已删除，1-正常，2-已屏蔽）", 
             example = "1", 
             allowableValues = {"0", "1", "2"})
-    private PostStatusEnum status = PostStatusEnum.NORMAL;
+    private PostStatusEnum status = PostStatusEnum.REVIEWING;
 }
 
