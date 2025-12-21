@@ -98,6 +98,25 @@ public class CosService {
     }
 
     /**
+     * 获取文件输入流
+     *
+     * @param key 文件在 COS 中的路径
+     * @return 文件输入流
+     */
+    public InputStream getObjectStream(String key) {
+        try {
+            GetObjectRequest getObjectRequest = new GetObjectRequest(
+                    cosProperties.getBucketName(),
+                    key
+            );
+            return cosClient.getObject(getObjectRequest).getObjectContent();
+        } catch (Exception e) {
+            log.error("获取文件流失败, key: {}", key, e);
+            throw new RuntimeException("获取文件流失败", e);
+        }
+    }
+
+    /**
      * 下载文件
      *
      * @param key           文件在 COS 中的路径

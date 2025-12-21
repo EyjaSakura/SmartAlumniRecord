@@ -1,0 +1,57 @@
+package com.szu.alumni.application.manager.controller.system;
+
+import com.szu.alumni.application.manager.service.system.FileService;
+import com.szu.alumni.framework.base.response.Result;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+
+/**
+ * Created by IntelliJ IDEA.
+ *
+ * @Author : Zys
+ * @create 2025/12/21 16:34
+ */
+@Slf4j
+@RestController
+@RequestMapping("/manager/file")
+@RequiredArgsConstructor
+@Tag(name = "文件管理", description = "文件管理相关接口")
+public class FileController {
+
+    private final FileService fileService;
+
+    /**
+     * 上传文件通用接口
+     * @param file 文件
+     * @return 文件路径
+     */
+    @PostMapping("/upload")
+    @Operation(summary = "上传文件", description = "上传文件 普通上传不带key 带key上传用于后续指定获取")
+    public Result<String> testUpload(MultipartFile file, @RequestParam (required = false) String fileKey) {
+        return Result.success(fileService.uploadFile(file, fileKey));
+    }
+
+    /**
+     * 下载文件
+     * @param fileKey 文件key
+     * @param response HTTP响应对象
+     */
+    @GetMapping("/download/{fileKey}")
+    @Operation(summary = "下载文件", description = "根据文件key下载文件")
+    public Result<Void> downloadFile(
+            @PathVariable String fileKey,
+            HttpServletResponse response) {
+        fileService.downloadFile(fileKey, response);
+        return Result.success();
+    }
+
+
+}
