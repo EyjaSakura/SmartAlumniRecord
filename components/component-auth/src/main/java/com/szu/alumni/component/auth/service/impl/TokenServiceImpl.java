@@ -53,6 +53,14 @@ public class TokenServiceImpl implements TokenService {
                 log.info("设备数量超限，已删除最旧设备: userId={}, deviceId={}", userId, oldestDeviceId);
             }
 
+            // 确保 loginTime 和 lastAccessTime 已设置
+            if (deviceInfo.getLoginTime() == null) {
+                deviceInfo.setLoginTime(System.currentTimeMillis());
+            }
+            if (deviceInfo.getLastAccessTime() == null) {
+                deviceInfo.setLastAccessTime(System.currentTimeMillis());
+            }
+
             String deviceKey = CacheConstants.getDeviceKey(userId, deviceId);
             redisClient.set(deviceKey, deviceInfo, CacheConstants.ExpireTime.TOKEN_EXPIRE);
 
@@ -338,12 +346,23 @@ public class TokenServiceImpl implements TokenService {
 
         for (String deviceId : deviceIds) {
             DeviceInfo deviceInfo = redisClient.get(CacheConstants.getDeviceKey(userId, deviceId), DeviceInfo.class);
-            if (deviceInfo != null && deviceInfo.getLastAccessTime() < oldestTime) {
-                oldestTime = deviceInfo.getLastAccessTime();
-                oldestDeviceId = deviceId;
+            if (deviceInfo != null) {
+                // 获取最后访问时间，如果为null则使用登录时间，再为null则使用当前时间
+                Long lastAccessTime = deviceInfo.getLastAccessTime();
+                if (lastAccessTime == null) {
+                    lastAccessTime = deviceInfo.getLoginTime();
+                }
+                if (lastAccessTime == null) {
+                    lastAccessTime = System.currentTimeMillis();
+                }
+
+                // 找出最旧的设备
+                if (lastAccessTime < oldestTime) {
+                    oldestTime = lastAccessTime;
+                    oldestDeviceId = deviceId;
+                }
             }
         }
-
         return oldestDeviceId;
     }
 }
