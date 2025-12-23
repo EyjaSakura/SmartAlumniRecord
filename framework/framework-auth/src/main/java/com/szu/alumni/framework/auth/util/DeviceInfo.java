@@ -56,12 +56,14 @@ public class DeviceInfo implements Serializable {
     /**
      * 登录时间（时间戳，毫秒）
      */
-    private Long loginTime;
+    @Builder.Default
+    private Long loginTime = System.currentTimeMillis();
 
     /**
      * 最后访问时间（时间戳，毫秒）
      */
-    private Long lastAccessTime;
+    @Builder.Default
+    private Long lastAccessTime = System.currentTimeMillis();
 
     /**
      * 登录IP地址
