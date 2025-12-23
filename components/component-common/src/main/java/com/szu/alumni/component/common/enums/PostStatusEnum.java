@@ -7,6 +7,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.List;
+
 /**
  * 帖子状态枚举
  * 
@@ -29,7 +31,12 @@ public enum PostStatusEnum implements IEnum<Integer> {
     /**
      * 已屏蔽
      */
-    BLOCKED(2, "已屏蔽");
+    BLOCKED(2, "已屏蔽"),
+
+    /**
+     * 审核中
+     */
+    REVIEWING(3, "审核中");
 
     /**
      * 状态值（存储到数据库时使用）
@@ -70,6 +77,13 @@ public enum PostStatusEnum implements IEnum<Integer> {
      */
     public static boolean isNormal(PostStatusEnum postStatusEnum) {
         return NORMAL == postStatusEnum;
+    }
+
+    /**
+     * 获取全部状态
+     */
+    public static List<PostStatusEnum> getAllStatus() {
+        return List.of(values());
     }
 }
 

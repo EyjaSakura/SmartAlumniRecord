@@ -43,10 +43,10 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
     }
     
     @Override
-    public Page<PostEntity> pagePosts(Page<PostEntity> page, PostQueryRequest request) {
+    public Page<PostEntity> pagePosts(Page<PostEntity> page, PostQueryRequest request, List<PostStatusEnum> postStatusEnumList) {
         // 创建查询条件
         LambdaQueryWrapper<PostEntity> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(PostEntity::getStatus, PostStatusEnum.NORMAL)
+        wrapper.in(PostEntity::getStatus, postStatusEnumList)
                 .eq(request.getClassId() != null, PostEntity::getClassId, request.getClassId())
                 .eq(request.getUserId() != null, PostEntity::getUserId, request.getUserId())
                 .eq(request.getPostType() != null, PostEntity::getPostType, request.getPostType())

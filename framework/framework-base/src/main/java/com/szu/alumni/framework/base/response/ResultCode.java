@@ -39,7 +39,7 @@ public enum ResultCode {
     /**
      * 业务错误
      */
-    BUSINESS_ERROR(1000, "业务处理失败"),
+    BUSINESS_ERROR(1000, "业务处理失败%s"),
     USER_NOT_FOUND(1001, "用户不存在"),
     USER_ALREADY_EXISTS(1002, "用户名已存在"),
     PASSWORD_ERROR(1003, "密码错误"),
@@ -76,6 +76,9 @@ public enum ResultCode {
     POST_NOT_LIKED(1116, "您还没有点赞"),
     POST_UNLIKE_ERROR(1117, "取消点赞失败"),
     POST_MY_LIKE_ERROR(1118, "获取我的点赞帖子失败"),
+    POST_BLOCKED(1199, "帖子被屏蔽"),
+    POST_AUDITING(1119, "帖子审核中"),
+    POST_DELETED(1120, "帖子已删除"),
 
     // 地图位置错误
     LOCATION_NOT_FOUND(1200, "位置信息不存在"),
@@ -96,10 +99,15 @@ public enum ResultCode {
     /**
      * 第三方服务错误
      */
-    THIRD_PARTY_ERROR(3000, "第三方服务调用失败"),
+    THIRD_PARTY_ERROR(3000, "第三方服务调用失败%s"),
     OSS_UPLOAD_ERROR(3001, "文件上传失败"),
     AI_SERVICE_ERROR(3002, "AI服务调用失败"),
-    GET_ADMINISTRATIVE_DIVISION_ERROR(3003, "获取行政区划失败");
+    GET_ADMINISTRATIVE_DIVISION_ERROR(3003, "获取行政区划失败"),
+
+    /**
+     * 状态机错误
+     */
+    POST_STATE_MACHINE_ERROR(4000, "状态机处理失败%s");
 
     /**
      * 状态码

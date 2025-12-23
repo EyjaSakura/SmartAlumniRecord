@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.entity.post.PostEntity;
+import com.szu.alumni.component.common.enums.PostStatusEnum;
 
 import java.util.List;
 
@@ -33,12 +34,13 @@ public interface PostDao extends IService<PostEntity> {
     /**
      * 分页查询帖子列表（支持多种筛选和排序）
      * 使用 MyBatis-Plus 的 Page 进行分页查询
-     * 
-     * @param page 分页对象
-     * @param request 查询条件对象
+     *
+     * @param page               分页对象
+     * @param request            查询条件对象
+     * @param postStatusEnumList 帖子状态列表
      * @return 分页结果
      */
-    Page<PostEntity> pagePosts(Page<PostEntity> page, PostQueryRequest request);
+    Page<PostEntity> pagePosts(Page<PostEntity> page, PostQueryRequest request, List<PostStatusEnum> postStatusEnumList);
     
     /**
      * 分页查询用户发布的帖子列表（只查正常状态的帖子）

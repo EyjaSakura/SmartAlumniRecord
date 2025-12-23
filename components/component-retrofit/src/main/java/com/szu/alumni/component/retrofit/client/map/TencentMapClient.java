@@ -7,6 +7,7 @@ import com.szu.alumni.framework.base.util.AssertUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -20,12 +21,14 @@ import java.util.List;
  *   <li>自动处理API密钥配置</li>
  *   <li>统一异常处理和响应校验</li>
  *   <li>提供简化版方法，方便快速调用</li>
+ *   <li>支持配置热更新（@RefreshScope）</li>
  * </ul>
  * 
  * @author SmartAlumniRecord
  */
 @Slf4j
 @Component
+@RefreshScope
 public class TencentMapClient {
     
     @Resource
@@ -34,7 +37,7 @@ public class TencentMapClient {
     /**
      * 腾讯地图API密钥（从配置中心读取）
      */
-    @Value("${map.tencent.key:343BZ-TTHWC-ZMC2Z-ACWTS-6WATT-PWBXI}")
+    @Value("${tencent.map.api-key:343BZ-TTHWC-ZMC2Z-ACWTS-6WATT-PWBXI}")
     private String apiKey;
     
     /**

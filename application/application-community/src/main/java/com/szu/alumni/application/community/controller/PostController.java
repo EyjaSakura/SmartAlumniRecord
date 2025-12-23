@@ -6,6 +6,7 @@ import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
+import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.framework.auth.annotation.RequireLogin;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,6 +16,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 帖子控制器
@@ -63,9 +66,9 @@ public class PostController {
         // 记录日志
         log.debug("查询帖子列表：pageNum={}, pageSize={}, sortBy={}", 
                 request.getPageNum(), request.getPageSize(), request.getSortBy());
-        
+        List<PostStatusEnum> postStatusEnumList = List.of(PostStatusEnum.NORMAL);
         // 调用服务查询帖子列表
-        PageResult<PostResponse> result = postService.getPostList(request);
+        PageResult<PostResponse> result = postService.getPostList(request, postStatusEnumList);
         
         // 返回成功响应
         return Result.success(result);
@@ -86,7 +89,8 @@ public class PostController {
         log.debug("查询帖子详情：postId={}", postId);
         
         // 调用服务查询帖子详情
-        PostDetailResponse detail = postService.getPostDetail(postId);
+        List<PostStatusEnum> postStatusEnumList = List.of(PostStatusEnum.NORMAL);
+        PostDetailResponse detail = postService.getPostDetail(postId, postStatusEnumList);
         
         // 返回成功响应
         return Result.success(detail);
@@ -117,21 +121,21 @@ public class PostController {
     }
 
     /**
-     * 删除帖子
+     * 删除帖子（软删除，将状态置为已删除）
      * 
      * @param postId 帖子ID
      * @return 操作结果
      */
     @DeleteMapping("/{postId}")
     @RequireLogin
-    @Operation(summary = "删除帖子", description = "删除帖子（软删除），仅作者可操作")
+    @Operation(summary = "删除帖子", description = "删除帖子（将状态置为已删除），仅作者可操作")
     public Result<Void> deletePost(
             @Parameter(description = "帖子ID", required = true)
             @PathVariable Long postId) {
         // 记录日志
         log.info("删除帖子：postId={}", postId);
         
-        // 调用服务删除帖子
+        // 调用服务删除帖子（软删除，状态改为 DELETED）
         postService.deletePost(postId);
         
         // 返回成功响应

@@ -3,7 +3,7 @@ package com.szu.alumni.application.community.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.szu.alumni.component.kafka.post.producer.PostKafkaProducer;
+import com.szu.alumni.application.community.service.PostModerationService;
 import com.szu.alumni.application.community.service.PostService;
 import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
 import com.szu.alumni.component.cache.constant.CacheConstants;
@@ -17,13 +17,16 @@ import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
+import com.szu.alumni.component.common.entity.post.PostReviewEntity;
 import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
 import com.szu.alumni.component.common.enums.PostActionEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.common.utils.FindUtils;
+import com.szu.alumni.component.kafka.post.producer.PostKafkaProducer;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
+import com.szu.alumni.framework.base.exception.BusinessException;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
@@ -55,6 +58,8 @@ public class PostServiceImpl implements PostService {
     private final PostKafkaProducer postKafkaProducer;
     private final RedissonLockTemplate redissonLockTemplate;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
+    private final PostModerationService postModerationService;
+    private final com.szu.alumni.component.repository.dao.post.PostReviewDao postReviewDao;
 
 
     @Override
@@ -67,7 +72,9 @@ public class PostServiceImpl implements PostService {
         // 记录日志
         log.info("用户 {} 发布帖子：title={}", userId, request.getTitle());
 
+        // 构建帖子实体，状态设置为 REVIEWING（审核中）
         PostEntity postEntity = buildPostEntity(request, userId);
+        postEntity.setStatus(PostStatusEnum.REVIEWING);
 
         // 保存到数据库
         boolean saved = postDao.save(postEntity);
@@ -78,16 +85,19 @@ public class PostServiceImpl implements PostService {
         AssertUtil.isTrue(add, ResultCode.POST_SAVE_ERROR);
 
         // 记录成功日志
-        log.info("帖子发布成功：postId={}", postEntity.getId());
+        log.info("帖子发布成功：postId={}，进入审核状态", postEntity.getId());
+
+        // 触发异步审核（使用状态机）
+        postModerationService.moderatePostAsync(postEntity);
         
         return postEntity.getId();
     }
 
     @Override
-    public PageResult<PostResponse> getPostList(PostQueryRequest request) {
+    public PageResult<PostResponse> getPostList(PostQueryRequest request, List<PostStatusEnum> postStatusEnumList) {
         // 分页查询
         Page<PostEntity> page = new Page<>(request.getPageNum(), request.getPageSize());
-        Page<PostEntity> resultPage = postDao.pagePosts(page, request);
+        Page<PostEntity> resultPage = postDao.pagePosts(page, request, postStatusEnumList);
         List<PostEntity> postEntities = resultPage.getRecords();
 
         // 转化为响应对象
@@ -98,7 +108,7 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override
-    public PostDetailResponse getPostDetail(Long postId) {
+    public PostDetailResponse getPostDetail(Long postId, List<PostStatusEnum> postStatusEnumList) {
         // 通过布隆过滤器快速判断
         AssertUtil.isTrue(postDetailCachePenetrationBloomFilter.contains(postId), ResultCode.POST_NOT_FOUND);
 
@@ -128,6 +138,15 @@ public class PostServiceImpl implements PostService {
 
         // 判断是不是作者
         boolean isAuthor = Objects.equals(cachedDetail.getUserId(), userId);
+
+        // 状态不在在允许的列表中，返回对应的消息
+        if (!postStatusEnumList.contains(cachedDetail.getStatus())) {
+            switch (cachedDetail.getStatus()) {
+                case PostStatusEnum.BLOCKED -> throw new BusinessException(ResultCode.POST_BLOCKED);
+                case PostStatusEnum.REVIEWING -> throw new BusinessException(isAuthor ? ResultCode.POST_AUDITING : ResultCode.POST_NOT_FOUND);
+                case PostStatusEnum.DELETED -> throw new BusinessException(isAuthor ? ResultCode.POST_DELETED : ResultCode.POST_NOT_FOUND);
+            }
+        }
 
         // 增加浏览次数
         Long increment = redisClient.increment(viewKey, CacheConstants.ExpireTime.POST_VIEW_COUNT_EXPIRE);
@@ -164,12 +183,17 @@ public class PostServiceImpl implements PostService {
         // 权限校验：只能编辑自己的帖子
         AssertUtil.isTrue(Objects.equals(post.getUserId(), userId), ResultCode.POST_NOT_AUTHORIZED_TO_EDIT);
 
+        // 构建帖子实体(需要重新审核)
         PostEntity postEntity = buildPostEntity(request, userId);
         postEntity.setId(postId);
+        postEntity.setStatus(PostStatusEnum.REVIEWING);
 
         // 保存到数据库
         boolean updated = postDao.updateById(postEntity);
         AssertUtil.isTrue(updated, ResultCode.POST_UPDATE_ERROR);
+
+        // 触发异步审核（使用状态机）
+        postModerationService.moderatePostAsync(postEntity);
 
         // 记录日志
         log.info("帖子更新成功：postId={}", postId);
@@ -189,8 +213,9 @@ public class PostServiceImpl implements PostService {
         // 权限校验：只能编辑自己的帖子
         AssertUtil.isTrue(Objects.equals(post.getUserId(), userId), ResultCode.POST_NOT_AUTHORIZED_TO_DELETE);
         
-        // 删除数据库中的记录
-        boolean removed = postDao.removeById(post);
+        // 修改状态为删除
+        post.setStatus(PostStatusEnum.DELETED);
+        boolean removed = postDao.updateById(post);
         AssertUtil.isTrue(removed, ResultCode.POST_DELETE_ERROR);
 
         // 删除缓存
@@ -467,6 +492,23 @@ public class PostServiceImpl implements PostService {
                             .setIsLiked(longBooleanMap.get(post.getId()))
                             .setContentPreview(FindUtils.truncate(post.getContent(), 100));
                 }).toList();
+    }
+    
+    @Override
+    public List<PostReviewEntity> getReviewOpinions(Long postId) {
+        log.info("查询帖子审核意见：postId={}", postId);
+        
+        // 校验帖子是否存在
+        PostEntity post = postDao.getById(postId);
+        AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
+        
+        // 查询审核记录列表（按时间升序）
+        List<PostReviewEntity> reviews = 
+                postReviewDao.listByPostId(postId);
+        
+        log.info("查询帖子审核意见完成：postId={}, 审核记录数={}", postId, reviews.size());
+        
+        return reviews;
     }
 }
 

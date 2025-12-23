@@ -76,8 +76,21 @@ retrofit:
     call-timeout-ms: 0
 
 # ====================================
-# BaseUrl 配置（支持多服务、多环境）
+# 第三方接口配置
 # ====================================
+
+tencent:
+  map:
+    base-url: https://apis.map.qq.com
+    api-key: YOUR_KEY
+  cloud: 
+    secret-id: YOUR_TENCENT_CLOUD_SECRET_ID
+    secret-key: YOUR_TENCENT_CLOUD_SECRET_KEY
+    region: ap-guangzhou
+    tms:
+      biz-type: TencentCloudDefault 
+
+
 baseurl:
     # =====================================
     # 第三方服务配置

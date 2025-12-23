@@ -74,11 +74,13 @@ public class PostEntity extends BaseEntity {
     @Schema(description = "帖子类型（1-普通动态，2-班级动态，3-通知公告）", 
             example = "1", 
             allowableValues = {"1", "2", "3"})
-    private PostTypeEnum postType;
+    @Builder.Default
+    private PostTypeEnum postType = PostTypeEnum.NORMAL;
 
     @Schema(description = "是否置顶（0-否，1-是）", 
             example = "0", 
             allowableValues = {"0", "1"})
+    @Builder.Default
     private Integer isTop = 0;
 
     @Schema(description = "置顶时间", example = "2024-01-01 12:00:00")
@@ -87,21 +89,27 @@ public class PostEntity extends BaseEntity {
     // ===== 统计字段 =====
 
     @Schema(description = "浏览次数", example = "256")
+    @Builder.Default
     private Long viewCount = 0L;
 
     @Schema(description = "点赞数", example = "42")
+    @Builder.Default
     private Integer likeCount = 0;
 
     @Schema(description = "评论数", example = "13")
+    @Builder.Default
     private Integer commentCount = 0;
 
     @Schema(description = "分享数", example = "5")
+    @Builder.Default
     private Integer shareCount = 0;
 
     @Schema(description = "图片数量（冗余字段，便于统计和筛选）", example = "2")
+    @Builder.Default
     private Integer imageCount = 0;
 
     @Schema(description = "视频数量（冗余字段，便于统计和筛选）", example = "1")
+    @Builder.Default
     private Integer videoCount = 0;
 
     // ===== 状态管理 =====
@@ -109,6 +117,7 @@ public class PostEntity extends BaseEntity {
     @Schema(description = "状态（0-已删除，1-正常，2-已屏蔽）", 
             example = "1", 
             allowableValues = {"0", "1", "2"})
-    private PostStatusEnum status = PostStatusEnum.NORMAL;
+    @Builder.Default
+    private PostStatusEnum status = PostStatusEnum.REVIEWING;
 }
 
