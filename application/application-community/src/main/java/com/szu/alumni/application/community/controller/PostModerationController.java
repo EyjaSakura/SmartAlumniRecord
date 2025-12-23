@@ -3,6 +3,7 @@ package com.szu.alumni.application.community.controller;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.szu.alumni.application.community.service.PostModerationService;
 import com.szu.alumni.application.community.service.PostService;
+import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.PostModerationQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
@@ -31,6 +32,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/community/posts/moderation")
 @Tag(name = "帖子审核管理", description = "帖子人工审核相关接口")
+@RequirePermission("post:moderation")
 public class PostModerationController {
 
     @Resource
@@ -47,6 +49,7 @@ public class PostModerationController {
      * @return 操作结果
      */
     @PostMapping("/{postId}/approve")
+    @RequirePermission("post:moderation:approve")
     @Operation(summary = "人工审核通过", description = "管理员人工审核通过帖子")
     public Result<String> manualApprove(
             @Parameter(description = "帖子ID", required = true) @PathVariable Long postId,
@@ -71,6 +74,7 @@ public class PostModerationController {
      * @return 操作结果
      */
     @PostMapping("/{postId}/block")
+    @RequirePermission("post:moderation:block")
     @Operation(summary = "人工审核屏蔽", description = "管理员人工审核屏蔽帖子")
     public Result<String> manualBlock(
             @Parameter(description = "帖子ID", required = true) @PathVariable Long postId,
@@ -94,6 +98,7 @@ public class PostModerationController {
      * @return 帖子列表（分页）
      */
     @PostMapping("/page")
+    @RequirePermission("post:moderation:list")
     @Operation(summary = "分页查询帖子列表（审核）", description = "审核管理页面分页查询帖子，支持多种状态筛选")
     public Result<PageResult<PostResponse>> getPostList(@Valid @RequestBody PostModerationQueryRequest request) {
         log.debug("审核管理-查询帖子列表：pageNum={}, pageSize={}, statusList={}", 
@@ -115,6 +120,7 @@ public class PostModerationController {
      * @return 帖子详情（允许查询所有状态）
      */
     @GetMapping("/{postId}")
+    @RequirePermission("post:moderation:detail")
     @Operation(summary = "查询帖子详情（审核）", description = "审核管理页面查询帖子详情，允许查询所有状态的帖子")
     public Result<PostDetailResponse> getPostDetail(
             @Parameter(description = "帖子ID", required = true) @PathVariable Long postId) {
@@ -134,6 +140,7 @@ public class PostModerationController {
      * @return 审核意见列表（按时间升序，显示审核时间线）
      */
     @GetMapping("/{postId}/reviews")
+    @RequirePermission("post:moderation:review")
     @Operation(summary = "查询审核意见", description = "查询指定帖子的所有审核意见，按时间顺序展示")
     public Result<List<PostReviewEntity>> getReviewOpinions(
             @Parameter(description = "帖子ID", required = true) @PathVariable Long postId) {
