@@ -23,7 +23,7 @@ import java.util.List;
  * 
  * @author SmartAlumniRecord
  */
-@RetrofitClient(baseUrl = "${baseurl.tencent.map:https://apis.map.qq.com}")
+@RetrofitClient(baseUrl = "${tencent.map.base-url:https://apis.map.qq.com}")
 public interface TencentMapHttpClient {
     
     /**

@@ -1,28 +1,32 @@
 package com.szu.alumni.component.retrofit.client.tencent;
 
-import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
 import com.szu.alumni.component.common.enums.PostEventEnum;
 import com.szu.alumni.framework.base.exception.BusinessException;
-import com.szu.alumni.framework.base.response.ResultCode;
 import com.tencentcloudapi.common.Credential;
 import com.tencentcloudapi.common.exception.TencentCloudSDKException;
+import com.tencentcloudapi.ims.v20201229.ImsClient;
+import com.tencentcloudapi.ims.v20201229.models.ImageModerationRequest;
+import com.tencentcloudapi.ims.v20201229.models.ImageModerationResponse;
 import com.tencentcloudapi.tms.v20200713.TmsClient;
 import com.tencentcloudapi.tms.v20200713.models.TextModerationRequest;
 import com.tencentcloudapi.tms.v20200713.models.TextModerationResponse;
-import jakarta.annotation.Resource;
+import com.tencentcloudapi.vm.v20200709.VmClient;
+import com.tencentcloudapi.vm.v20200709.models.CreateVideoModerationTaskRequest;
+import com.tencentcloudapi.vm.v20200709.models.CreateVideoModerationTaskResponse;
+import com.tencentcloudapi.vm.v20200709.models.TaskInput;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.stereotype.Component;
-import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * 腾讯云业务客户端
@@ -42,10 +46,7 @@ import java.util.stream.Collectors;
 @Component
 @RefreshScope
 public class TencentCloudClient {
-    
-    @Resource
-    private TencentCloudHttpClient tencentCloudHttpClient;
-    
+
     /**
      * 腾讯云 SecretId
      */
@@ -70,41 +71,6 @@ public class TencentCloudClient {
     @Value("${tencent.cloud.tms.biz-type:TencentCloudDefault}")
     private String bizType;
 
-
-
-
-
-
-
-    /**
-     * 测试腾讯云文本内容安全
-     *
-     * @param text 文本内容
-     * @return 检测结果
-     */
-    public TextModerationResponse test(String text){
-        // 构建令牌
-        Credential credential = new Credential(secretId, secretKey);
-        // 创建客户端
-        TmsClient client = new TmsClient(credential, region);
-        // 将文本内容转为 Base64 编码
-        String base64Content = Base64.getEncoder().encodeToString(text.getBytes(StandardCharsets.UTF_8));
-        
-        // 创建请求
-        TextModerationRequest request = new TextModerationRequest();
-        request.setContent(base64Content);  // 使用 Base64 编码后的内容
-        request.setBizType(bizType);
-        request.setDataId("test");
-        
-        try {
-            log.debug("文本内容安全检测：原文长度={}, Base64长度={}", text.length(), base64Content.length());
-            return client.TextModeration(request);
-        } catch (TencentCloudSDKException e) {
-            log.error("文本内容安全检测失败：{}", e.getMessage(), e);
-            throw new BusinessException(ResultCode.THIRD_PARTY_ERROR, "文本内容安全检测失败：" + e.getMessage());
-        }
-    }
-
     /**
      * 审核帖子内容（统一入口）
      * <p>
@@ -126,25 +92,46 @@ public class TencentCloudClient {
             log.warn("帖子实体为空，默认返回人工复核事件");
             return PostEventEnum.MANUAL_REVIEW;
         }
+        // 数据ID
+        String dataId = "post_" + postEntity.getId();
 
         try {
+            // 0. 存储结果
+            Set<String> resultSet = new HashSet<>();
+
             // 1. 提取所有需要审核的文本内容
-            String contentToModerate = extractTextContent(postEntity);
-            
-            // 如果没有文本内容，则只审核图片和视频（TODO）
-            if (!StringUtils.hasText(contentToModerate)) {
-                log.debug("帖子ID={} 没有文本内容，跳过文本审核", postEntity.getId());
-                // TODO: 实现图片和视频审核
-                return PostEventEnum.APPROVE;
-            }
+            String contentToModerate = postEntity.getTitle() + " " + postEntity.getContent();
 
             // 2. 调用文本审核
-            TextModerationResponse response = moderateText(contentToModerate, 
-                    "post_" + postEntity.getId());
+            TextModerationResponse response = moderateText(contentToModerate, dataId);
+            if (response != null) {
+                resultSet.add(response.getSuggestion());
+            }
 
-            // 3. 解析审核结果
-            return parseTextModerationResult(response, postEntity.getId());
+            // 3. 调用图片审核
+            postEntity.getContentBlocks().stream()
+                    .filter(block -> ContentBlockTypeEnum.IMAGE == block.getType())
+                    .map(block ->
+                            moderateImage(block.getContent(), dataId + "_" + block.getOrder()))
+                    .filter(Objects::nonNull)
+                    .map(ImageModerationResponse::getSuggestion)
+                    .forEach(resultSet::add);
 
+            // 4. 调用视频检测(异步调用，结果通过定时任务去调用) TODO: 定时队列复查视频内容审核结果
+//            TaskInput[] taskInputs = postEntity.getContentBlocks().stream()
+//                    .filter(block -> ContentBlockTypeEnum.VIDEO == block.getType())
+//                    .map(block -> {
+//                        StorageInfo storageInfo = new StorageInfo();
+//                        storageInfo.setType("URL");
+//                        storageInfo.setUrl(block.getUrl());
+//                        TaskInput taskInput = new TaskInput();
+//                        taskInput.setDataId("post_" + postEntity.getId() + "_" + block.getOrder());
+//                        taskInput.setInput(storageInfo);
+//                        return taskInput;
+//                    }).toArray(TaskInput[]::new);
+//            CreateVideoModerationTaskResponse videoModerationTaskResponse = moderateVideo(taskInputs, dataId);
+
+            return parseModerationResult(resultSet, postEntity.getId());
         } catch (Exception e) {
             log.error("帖子审核失败，帖子ID={}，错误信息：{}", postEntity.getId(), e.getMessage(), e);
             // 审核异常时，返回人工复核事件，确保安全
@@ -152,40 +139,6 @@ public class TencentCloudClient {
         }
     }
 
-    /**
-     * 提取帖子中所有需要审核的文本内容
-     *
-     * @param postEntity 帖子实体
-     * @return 拼接后的文本内容
-     */
-    private String extractTextContent(PostEntity postEntity) {
-        StringBuilder sb = new StringBuilder();
-
-        // 添加标题
-        if (StringUtils.hasText(postEntity.getTitle())) {
-            sb.append(postEntity.getTitle()).append("\n");
-        }
-
-        // 添加纯文本内容
-        if (StringUtils.hasText(postEntity.getContent())) {
-            sb.append(postEntity.getContent()).append("\n");
-        }
-
-        // 添加内容块中的文本内容
-        if (!CollectionUtils.isEmpty(postEntity.getContentBlocks())) {
-            List<String> textBlocks = postEntity.getContentBlocks().stream()
-                    .filter(block -> block.getType() == ContentBlockTypeEnum.TEXT)
-                    .map(ContentBlock::getContent)
-                    .filter(StringUtils::hasText)
-                    .collect(Collectors.toList());
-            
-            if (!textBlocks.isEmpty()) {
-                sb.append(String.join("\n", textBlocks));
-            }
-        }
-
-        return sb.toString().trim();
-    }
 
     /**
      * 文本内容审核
@@ -195,6 +148,9 @@ public class TencentCloudClient {
      * @return 审核结果
      */
     private TextModerationResponse moderateText(String text, String dataId) {
+        if (!StringUtils.hasText(text)) {
+            return null;
+        }
         // 构建令牌
         Credential credential = new Credential(secretId, secretKey);
         // 创建客户端
@@ -213,55 +169,94 @@ public class TencentCloudClient {
             return client.TextModeration(request);
         } catch (TencentCloudSDKException e) {
             log.error("文本内容审核失败，DataId={}，错误：{}", dataId, e.getMessage(), e);
-            throw new BusinessException(ResultCode.THIRD_PARTY_ERROR, "文本内容审核失败：" + e.getMessage());
+            throw new BusinessException("文本内容审核失败");
         }
     }
 
     /**
-     * 解析文本审核结果
+     * 图片内容审核
+     */
+    public ImageModerationResponse moderateImage(String imageUrl, String dataId) {
+        if (!StringUtils.hasText(imageUrl)) {
+            return null;
+        }
+        // 构建令牌
+        Credential credential = new Credential(secretId, secretKey);
+        // 创建客户端
+        ImsClient client = new ImsClient(credential, region);
+
+        // 创建请求
+        ImageModerationRequest request = new ImageModerationRequest();
+        request.setBizType(bizType);
+        request.setDataId(dataId);
+        request.setFileUrl(imageUrl);
+        request.setInterval(3L);
+        request.setMaxFrames(400L);
+
+        // 调用图片审核
+        try {
+            return client.ImageModeration(request);
+        } catch (TencentCloudSDKException e) {
+            log.error("图片内容审核失败，DataId={}，错误：{}", dataId, e.getMessage(), e);
+            throw new BusinessException("图片内容审核失败");
+        }
+    }
+
+    /**
+     * 视频内容审核
+     */
+    public CreateVideoModerationTaskResponse moderateVideo(TaskInput[] tasks, String dataId) {
+        if (tasks == null) {
+            return null;
+        }
+        // 构建令牌
+        Credential credential = new Credential(secretId, secretKey);
+        // 创建客户端
+        VmClient client = new VmClient(credential, region);
+        // 创建请求
+        CreateVideoModerationTaskRequest request = new CreateVideoModerationTaskRequest();
+        request.setBizType(bizType);
+        request.setTasks(tasks);
+        request.setType("VIDEO");
+
+        try {
+            return client.CreateVideoModerationTask(request);
+        } catch (TencentCloudSDKException e) {
+            log.error("视频内容审核失败，DataId={}，错误：{}", dataId, e.getMessage(), e);
+            throw new BusinessException("视频内容审核失败");
+        }
+    }
+
+    /**
+     * 解析审核结果
      * <p>
      * 腾讯云审核结果说明：
      * - Suggestion=Pass: 建议通过，内容正常
      * - Suggestion=Block: 建议屏蔽，内容违规
      * - Suggestion=Review: 建议人工复核，疑似违规
      *
-     * @param response 腾讯云审核响应
+     * @param suggestionList 腾讯云审核响应意见集合
      * @param postId   帖子ID
      * @return 对应的事件枚举
      */
-    private PostEventEnum parseTextModerationResult(TextModerationResponse response, Long postId) {
-        if (response == null) {
-            log.warn("审核响应为空，帖子ID={}，默认返回人工复核", postId);
+    private PostEventEnum parseModerationResult(Set<String> suggestionList, Long postId) {
+        if (suggestionList == null || suggestionList.isEmpty()) {
+            log.warn("帖子内容无审核结果，帖子ID={}，默认返回人工复核", postId);
             return PostEventEnum.MANUAL_REVIEW;
         }
 
-        String suggestion = response.getSuggestion();
-        log.info("帖子审核完成，帖子ID={}，审核建议={}", postId, suggestion);
+        log.info("帖子审核完成，帖子ID={}，审核建议={}", postId, suggestionList);
 
-        // 根据腾讯云的建议返回对应的事件
-        switch (suggestion) {
-            case "Pass":
-                return PostEventEnum.APPROVE;
-            case "Block":
-                log.warn("帖子内容违规，帖子ID={}，标签={}", postId, response.getLabel());
-                return PostEventEnum.BLOCK;
-            case "Review":
-                log.warn("帖子疑似违规，需要人工复核，帖子ID={}，标签={}", postId, response.getLabel());
-                return PostEventEnum.MANUAL_REVIEW;
-            default:
-                log.warn("未知的审核建议：{}，帖子ID={}，默认返回人工复核", suggestion, postId);
-                return PostEventEnum.MANUAL_REVIEW;
+        if (suggestionList.contains("Block")) {
+            return PostEventEnum.BLOCK;
+        } else if (suggestionList.contains("Review")) {
+            return PostEventEnum.MANUAL_REVIEW;
+        } else if (suggestionList.contains("Pass")) {
+            return PostEventEnum.APPROVE;
+        } else {
+            log.warn("未知的审核建议，帖子ID={}，默认返回人工复核", postId);
+            return PostEventEnum.MANUAL_REVIEW;
         }
     }
-
-    // TODO: 实现图片审核
-    // public PostEventEnum moderateImage(String imageUrl) {
-    //     // 调用腾讯云图片内容安全接口
-    // }
-
-    // TODO: 实现视频审核
-    // public PostEventEnum moderateVideo(String videoUrl) {
-    //     // 调用腾讯云视频内容安全接口
-    // }
 }
 
