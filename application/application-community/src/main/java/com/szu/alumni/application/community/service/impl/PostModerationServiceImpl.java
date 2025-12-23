@@ -57,7 +57,7 @@ public class PostModerationServiceImpl implements PostModerationService {
             // 调用腾讯云审核接口
             PostEventEnum event = tencentCloudClient.moderatePost(postEntity);
             // 触发状态机事件
-            triggerStateMachine(postEntity.getId(), event, null, null);
+            triggerStateMachine(postEntity.getId(), event, 0L, "机器审核结果：" + event.getDescription());
         });
     }
 
@@ -68,8 +68,6 @@ public class PostModerationServiceImpl implements PostModerationService {
 
         // 触发状态机事件
         triggerStateMachine(postId, PostEventEnum.MANUAL_APPROVE, operatorId, reason);
-
-        // TODO: 记录操作日志
     }
 
     @Override
@@ -79,8 +77,6 @@ public class PostModerationServiceImpl implements PostModerationService {
 
         // 触发状态机事件
         triggerStateMachine(postId, PostEventEnum.MANUAL_BLOCK, operatorId, reason);
-
-        // TODO: 记录操作日志
     }
 
     /**
@@ -96,9 +92,7 @@ public class PostModerationServiceImpl implements PostModerationService {
         PostStatusEnum currentStatus = postEntity.getStatus();
 
         // 2. 使用状态机处理器处理事件
-        boolean success = (operatorId != null || reason != null) ?
-                postStateMachineHandler.handleEventWithState(postId, currentStatus, event, operatorId, reason) :
-                postStateMachineHandler.handleEventWithState(postId, currentStatus, event);
+        boolean success = postStateMachineHandler.handleEventWithState(postId, currentStatus, event, operatorId, reason);
         String format = String.format("状态机事件触发失败：帖子ID=%s，当前状态=%s，事件=%s", postId, currentStatus.getDescription(), event.getDescription());
         AssertUtil.isTrue(success, ResultCode.POST_STATE_MACHINE_ERROR, format);
 

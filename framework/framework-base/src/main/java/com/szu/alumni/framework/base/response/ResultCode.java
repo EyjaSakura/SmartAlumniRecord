@@ -76,6 +76,9 @@ public enum ResultCode {
     POST_NOT_LIKED(1116, "您还没有点赞"),
     POST_UNLIKE_ERROR(1117, "取消点赞失败"),
     POST_MY_LIKE_ERROR(1118, "获取我的点赞帖子失败"),
+    POST_BLOCKED(1199, "帖子被屏蔽"),
+    POST_AUDITING(1119, "帖子审核中"),
+    POST_DELETED(1120, "帖子已删除"),
 
     // 地图位置错误
     LOCATION_NOT_FOUND(1200, "位置信息不存在"),

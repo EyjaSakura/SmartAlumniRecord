@@ -1,9 +1,12 @@
 package com.szu.alumni.application.community.statemachine;
 
 import com.szu.alumni.component.common.entity.post.PostEntity;
+import com.szu.alumni.component.common.entity.post.PostReviewEntity;
 import com.szu.alumni.component.common.enums.PostEventEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.repository.dao.post.PostDao;
+import com.szu.alumni.component.repository.dao.post.PostReviewDao;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
@@ -12,8 +15,8 @@ import org.springframework.statemachine.config.StateMachineFactory;
 import org.springframework.statemachine.state.State;
 import org.springframework.statemachine.support.DefaultStateMachineContext;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.annotation.Resource;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -51,6 +54,9 @@ public class PostStateMachineHandler {
     private PostDao postDao;
 
     @Resource
+    private PostReviewDao postReviewDao;
+
+    @Resource
     private StateMachineFactory<PostStatusEnum, PostEventEnum> postStateMachineFactory;
 
     /**
@@ -61,57 +67,6 @@ public class PostStateMachineHandler {
      */
     private final ConcurrentMap<Long, StateMachine<PostStatusEnum, PostEventEnum>> stateMachineCache = new ConcurrentHashMap<>();
 
-    /**
-     * 处理帖子状态变更事件（核心方法）
-     * <p>
-     * 完整的状态转换流程：
-     * 1. 从缓存获取或创建状态机实例，并重置到当前帖子状态
-     * 2. 构建包含事件和帖子ID的消息
-     * 3. 发送事件到状态机，触发状态转换
-     * 4. 状态转换成功后，持久化最新状态到数据库
-     *
-     * @param postId       帖子ID
-     * @param sourceStatus 当前帖子状态（用于验证状态机上下文）
-     * @param event        触发状态变更的事件
-     * @return 状态转换是否成功
-     */
-    public boolean handleEventWithState(Long postId, PostStatusEnum sourceStatus, PostEventEnum event) {
-        log.info("处理帖子状态变更：帖子ID={}，当前状态={}，触发事件={}", 
-                postId, sourceStatus.getDescription(), event.getDescription());
-
-        // 1. 从缓存获取或创建状态机实例，并重置到当前帖子状态
-        StateMachine<PostStatusEnum, PostEventEnum> stateMachine = getOrCreateStateMachine(postId, sourceStatus);
-
-        // 2. 构建包含事件和帖子ID的消息
-        Message<PostEventEnum> message = MessageBuilder
-                .withPayload(event) // 事件类型（如APPROVE、BLOCK）
-                .setHeader(POST_ID_HEADER, postId) // 帖子ID作为消息头
-                .build();
-
-        // 3. 发送事件到状态机，触发状态转换
-        boolean result = stateMachine.sendEvent(message);
-
-        // 4. 状态转换成功后，持久化最新状态到数据库
-        if (result) {
-            State<PostStatusEnum, PostEventEnum> currentState = stateMachine.getState();
-            if (currentState != null) {
-                PostStatusEnum newStatus = currentState.getId();
-                
-                // 更新数据库中的帖子状态
-                PostEntity postEntity = new PostEntity();
-                postEntity.setId(postId);
-                postEntity.setStatus(newStatus);
-                postDao.updateById(postEntity);
-                
-                log.info("帖子状态持久化成功：帖子ID={}，新状态={}", postId, newStatus.getDescription());
-            }
-        } else {
-            log.warn("帖子状态转换失败：帖子ID={}，当前状态={}，事件={}", 
-                    postId, sourceStatus.getDescription(), event.getDescription());
-        }
-
-        return result;
-    }
 
     /**
      * 处理帖子状态变更事件（带操作员信息）
@@ -125,6 +80,7 @@ public class PostStateMachineHandler {
      * @param reason       操作原因
      * @return 状态转换是否成功
      */
+    @Transactional(rollbackFor = Exception.class)
     public boolean handleEventWithState(Long postId, PostStatusEnum sourceStatus, PostEventEnum event, 
                                         Long operatorId, String reason) {
         log.info("处理帖子状态变更（人工操作）：帖子ID={}，当前状态={}，触发事件={}，操作员ID={}，原因={}", 
@@ -149,15 +105,23 @@ public class PostStateMachineHandler {
             State<PostStatusEnum, PostEventEnum> currentState = stateMachine.getState();
             if (currentState != null) {
                 PostStatusEnum newStatus = currentState.getId();
-                
+
+                // 更新帖子状态
                 PostEntity postEntity = new PostEntity();
                 postEntity.setId(postId);
                 postEntity.setStatus(newStatus);
                 postDao.updateById(postEntity);
-                
+
+                // 帖子审核记录
+                PostReviewEntity review = PostReviewEntity.createReview(postId, operatorId, reason + " 目前状态：" + newStatus.getDescription());
+                postReviewDao.save(review);
+
                 log.info("帖子状态持久化成功（人工操作）：帖子ID={}，新状态={}，操作员ID={}", 
                         postId, newStatus.getDescription(), operatorId);
             }
+        } else {
+            log.error("帖子状态变更失败（人工操作）：帖子ID={}，当前状态={}，触发事件={}，操作员ID={}，原因={}",
+                    postId, sourceStatus.getDescription(), event.getDescription(), operatorId, reason);
         }
 
         return result;

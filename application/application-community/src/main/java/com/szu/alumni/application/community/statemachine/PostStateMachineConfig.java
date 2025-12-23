@@ -89,6 +89,20 @@ public class PostStateMachineConfig extends StateMachineConfigurerAdapter<PostSt
                     .target(PostStatusEnum.BLOCKED)
                     .event(PostEventEnum.BLOCK)
                 .and()
+
+                // 人工审核通过：REVIEWING -> NORMAL
+                .withExternal()
+                .source(PostStatusEnum.REVIEWING)
+                .target(PostStatusEnum.NORMAL)
+                .event(PostEventEnum.MANUAL_APPROVE)
+                .and()
+
+                // 人工审核屏蔽：REVIEWING -> BLOCKED
+                .withExternal()
+                .source(PostStatusEnum.REVIEWING)
+                .target(PostStatusEnum.BLOCKED)
+                .event(PostEventEnum.MANUAL_BLOCK)
+                .and()
                 
                 // 人工复核：REVIEWING -> REVIEWING（内部转换，保持当前状态）
                 .withInternal()

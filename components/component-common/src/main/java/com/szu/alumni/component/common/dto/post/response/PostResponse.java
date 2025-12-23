@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.post.response;
 
+import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.common.enums.PostTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -75,6 +76,11 @@ public class PostResponse implements Serializable {
 
     @Schema(description = "当前用户是否已点赞")
     private Boolean isLiked;
+
+    @Schema(description = "状态（0-已删除，1-正常，2-已屏蔽）",
+            example = "1",
+            allowableValues = {"0", "1", "2", "3"})
+    private PostStatusEnum status;
 
     @Schema(description = "创建时间")
     private LocalDateTime createTime;
