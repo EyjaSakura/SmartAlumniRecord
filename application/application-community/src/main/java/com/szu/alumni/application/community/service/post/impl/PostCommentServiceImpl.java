@@ -1,6 +1,5 @@
 package com.szu.alumni.application.community.service.post.impl;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -10,6 +9,7 @@ import com.szu.alumni.component.common.dto.post.request.CommentPublishRequest;
 import com.szu.alumni.component.common.dto.post.response.CommentReplyResponse;
 import com.szu.alumni.component.common.dto.post.response.CommentResponse;
 import com.szu.alumni.component.common.entity.post.PostCommentEntity;
+import com.szu.alumni.component.common.entity.post.PostCommentLikeEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.repository.dao.post.PostCommentDao;
 import com.szu.alumni.component.repository.dao.post.PostCommentLikeDao;
@@ -205,8 +205,8 @@ public class PostCommentServiceImpl implements PostCommentService {
         AssertUtil.isFalse(liked, ResultCode.COMMENT_ALREADY_LIKED);
         
         // 保存点赞记录
-        com.szu.alumni.component.common.entity.post.PostCommentLikeEntity likeEntity = 
-            com.szu.alumni.component.common.entity.post.PostCommentLikeEntity.builder()
+        PostCommentLikeEntity likeEntity =
+            PostCommentLikeEntity.builder()
                 .commentId(commentId)
                 .userId(userId)
                 .createTime(LocalDateTime.now())

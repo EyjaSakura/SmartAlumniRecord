@@ -87,7 +87,21 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
                 .set(PostEntity::getViewCount, viewCount)
                 .update();
     }
-    
+
+    @Override
+    public void increaseCommentCount(Long postId) {
+        lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("comment_count = comment_count + 1")
+                .update();
+    }
+
+    @Override
+    public void decreaseCommentCount(Long postId) {
+        lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("comment_count = comment_count - 1")
+                .update();
+    }
+
     @Override
     public Page<PostEntity> pageUserPublishedPosts(Page<PostEntity> page, Long userId) {
         // 分页查询用户发布的正常状态帖子，按创建时间倒序

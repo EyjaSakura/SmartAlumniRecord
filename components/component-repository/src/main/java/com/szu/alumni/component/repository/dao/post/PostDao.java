@@ -68,5 +68,19 @@ public interface PostDao extends IService<PostEntity> {
      * @return 是否成功
      */
     boolean updateViewCount(Long postId, Integer viewCount);
+
+    /**
+     * 帖子评论数加1
+     *
+     * @param postId 帖子ID
+     */
+    void increaseCommentCount(Long postId);
+
+    /**
+     * 帖子评论数减1
+     *
+     * @param postId 帖子ID
+     */
+    void decreaseCommentCount(Long postId);
 }
 
