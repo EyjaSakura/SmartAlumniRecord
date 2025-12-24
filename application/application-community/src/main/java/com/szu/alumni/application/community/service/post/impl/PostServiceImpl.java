@@ -25,6 +25,7 @@ import com.szu.alumni.component.common.utils.FindUtils;
 import com.szu.alumni.component.kafka.post.producer.PostKafkaProducer;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
+import com.szu.alumni.component.repository.dao.post.PostReviewDao;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.exception.BusinessException;
 import com.szu.alumni.framework.base.response.ResultCode;
@@ -54,13 +55,12 @@ public class PostServiceImpl implements PostService {
     private final PostDao postDao;
     private final PostLikeDao postLikeDao;
     private final RedisClient redisClient;
+    private final PostReviewDao postReviewDao;
     private final CacheAsyncHelper cacheAsyncHelper;
     private final PostKafkaProducer postKafkaProducer;
     private final RedissonLockTemplate redissonLockTemplate;
-    private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
     private final PostModerationService postModerationService;
-    private final com.szu.alumni.component.repository.dao.post.PostReviewDao postReviewDao;
-
+    private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
