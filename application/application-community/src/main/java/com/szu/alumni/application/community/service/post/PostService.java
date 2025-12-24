@@ -1,4 +1,4 @@
-package com.szu.alumni.application.community.service;
+package com.szu.alumni.application.community.service.post;
 
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;

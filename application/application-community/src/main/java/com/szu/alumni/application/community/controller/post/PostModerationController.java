@@ -1,8 +1,8 @@
-package com.szu.alumni.application.community.controller;
+package com.szu.alumni.application.community.controller.post;
 
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
-import com.szu.alumni.application.community.service.PostModerationService;
-import com.szu.alumni.application.community.service.PostService;
+import com.szu.alumni.application.community.service.post.PostModerationService;
+import com.szu.alumni.application.community.service.post.PostService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.PostModerationQueryRequest;

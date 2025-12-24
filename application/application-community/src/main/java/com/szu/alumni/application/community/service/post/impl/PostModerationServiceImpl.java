@@ -1,6 +1,6 @@
-package com.szu.alumni.application.community.service.impl;
+package com.szu.alumni.application.community.service.post.impl;
 
-import com.szu.alumni.application.community.service.PostModerationService;
+import com.szu.alumni.application.community.service.post.PostModerationService;
 import com.szu.alumni.application.community.statemachine.PostStateMachineHandler;
 import com.szu.alumni.component.cache.template.CacheAsyncHelper;
 import com.szu.alumni.component.common.entity.post.PostEntity;

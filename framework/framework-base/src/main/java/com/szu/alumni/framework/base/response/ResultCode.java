@@ -80,6 +80,21 @@ public enum ResultCode {
     POST_AUDITING(1119, "帖子审核中"),
     POST_DELETED(1120, "帖子已删除"),
 
+    // 评论错误
+    COMMENT_NOT_FOUND(1121, "评论不存在"),
+    COMMENT_SAVE_ERROR(1122, "评论保存失败"),
+    COMMENT_DELETE_ERROR(1123, "评论删除失败"),
+    COMMENT_NOT_AUTHORIZED_TO_DELETE(1124, "无权限删除此评论"),
+    COMMENT_DELETE_TIMEOUT(1125, "评论发布超过2分钟，无法撤销"),
+    COMMENT_ALREADY_LIKED(1126, "您已经点过赞了"),
+    COMMENT_LIKE_ERROR(1127, "评论点赞失败"),
+    COMMENT_NOT_LIKED(1128, "您还没有点赞此评论"),
+    COMMENT_UNLIKE_ERROR(1129, "评论取消点赞失败"),
+    COMMENT_PARENT_NOT_FOUND(1130, "父评论不存在"),
+    COMMENT_PARENT_MUST_BE_TOP_LEVEL(1131, "只能回复顶级评论"),
+    COMMENT_CONTENT_EMPTY(1132, "评论内容不能为空"),
+    COMMENT_IMAGES_EXCEED_LIMIT(1133, "评论图片最多3张"),
+
     // 地图位置错误
     LOCATION_NOT_FOUND(1200, "位置信息不存在"),
     LOCATION_SAVE_ERROR(1201, "位置保存失败"),

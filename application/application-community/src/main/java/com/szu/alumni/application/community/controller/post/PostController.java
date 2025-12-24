@@ -1,6 +1,6 @@
-package com.szu.alumni.application.community.controller;
+package com.szu.alumni.application.community.controller.post;
 
-import com.szu.alumni.application.community.service.PostService;
+import com.szu.alumni.application.community.service.post.PostService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
@@ -8,7 +8,6 @@ import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
-import com.szu.alumni.framework.auth.annotation.RequireLogin;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
