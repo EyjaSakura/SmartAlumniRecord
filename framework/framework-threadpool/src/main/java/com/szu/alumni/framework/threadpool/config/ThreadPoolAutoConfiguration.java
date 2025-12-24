@@ -107,5 +107,40 @@ public class ThreadPoolAutoConfiguration {
         
         return executor;
     }
+
+    /**
+     * 配置定时任务专用的异步任务执行器
+     * 专门用于执行定时任务（如冷帖升级热帖）
+     *
+     * @return 定时任务专用线程池执行器
+     */
+    @Bean(name = "scheduledTaskExecutor")
+    public Executor scheduledTaskExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        
+        // 核心线程数：定时任务通常固定数量
+        executor.setCorePoolSize(2);
+        // 最大线程数：允许适当扩展
+        executor.setMaxPoolSize(5);
+        // 队列容量：定时任务队列
+        executor.setQueueCapacity(100);
+        // 线程空闲时间（秒）：60秒后回收空闲线程
+        executor.setKeepAliveSeconds(60);
+        // 线程名称前缀：方便日志排查
+        executor.setThreadNamePrefix("scheduled-task-");
+        // 拒绝策略：定时任务使用CallerRunsPolicy（调用者线程执行）
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+        // 等待所有任务结束后再关闭线程池
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        // 等待时间（秒）
+        executor.setAwaitTerminationSeconds(60);
+        
+        // 初始化线程池
+        executor.initialize();
+        
+        log.info("定时任务线程池配置完成: corePoolSize=2, maxPoolSize=5, queueCapacity=100");
+        
+        return executor;
+    }
 }
 

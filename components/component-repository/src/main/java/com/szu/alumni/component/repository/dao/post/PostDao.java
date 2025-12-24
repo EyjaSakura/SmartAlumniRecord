@@ -82,5 +82,44 @@ public interface PostDao extends IService<PostEntity> {
      * @param postId 帖子ID
      */
     void decreaseCommentCount(Long postId);
+
+    // ==================== 冷帖直接操作数据库的方法 ====================
+
+    /**
+     * 帖子点赞数+1（冷帖直接操作数据库）
+     * 
+     * @param postId 帖子ID
+     */
+    void increaseLikeCountDirectly(Long postId);
+
+    /**
+     * 帖子点赞数-1（冷帖直接操作数据库，确保不小于0）
+     * 
+     * @param postId 帖子ID
+     */
+    void decreaseLikeCountDirectly(Long postId);
+
+    /**
+     * 帖子浏览量+1（冷帖直接操作数据库）
+     * 
+     * @param postId 帖子ID
+     */
+    void increaseViewCountDirectly(Long postId);
+
+    /**
+     * 查询帖子的点赞数（直接从数据库）
+     * 
+     * @param postId 帖子ID
+     * @return 点赞数
+     */
+    Integer getLikeCountDirectly(Long postId);
+
+    /**
+     * 查询帖子的浏览量（直接从数据库）
+     * 
+     * @param postId 帖子ID
+     * @return 浏览量
+     */
+    Long getViewCountDirectly(Long postId);
 }
 

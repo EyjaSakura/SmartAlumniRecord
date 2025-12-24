@@ -97,6 +97,12 @@ public class CacheConstants {
     public static final String POST_DETAIL_CACHE_PREFIX = POST_CACHE_PREFIX + "detail:";
 
     /**
+     * 热帖位图键（Bitmap类型，用于标记哪些帖子是热帖）
+     * offset为postId，value为1表示热帖，0表示冷帖
+     */
+    public static final String HOT_POST_BITMAP_KEY = POST_CACHE_PREFIX + "hot:bitmap";
+
+    /**
      * Redis GEO Key - 存储所有用户的位置
      */
     public static final String GEO_KEY = CacheConstants.CACHE_PREFIX + "location:geo";
@@ -167,6 +173,11 @@ public class CacheConstants {
          * 行业分类树缓存过期时间：30天（1个月）
          */
         public static final long INDUSTRY_TREE_EXPIRE = 30 * 24 * 60 * 60;
+
+        /**
+         * 热帖位图过期时间：永不过期（持久化存储）
+         */
+        public static final long HOT_POST_BITMAP_EXPIRE = -1;
     }
 
     /**
@@ -330,6 +341,15 @@ public class CacheConstants {
      */
     public static String getIndustryTreeCacheKey(String topLevelCode) {
         return INDUSTRY_TREE_PREFIX + topLevelCode;
+    }
+
+    /**
+     * 获取热帖位图键
+     * 
+     * @return 热帖位图键
+     */
+    public static String getHotPostBitmapKey() {
+        return HOT_POST_BITMAP_KEY;
     }
 }
 

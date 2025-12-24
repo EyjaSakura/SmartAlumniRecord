@@ -103,6 +103,46 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
     }
 
     @Override
+    public void increaseLikeCountDirectly(Long postId) {
+        lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("like_count = like_count + 1")
+                .update();
+    }
+
+    @Override
+    public void decreaseLikeCountDirectly(Long postId) {
+        lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("like_count = like_count - 1")
+                .update();
+
+    }
+
+    @Override
+    public void increaseViewCountDirectly(Long postId) {
+        lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("view_count = view_count + 1")
+                .update();
+
+    }
+
+    @Override
+    public Integer getLikeCountDirectly(Long postId) {
+        return lambdaQuery().eq(PostEntity::getId, postId)
+                .select(PostEntity::getLikeCount)
+                .one()
+                .getLikeCount();
+    }
+
+    @Override
+    public Long getViewCountDirectly(Long postId) {
+        return lambdaQuery().eq(PostEntity::getId, postId)
+                .select(PostEntity::getViewCount)
+                .one()
+                .getViewCount();
+
+    }
+
+    @Override
     public Page<PostEntity> pageUserPublishedPosts(Page<PostEntity> page, Long userId) {
         // 分页查询用户发布的正常状态帖子，按创建时间倒序
         return lambdaQuery()
