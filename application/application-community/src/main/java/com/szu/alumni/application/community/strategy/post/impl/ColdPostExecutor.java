@@ -8,15 +8,12 @@ import com.szu.alumni.component.common.entity.post.PostLikeEntity;
 import com.szu.alumni.component.common.enums.PostHeadEnum;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
-import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
 
 /**
  * 冷帖执行器
@@ -38,10 +35,7 @@ public class ColdPostExecutor implements PostExecutor {
     }
 
     @Override
-    public PostDetailResponse getPostDetail(Long postId) {
-        // 获取当前用户ID
-        Long userId = UserContextHolder.getUserId();
-
+    public PostDetailResponse getPostDetail(Long postId, Long userId) {
         // 直接从数据库查询帖子详情
         PostEntity post = postDao.getById(postId);
         AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
@@ -51,10 +45,7 @@ public class ColdPostExecutor implements PostExecutor {
         detail.setPostId(postId);
 
         // 判断是否已点赞（直接查数据库）
-        Boolean isLiked = false;
-        if (userId != null) {
-            isLiked = postLikeDao.existsByPostIdAndUserId(postId, userId);
-        }
+        boolean isLiked = postLikeDao.existsByPostIdAndUserId(postId, userId);
         detail.setIsLiked(isLiked);
 
         log.debug("冷帖详情查询成功（直接从数据库）：postId={}", postId);
@@ -70,11 +61,7 @@ public class ColdPostExecutor implements PostExecutor {
         AssertUtil.isFalse(liked, ResultCode.POST_ALREADY_LIKED);
 
         // 创建点赞记录
-        PostLikeEntity likeEntity = PostLikeEntity.builder()
-                .postId(postId)
-                .userId(userId)
-                .createTime(LocalDateTime.now())
-                .build();
+        PostLikeEntity likeEntity = PostLikeEntity.from(postId, userId);
 
         // 保存点赞记录
         boolean saved = postLikeDao.save(likeEntity);
@@ -104,10 +91,9 @@ public class ColdPostExecutor implements PostExecutor {
     }
 
     @Override
-    public void increaseViewCount(Long postId) {
-        // 直接操作数据库增加浏览量
+    public Long increaseViewCount(Long postId, Long userId) {
+        // 增加帖子浏览数（直接操作数据库）
         postDao.increaseViewCountDirectly(postId);
-
-        log.debug("冷帖浏览量+1（直接操作数据库）：postId={}", postId);
+        return postDao.getById(postId).getViewCount();
     }
 }

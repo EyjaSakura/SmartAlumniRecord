@@ -70,7 +70,7 @@ public enum ResultCode {
     POST_NOT_AUTHORIZED_TO_UNTOP(1110, "无权限取消置顶此帖子"),
     POST_SAVE_ERROR(1111, "帖子保存失败"),
     POST_DELETE_ERROR(1112, "帖子删除失败"),
-    POST_UPDATE_ERROR(1113, "帖子更新失败"),
+    POST_UPDATE_ERROR(1113, "帖子更新失败：%s"),
     POST_ALREADY_LIKED(1114, "您已经点过赞了"),
     POST_LIKE_ERROR(1115, "点赞失败"),
     POST_NOT_LIKED(1116, "您还没有点赞"),
@@ -122,7 +122,8 @@ public enum ResultCode {
     /**
      * 状态机错误
      */
-    POST_STATE_MACHINE_ERROR(4000, "状态机处理失败%s");
+    POST_STATE_MACHINE_ERROR(4000, "状态机处理失败%s"),
+    POST_STATUS_ERROR(4001, "帖子审核失败：%s");
 
     /**
      * 状态码

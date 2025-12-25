@@ -4,16 +4,20 @@ import com.szu.alumni.application.community.service.post.PostModerationService;
 import com.szu.alumni.application.community.statemachine.PostStateMachineHandler;
 import com.szu.alumni.component.cache.template.CacheAsyncHelper;
 import com.szu.alumni.component.common.entity.post.PostEntity;
+import com.szu.alumni.component.common.entity.post.PostReviewEntity;
 import com.szu.alumni.component.common.enums.PostEventEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.repository.dao.post.PostDao;
+import com.szu.alumni.component.repository.dao.post.PostReviewDao;
 import com.szu.alumni.component.retrofit.client.tencent.TencentCloudClient;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
  * 帖子审核服务实现
@@ -29,19 +33,15 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class PostModerationServiceImpl implements PostModerationService {
 
-    @Resource
-    private TencentCloudClient tencentCloudClient;
+    private final PostDao postDao;
+    private final PostReviewDao postReviewDao;
+    private final CacheAsyncHelper cacheAsyncHelper;
+    private final TencentCloudClient tencentCloudClient;
+    private final PostStateMachineHandler postStateMachineHandler;
 
-    @Resource
-    private PostDao postDao;
-
-    @Resource
-    private PostStateMachineHandler postStateMachineHandler;
-
-    @Resource
-    private CacheAsyncHelper cacheAsyncHelper;
 
     @Override
     public void moderatePostAsync(PostEntity postEntity) {
@@ -79,6 +79,24 @@ public class PostModerationServiceImpl implements PostModerationService {
         triggerStateMachine(postId, PostEventEnum.MANUAL_BLOCK, operatorId, reason);
     }
 
+
+    @Override
+    public List<PostReviewEntity> getReviewOpinions(Long postId) {
+        log.info("查询帖子审核意见：postId={}", postId);
+
+        // 校验帖子是否存在
+        PostEntity post = postDao.getById(postId);
+        AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
+
+        // 查询审核记录列表（按时间升序）
+        List<PostReviewEntity> reviews =
+                postReviewDao.listByPostId(postId);
+
+        log.info("查询帖子审核意见完成：postId={}, 审核记录数={}", postId, reviews.size());
+
+        return reviews;
+    }
+
     /**
      * 触发状态机事件
      *
@@ -91,12 +109,24 @@ public class PostModerationServiceImpl implements PostModerationService {
         AssertUtil.notNull(postEntity, ResultCode.POST_NOT_FOUND);
         PostStatusEnum currentStatus = postEntity.getStatus();
 
-        // 2. 使用状态机处理器处理事件
+        // 2. 人工操作状态预校验
+        preCheck(currentStatus, event);
+
+        // 3. 使用状态机处理器处理事件
         boolean success = postStateMachineHandler.handleEventWithState(postId, currentStatus, event, operatorId, reason);
         String format = String.format("状态机事件触发失败：帖子ID=%s，当前状态=%s，事件=%s", postId, currentStatus.getDescription(), event.getDescription());
         AssertUtil.isTrue(success, ResultCode.POST_STATE_MACHINE_ERROR, format);
 
         log.info("状态机事件触发成功：帖子ID={}，事件={}", postId, event.getDescription());
+    }
+
+    /**
+     * 人工操作状态预校验
+     */
+    private void preCheck( PostStatusEnum currentStatus, PostEventEnum event) {
+        AssertUtil.isTrue(currentStatus == PostStatusEnum.REVIEWING &&
+                        (event == PostEventEnum.MANUAL_APPROVE || event == PostEventEnum.MANUAL_BLOCK),
+                ResultCode.POST_STATUS_ERROR, "帖子非待审核状态，请勿操作！");
     }
 }
 

@@ -5,7 +5,6 @@ import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
-import com.szu.alumni.component.common.entity.post.PostReviewEntity;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 
 import java.util.List;
@@ -39,7 +38,7 @@ public interface PostService {
      * 查询帖子详情
      *
      * @param postId             帖子ID
-     * @param postStatusEnumList
+     * @param postStatusEnumList 允许的帖子状态
      * @return 帖子详情
      */
     PostDetailResponse getPostDetail(Long postId, List<PostStatusEnum> postStatusEnumList);
@@ -111,13 +110,5 @@ public interface PostService {
      * @param postId 帖子ID
      */
     void sharePost(Long postId);
-    
-    /**
-     * 查询帖子的审核意见列表
-     * 
-     * @param postId 帖子ID
-     * @return 审核意见列表
-     */
-    List<PostReviewEntity> getReviewOpinions(Long postId);
 }
 

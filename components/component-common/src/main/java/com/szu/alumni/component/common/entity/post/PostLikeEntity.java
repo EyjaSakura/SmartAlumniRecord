@@ -1,8 +1,6 @@
 package com.szu.alumni.component.common.entity.post;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
@@ -32,6 +30,14 @@ public class PostLikeEntity implements Serializable {
     private Long userId;
 
     @Schema(description = "创建时间", example = "2024-01-01 12:00:00")
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
+
+    public static PostLikeEntity from(Long postId, Long userId) {
+        return PostLikeEntity.builder()
+                .postId(postId)
+                .userId(userId)
+                .build();
+    }
 }
 

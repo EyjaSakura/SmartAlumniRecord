@@ -37,7 +37,6 @@ public class PostModerationController {
 
     @Resource
     private PostModerationService postModerationService;
-    
     @Resource
     private PostService postService;
 
@@ -148,7 +147,7 @@ public class PostModerationController {
         log.info("查询帖子审核意见：postId={}", postId);
         
         // 调用服务查询审核意见列表
-        List<PostReviewEntity> reviews = postService.getReviewOpinions(postId);
+        List<PostReviewEntity> reviews = postModerationService.getReviewOpinions(postId);
         
         return Result.success(reviews);
     }

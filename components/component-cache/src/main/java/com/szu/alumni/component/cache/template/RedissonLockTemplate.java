@@ -171,6 +171,74 @@ public class RedissonLockTemplate {
     }
 
     /**
+     * 尝试获取锁并执行任务（带等待时间 + 自动续期）
+     * 使用 Redisson 的 WatchDog 机制自动续期，防止任务执行时间过长导致锁被释放
+     * 
+     * 适用场景：
+     * - 任务执行时间不确定，可能超过预设时间
+     * - 需要等待一段时间获取锁，但不希望指定固定的持有时间
+     * 
+     * @param lockKey    锁的 key
+     * @param waitTime   最大等待时间（获取锁的超时时间）
+     * @param timeUnit   时间单位
+     * @param task       需要执行的任务
+     * @param <T>        返回值类型
+     * @return 任务执行结果（若未获取到锁，返回 null）
+     */
+    public <T> T tryExecuteWithLockAndWatchdog(String lockKey, long waitTime, TimeUnit timeUnit, Supplier<T> task) {
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待waitTime时间，获取成功后由WatchDog自动续期
+            boolean isLocked = lock.tryLock(waitTime, timeUnit);
+            if (isLocked) {
+                // 执行任务，WatchDog会自动续期（默认每10秒续期一次，续期30秒）
+                return task.get();
+            }
+            // 未获取到锁，返回null
+            return null;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("获取分布式锁被中断", e);
+        } finally {
+            // 释放锁
+            if (lock.isHeldByCurrentThread()) {
+                lock.unlock();
+            }
+        }
+    }
+
+    /**
+     * 尝试获取锁并执行无返回值任务（带等待时间 + 自动续期）
+     * 使用 Redisson 的 WatchDog 机制自动续期
+     * 
+     * @param lockKey    锁的 key
+     * @param waitTime   最大等待时间（获取锁的超时时间）
+     * @param timeUnit   时间单位
+     * @param task       需要执行的任务（无返回值）
+     * @return 是否成功执行任务（true：获取锁成功并执行，false：未获取到锁）
+     */
+    public boolean tryExecuteWithLockAndWatchdog(String lockKey, long waitTime, TimeUnit timeUnit, Runnable task) {
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待waitTime时间，获取成功后由WatchDog自动续期
+            boolean isLocked = lock.tryLock(waitTime, timeUnit);
+            if (isLocked) {
+                // 执行任务，WatchDog会自动续期
+                task.run();
+                return true;
+            }
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("获取分布式锁被中断", e);
+        } finally {
+            if (lock.isHeldByCurrentThread()) {
+                lock.unlock();
+            }
+        }
+    }
+
+    /**
      * 手动获取锁（需手动调用 unlock 释放，谨慎使用）
      *
      * @param lockKey 锁的 key

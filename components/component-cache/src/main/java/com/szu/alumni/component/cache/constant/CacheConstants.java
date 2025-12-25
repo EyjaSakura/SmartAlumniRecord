@@ -57,6 +57,11 @@ public class CacheConstants {
      */
     public static final String POST_DETAIL_LOCK_PREFIX = LOCK_CACHE_PREFIX + "post:detail:";
 
+    /**
+     * 帖子升级为热帖的锁前缀（用于冷帖升级为热帖时的分布式锁，防止并发问题）
+     */
+    public static final String POST_PROMOTE_LOCK_PREFIX = LOCK_CACHE_PREFIX + "post:promote:";
+
 
     // =====================================业务缓存键=========================================
     public static final String USER_PERMISSION_STRING_KEY = USER_CACHE_PREFIX + "permission:";
@@ -331,6 +336,16 @@ public class CacheConstants {
      */
     public static String getPostDetailLockCacheKey(Long postId) {
         return POST_DETAIL_LOCK_PREFIX + postId;
+    }
+
+    /**
+     * 帖子升级为热帖的锁键（用于冷帖升级为热帖时的分布式锁）
+     * 
+     * @param postId 帖子ID
+     * @return 锁键
+     */
+    public static String getPostPromoteLockKey(Long postId, String operation) {
+        return POST_PROMOTE_LOCK_PREFIX + operation + postId;
     }
 
     /**

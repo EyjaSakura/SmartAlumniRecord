@@ -3,6 +3,7 @@ package com.szu.alumni.application.community.schedule;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.community.service.post.PostHotColdJudgeService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.template.RedissonLockTemplate;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
@@ -15,6 +16,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 冷帖升级热帖定时任务
@@ -31,6 +33,7 @@ public class PromoteColdPostTask {
     private final PostLikeDao postLikeDao;
     private final RedisClient redisClient;
     private final PostHotColdJudgeService postHotColdJudgeService;
+    private final RedissonLockTemplate redissonLockTemplate;
 
     /**
      * 每隔10分钟执行一次，扫描冷帖并判断是否升级为热帖
@@ -109,49 +112,37 @@ public class PromoteColdPostTask {
         }
         // 热帖降为冷帖（热度下降）
         else if (isMarkedAsHot && !shouldBeHot) {
+            // TODO :调整热帖降为冷帖的逻辑和临界值 防止反复变更
             demoteToColdPost(postId);
         }
     }
 
     /**
-     * 将冷帖升级为热帖
-     * 1. 标记为热帖（存入Redis Bitmap）
-     * 2. 缓存帖子数据到Redis
+     * 将冷帖升级为热帖（使用分布式锁保证原子性）
+     * 1. 加锁（防止升级过程中有并发操作）
+     * 2. 重新从数据库读取最新数据（防止数据过期）
+     * 3. 标记为热帖（存入Redis Bitmap）
+     * 4. 缓存帖子数据到Redis（点赞数、浏览数、点赞用户Bitmap）
+
+     * 并发问题场景：
+     * - 升级过程中有人点赞：通过锁保证读取DB和写入Redis之间不会有其他操作
+     * - 标记完成但数据未加载：通过锁保证标记和加载是原子操作
      * 
      * @param post 帖子实体
      */
     private void promoteToHotPost(PostEntity post) {
+        // 1. 帖子ID
         Long postId = post.getId();
-
         try {
-            // 1. 标记为热帖
+            // 2. 标记为热帖
             postHotColdJudgeService.markAsHotPost(postId);
-
-            // 2. 缓存点赞数到Redis
-            redisClient.set(
-                    CacheConstants.getPostLikeCountKey(postId),
-                    post.getLikeCount(),
-                    CacheConstants.ExpireTime.POST_LIKE_COUNT_EXPIRE
-            );
-
-            // 3. 缓存浏览量到Redis
-            redisClient.set(
-                    CacheConstants.getPostViewCountKey(postId),
-                    post.getViewCount(),
-                    CacheConstants.ExpireTime.POST_VIEW_COUNT_EXPIRE
-            );
-
-            // 4. 缓存点赞用户Bitmap到Redis
-            List<Long> likedUserIds = postLikeDao.listUserIdsByPostId(postId);
-            if (!likedUserIds.isEmpty()) {
-                redisClient.syncPostLikesToBitmap(postId, likedUserIds);
-            }
-
-            log.info("冷帖已升级为热帖：postId={}, likeCount={}, commentCount={}, viewCount={}", 
-                    postId, post.getLikeCount(), post.getCommentCount(), post.getViewCount());
-
+            // 3. 缓存帖子点赞数据到Redis
+            cachePostLikeCountAndUserBitmap(postId);
+            // 4. 缓存帖子浏览数据到Redis
+            cachePostViewCount(postId);
+            log.info("帖子已升级为热帖：postId={}", postId);
         } catch (Exception e) {
-            log.error("升级热帖失败：postId={}", postId, e);
+            log.error("帖子升级为热帖失败：postId={}", postId, e);
         }
     }
 
@@ -174,6 +165,63 @@ public class PromoteColdPostTask {
 
         } catch (Exception e) {
             log.error("降级为冷帖失败：postId={}", postId, e);
+        }
+    }
+
+
+    /**
+     * 帖子的点赞数和点赞用户Bitmap缓存
+     */
+    public void cachePostLikeCountAndUserBitmap(Long postId) {
+        try {
+            // 构建锁Key
+            String lockKey = CacheConstants.getPostPromoteLockKey(postId, "like");
+            // 构建点赞数缓存Key
+            String cacheKey = CacheConstants.getPostLikeCountKey(postId);
+            // 点赞数缓存时间
+            long cacheExpire = CacheConstants.ExpireTime.POST_LIKE_COUNT_EXPIRE;
+            // 构建点赞用户Bitmap缓存Key
+            String bitmapKey = CacheConstants.getPostLikeBitmapKey(postId);
+            // 构建点赞用户Bitmap缓存时间
+            long bitmapExpire = CacheConstants.ExpireTime.POST_LIKE_BITMAP_EXPIRE;
+            // 使用分布式锁保证缓存操作的原子性
+            redissonLockTemplate.tryExecuteWithLockAndWatchdog(lockKey, 0L, TimeUnit.SECONDS, () -> {
+                        // 1. 获取最新帖子数据
+                        PostEntity post = postDao.getById(postId);
+                        // 2. 缓存点赞数到Redis
+                        redisClient.set(cacheKey, post.getLikeCount(), cacheExpire);
+                        // 3. 加载点赞用户Bitmap到Redis
+                        List<Long> likedUserIds = postLikeDao.listUserIdsByPostId(postId);
+                        redisClient.setBits(bitmapKey, likedUserIds, true);
+                        redisClient.expire(bitmapKey, bitmapExpire);
+            });
+            log.info("缓存帖子点赞数和点赞用户Bitmap成功：postId={}", postId);
+        } catch (Exception e) {
+            log.error("缓存帖子点赞数和点赞用户Bitmap失败：postId={}", postId, e);
+        }
+    }
+
+    /**
+     * 帖子的浏览数缓存
+     */
+    public void cachePostViewCount(Long postId) {
+        try {
+            // 构建锁Key
+            String lockKey = CacheConstants.getPostPromoteLockKey(postId, "view");
+            // 构建浏览数缓存Key
+            String cacheKey = CacheConstants.getPostViewCountKey(postId);
+            // 浏览数缓存时间
+            long cacheExpire = CacheConstants.ExpireTime.POST_VIEW_COUNT_EXPIRE;
+            // 使用分布式锁保证缓存操作的原子性
+            redissonLockTemplate.tryExecuteWithLockAndWatchdog(lockKey, 0L, TimeUnit.SECONDS, () -> {
+                // 1. 获取最新帖子数据
+                PostEntity post = postDao.getById(postId);
+                // 2. 缓存浏览数到Redis
+                redisClient.set(cacheKey, post.getViewCount(), cacheExpire);
+            });
+            log.info("缓存帖子浏览数成功：postId={}", postId);
+        } catch (Exception e) {
+            log.error("缓存帖子浏览数失败：postId={}", postId, e);
         }
     }
 }

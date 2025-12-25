@@ -1,6 +1,9 @@
 package com.szu.alumni.application.community.service.post;
 
 import com.szu.alumni.component.common.entity.post.PostEntity;
+import com.szu.alumni.component.common.entity.post.PostReviewEntity;
+
+import java.util.List;
 
 /**
  * 帖子审核服务接口
@@ -40,4 +43,12 @@ public interface PostModerationService {
      * @param reason    屏蔽原因
      */
     void manualBlock(Long postId, Long operatorId, String reason);
+
+    /**
+     * 查询帖子的审核意见列表
+     *
+     * @param postId 帖子ID
+     * @return 审核意见列表
+     */
+    List<PostReviewEntity> getReviewOpinions(Long postId);
 }

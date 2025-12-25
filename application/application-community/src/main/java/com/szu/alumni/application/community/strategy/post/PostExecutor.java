@@ -20,11 +20,12 @@ public interface PostExecutor {
 
     /**
      * 查询帖子详情
-     * 
+     *
      * @param postId 帖子ID
+     * @param userId
      * @return 帖子详情
      */
-    PostDetailResponse getPostDetail(Long postId);
+    PostDetailResponse getPostDetail(Long postId, Long userId);
 
     /**
      * 点赞帖子
@@ -43,9 +44,11 @@ public interface PostExecutor {
     void unlikePost(Long postId, Long userId);
 
     /**
-     * 增加浏览量
-     * 
+     * 增加帖子浏览量
+     *
      * @param postId 帖子ID
+     * @param userId 用户ID
+     * @return 帖子浏览量
      */
-    void increaseViewCount(Long postId);
+    Long increaseViewCount(Long postId, Long userId);
 }

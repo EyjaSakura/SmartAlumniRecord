@@ -131,6 +131,20 @@ public class PostStateMachineConfig extends StateMachineConfigurerAdapter<PostSt
                     .target(PostStatusEnum.DELETED)
                     .event(PostEventEnum.DELETE)
                 .and()
+
+                // 修改：NORMAL -> REVIEWING
+                .withExternal()
+                    .source(PostStatusEnum.NORMAL)
+                    .target(PostStatusEnum.REVIEWING)
+                    .event(PostEventEnum.MODIFY)
+                .and()
+
+                // 审核通过：NORMAL -> NORMAL
+                .withExternal()
+                    .source(PostStatusEnum.NORMAL)
+                    .target(PostStatusEnum.NORMAL)
+                    .event(PostEventEnum.MANUAL_APPROVE)
+                .and()
                 
                 // ========== BLOCKED（已屏蔽）的状态转换 ==========
                 // 人工审核通过：BLOCKED -> NORMAL
