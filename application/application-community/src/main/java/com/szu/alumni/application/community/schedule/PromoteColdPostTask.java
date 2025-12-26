@@ -6,12 +6,10 @@ import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.entity.post.PostEntity;
-import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -36,11 +34,10 @@ public class PromoteColdPostTask {
     private final RedissonLockTemplate redissonLockTemplate;
 
     /**
-     * 每隔10分钟执行一次，扫描冷帖并判断是否升级为热帖
-     * 使用定时任务线程池执行
+     * 每隔3分钟执行一次，扫描冷帖并判断是否升级为热帖
+     * 注意：@Scheduled 已经是异步执行，不需要再加 @Async
      */
-    @Async("scheduledTaskExecutor")
-    @Scheduled(cron = "0 */10 * * * ?")  // 每10分钟执行一次
+    @Scheduled(cron = "0 */10 * * * ?")  // 每3分钟执行一次（调试用）
     public void promoteColdPostToHot() {
         log.info("=== 开始执行冷帖升级热帖定时任务 ===");
 
@@ -49,14 +46,14 @@ public class PromoteColdPostTask {
             int pageSize = 100;
             int currentPage = 1;
             int promotedCount = 0;
+            int demoteToColdPost = 0;
             int scannedCount = 0;
 
             while (true) {
-                // 分页查询帖子（只查询正常状态的帖子）
+                // 分页查询帖子（只查询正常状态的帖子，且只查询冷热判断需要的字段）
                 Page<PostEntity> page = new Page<>(currentPage, pageSize);
-                Page<PostEntity> resultPage = postDao.lambdaQuery()
-                        .eq(PostEntity::getStatus, PostStatusEnum.NORMAL)
-                        .page(page);
+                // 调用 DAO 层方法进行分页查询
+                Page<PostEntity> resultPage = postDao.pageNormalPostsForHeatCheck(page);
 
                 List<PostEntity> posts = resultPage.getRecords();
                 
@@ -70,8 +67,12 @@ public class PromoteColdPostTask {
                 // 遍历每个帖子，判断是否应该升级为热帖
                 for (PostEntity post : posts) {
                     try {
-                        processPost(post);
-                        promotedCount++;
+                        int result = processPost(post);
+                        if (result == 1) {
+                            promotedCount++;
+                        } else if (result == -1) {
+                            demoteToColdPost++;
+                        }
                     } catch (Exception e) {
                         log.error("处理帖子时发生错误：postId={}", post.getId(), e);
                     }
@@ -85,7 +86,7 @@ public class PromoteColdPostTask {
                 currentPage++;
             }
 
-            log.info("=== 冷帖升级热帖定时任务执行完成：扫描帖子数={}, 升级为热帖数={} ===", scannedCount, promotedCount);
+            log.info("==== 冷帖升级热帖定时任务执行完成：扫描帖子数={}, 升级为热帖数={}, 降级为冷贴数={} ====", scannedCount, promotedCount, demoteToColdPost);
 
         } catch (Exception e) {
             log.error("冷帖升级热帖定时任务执行失败", e);
@@ -97,7 +98,7 @@ public class PromoteColdPostTask {
      * 
      * @param post 帖子实体
      */
-    private void processPost(PostEntity post) {
+    private int processPost(PostEntity post) {
         Long postId = post.getId();
 
         // 检查是否已经标记为热帖
@@ -109,12 +110,15 @@ public class PromoteColdPostTask {
         // 冷帖达到热帖条件，升级为热帖
         if (!isMarkedAsHot && shouldBeHot) {
             promoteToHotPost(post);
+            return 1;
         }
         // 热帖降为冷帖（热度下降）
         else if (isMarkedAsHot && !shouldBeHot) {
             // TODO :调整热帖降为冷帖的逻辑和临界值 防止反复变更
             demoteToColdPost(postId);
+            return -1;
         }
+        return 0;
     }
 
     /**

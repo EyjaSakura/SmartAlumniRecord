@@ -151,5 +151,14 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
                 .orderByDesc(PostEntity::getCreateTime)
                 .page(page);
     }
+
+    @Override
+    public Page<PostEntity> pageNormalPostsForHeatCheck(Page<PostEntity> page) {
+        // 分页查询正常状态的帖子，只查询冷热判断需要的字段（id、点赞数、评论数、浏览量）
+        return lambdaQuery()
+                .eq(PostEntity::getStatus, PostStatusEnum.NORMAL)
+                .select(PostEntity::getId, PostEntity::getLikeCount, PostEntity::getCommentCount, PostEntity::getViewCount)
+                .page(page);
+    }
 }
 

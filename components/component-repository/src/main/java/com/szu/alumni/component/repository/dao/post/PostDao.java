@@ -121,5 +121,15 @@ public interface PostDao extends IService<PostEntity> {
      * @return 浏览量
      */
     Long getViewCountDirectly(Long postId);
+
+    /**
+     * 分页查询正常状态的帖子（用于冷热判断，只查询必要字段）
+     * 只查询字段：id、likeCount、commentCount、viewCount
+     * 
+     * @param page 分页对象
+     * @return 分页结果
+     */
+    Page<PostEntity> pageNormalPostsForHeatCheck(Page<PostEntity> page);
+    
 }
 
