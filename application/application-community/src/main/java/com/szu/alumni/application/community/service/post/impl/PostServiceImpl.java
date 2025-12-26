@@ -2,6 +2,7 @@ package com.szu.alumni.application.community.service.post.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
+import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.community.service.post.PostModerationService;
 import com.szu.alumni.application.community.service.post.PostService;
@@ -320,9 +321,29 @@ public class PostServiceImpl implements PostService {
                 .filter(block -> ContentBlockTypeEnum.VIDEO == block.getType())
                 .count();
 
+        // 预览图片
+        String previewImage = request.getCover();
+        // 如果没有，则从图片内容中获取
+        if (StringUtils.isBlank(previewImage)) {
+            previewImage = request.getContentBlocks().stream()
+                    .filter(block -> ContentBlockTypeEnum.IMAGE == block.getType())
+                    .findFirst()
+                    .map(ContentBlock::getUrl)
+                    .orElse(null);
+        }
+        // 如果图片没有，从视频中获取
+        if (StringUtils.isBlank(previewImage)) {
+            previewImage = request.getContentBlocks().stream()
+                    .filter(block -> ContentBlockTypeEnum.VIDEO == block.getType())
+                    .findFirst()
+                    .map(ContentBlock::getCoverUrl)
+                    .orElse(null);
+        }
+
         // 构建帖子实体
         PostEntity post = BeanUtil.copyProperties(request, PostEntity.class);
         return post.setUserId(userId)
+                .setCover(previewImage)
                 .setContent(plainText)
                 .setImageCount(imageCount)
                 .setVideoCount(videoCount);
