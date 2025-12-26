@@ -121,13 +121,14 @@ public class ThreadPoolAutoConfiguration {
     @Bean(name = "scheduledTaskExecutor")
     public Executor scheduledTaskExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        
-        // 核心线程数：异步任务通常固定数量
-        executor.setCorePoolSize(2);
-        // 最大线程数：允许适当扩展
-        executor.setMaxPoolSize(5);
+        // 获取CPU核心数
+        int processors = Runtime.getRuntime().availableProcessors();
+        // 核心线程数：较小的核心线程数（缓存操作通常是IO密集型）
+        executor.setCorePoolSize(Math.max(2, processors / 2));
+        // 最大线程数：CPU核心数
+        executor.setMaxPoolSize(processors);
         // 队列容量：异步任务队列
-        executor.setQueueCapacity(100);
+        executor.setQueueCapacity(2000);
         // 线程空闲时间（秒）：60秒后回收空闲线程
         executor.setKeepAliveSeconds(60);
         // 线程名称前缀：方便日志排查
