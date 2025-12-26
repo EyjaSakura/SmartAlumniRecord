@@ -1,5 +1,6 @@
 package com.szu.alumni.component.retrofit.client.tencent;
 
+import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
 import com.szu.alumni.component.common.enums.PostEventEnum;
@@ -25,8 +26,8 @@ import org.springframework.util.StringUtils;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.HashSet;
-import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 腾讯云业务客户端
@@ -96,26 +97,36 @@ public class TencentCloudClient {
         String dataId = "post_" + postEntity.getId();
 
         try {
-            // 0. 存储结果
+            // 1. 存储结果
             Set<String> resultSet = new HashSet<>();
 
-            // 1. 提取所有需要审核的文本内容
-            String contentToModerate = postEntity.getTitle() + " " + postEntity.getContent();
-
             // 2. 调用文本审核
+            // 2.1 提取所有需要审核的文本内容
+            String contentToModerate = postEntity.getTitle() + " " + postEntity.getContent();
+            // 2.2 调用文本审核接口
             TextModerationResponse response = moderateText(contentToModerate, dataId);
             if (response != null) {
                 resultSet.add(response.getSuggestion());
             }
 
             // 3. 调用图片审核
-            postEntity.getContentBlocks().stream()
+            // 3.1 提取所有图片
+            Set<String> imageUrls = postEntity.getContentBlocks().stream()
                     .filter(block -> ContentBlockTypeEnum.IMAGE == block.getType())
-                    .map(block ->
-                            moderateImage(block.getContent(), dataId + "_" + block.getOrder()))
-                    .filter(Objects::nonNull)
-                    .map(ImageModerationResponse::getSuggestion)
-                    .forEach(resultSet::add);
+                    .map(ContentBlock::getUrl)
+                    .collect(Collectors.toSet());
+            imageUrls.add(postEntity.getCover());
+            // 3.2 调用图片审核接口
+            for (String imageUrl : imageUrls) {
+                // 如果发现已经有违规结果，则直接返回
+                if (resultSet.contains("Block")) {
+                    return parseModerationResult(resultSet, postEntity.getId());
+                }
+                ImageModerationResponse imageModerationResponse = moderateImage(imageUrl, dataId);
+                if (imageModerationResponse != null) {
+                    resultSet.add(imageModerationResponse.getSuggestion());
+                }
+            }
 
             // 4. 调用视频检测(异步调用，结果通过定时任务去调用) TODO: 定时队列复查视频内容审核结果
 //            TaskInput[] taskInputs = postEntity.getContentBlocks().stream()
