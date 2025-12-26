@@ -9,11 +9,13 @@ import com.szu.alumni.component.cache.template.RedissonLockTemplate;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.entity.post.PostEntity;
+import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.enums.PostActionEnum;
 import com.szu.alumni.component.common.enums.PostHeadEnum;
 import com.szu.alumni.component.kafka.post.producer.PostKafkaProducer;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
+import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +36,7 @@ import java.util.List;
 public class HotPostExecutor implements PostExecutor {
 
     private final PostDao postDao;
+    private final UserDao userDao;
     private final PostLikeDao postLikeDao;
     private final RedisClient redisClient;
     private final CacheAsyncHelper cacheAsyncHelper;
@@ -140,10 +143,15 @@ public class HotPostExecutor implements PostExecutor {
         // 从数据库查询
         PostEntity post = postDao.getById(postId);
         AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
-        
+        UserEntity user = userDao.getById(post.getUserId());
+
         // 转换为响应对象
         PostDetailResponse detail = BeanUtil.copyProperties(post, PostDetailResponse.class);
         detail.setPostId(postId);
+        detail.setPostId(postId);
+        detail.setUserType(user.getUserType());
+        detail.setNickname(user.getNickname());
+        detail.setAvatar(user.getAvatar());
         
         // 存入缓存
         redisClient.set(cacheKey, detail, CacheConstants.ExpireTime.POST_EXPIRE);
