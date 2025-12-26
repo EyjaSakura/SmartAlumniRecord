@@ -10,6 +10,8 @@ import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.component.repository.mapper.UserMapper;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements UserDao {
     @Override
@@ -67,5 +69,13 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
         return lambdaQuery()
                 .select(UserEntity::getId,UserEntity::getRealName)
                 .eq(UserEntity::getRealName, realName).one();
+    }
+
+    @Override
+    public List<UserEntity> getListByIds(List<Long> ids) {
+        return lambdaQuery()
+                .select(UserEntity::getId, UserEntity::getUserType, UserEntity::getNickname, UserEntity::getAvatar)
+                .in(UserEntity::getId, ids)
+                .list();
     }
 }

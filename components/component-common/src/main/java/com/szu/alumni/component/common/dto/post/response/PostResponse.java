@@ -47,12 +47,6 @@ public class PostResponse implements Serializable {
     @Schema(description = "内容摘要，最多100字符")
     private String contentPreview;
 
-    @Schema(description = "图片数量统计")
-    private Integer imageCount;
-
-    @Schema(description = "视频数量统计")
-    private Integer videoCount;
-
     @Schema(description = "发帖地点")
     private String location;
 
@@ -84,5 +78,14 @@ public class PostResponse implements Serializable {
 
     @Schema(description = "创建时间")
     private LocalDateTime createTime;
+
+    @Schema(description = "昵称", example = "张三")
+    private String nickname;
+
+    @Schema(description = "头像URL", example = "https://example.com/avatar.jpg")
+    private String avatar;
+
+    @Schema(description = "用户类型（1-学生，2-教师，3-校友 4-游客 5-管理员）", example = "1", allowableValues = {"1", "2", "3", "4", "5"})
+    private Integer userType;
 }
 

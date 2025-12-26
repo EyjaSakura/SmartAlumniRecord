@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 
+import java.util.List;
+
 /**
  * 用户表的数据库访问接口
  */
@@ -55,4 +57,9 @@ public interface UserDao extends IService<UserEntity> {
      * @return 用户实体
      */
     UserEntity getOneByRealName(String realName);
+
+    /**
+     * 根据用户ids批量查询用户核心数据
+     */
+    List<UserEntity> getListByIds(List<Long> ids);
 }

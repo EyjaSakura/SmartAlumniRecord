@@ -18,12 +18,14 @@ import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
+import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
 import com.szu.alumni.component.common.enums.PostEventEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.common.utils.FindUtils;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
+import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.exception.BusinessException;
 import com.szu.alumni.framework.base.response.ResultCode;
@@ -50,6 +52,7 @@ import java.util.stream.Collectors;
 public class PostServiceImpl implements PostService {
 
     private final PostDao postDao;
+    private final UserDao userDao;
     private final PostLikeDao postLikeDao;
     private final RedisClient redisClient;
     private final PostExecutorContext postExecutorContext;
@@ -396,6 +399,12 @@ public class PostServiceImpl implements PostService {
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
 
+        // 查询帖子列表的作者信息
+        List<Long> userIds = postEntities.stream().map(PostEntity::getUserId).distinct().toList();
+        List<UserEntity> userEntities = userDao.getListByIds(userIds);
+        Map<Long, UserEntity> userMap = userEntities.stream()
+                .collect(Collectors.toMap(UserEntity::getId, user -> user));
+
         // 批量检查是否已点赞
         List<Long> postIds = postEntities.stream().map(PostEntity::getId).toList();
         Map<Long, Boolean> longBooleanMap = checkIsLikedBatch(postIds, userId);
@@ -405,7 +414,11 @@ public class PostServiceImpl implements PostService {
                 .filter(Objects::nonNull)
                 .map(post -> {
                     PostResponse postResponse = BeanUtil.copyProperties(post, PostResponse.class);
+                    UserEntity userEntity = userMap.get(post.getUserId());
                     return postResponse.setPostId(post.getId())
+                            .setUserType(userEntity.getUserType())
+                            .setAvatar(userEntity.getAvatar())
+                            .setNickname(userEntity.getNickname())
                             .setIsLiked(longBooleanMap.get(post.getId()))
                             .setContentPreview(FindUtils.truncate(post.getContent(), 100));
                 }).toList();
