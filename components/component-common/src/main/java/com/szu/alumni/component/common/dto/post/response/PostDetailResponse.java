@@ -95,6 +95,15 @@ public class PostDetailResponse implements Serializable {
     @Schema(description = "是否可编辑")
     private Boolean canEdit;
 
+    @Schema(description = "昵称", example = "张三")
+    private String nickname;
+
+    @Schema(description = "头像URL", example = "https://example.com/avatar.jpg")
+    private String avatar;
+
+    @Schema(description = "用户类型（1-学生，2-教师，3-校友 4-游客 5-管理员）", example = "1", allowableValues = {"1", "2", "3", "4", "5"})
+    private Integer userType;
+
     @Schema(description = "是否可删除")
     private Boolean canDelete;
 

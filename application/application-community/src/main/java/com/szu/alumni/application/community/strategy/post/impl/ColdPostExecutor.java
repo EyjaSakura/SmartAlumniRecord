@@ -5,9 +5,11 @@ import com.szu.alumni.application.community.strategy.post.PostExecutor;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.entity.post.PostLikeEntity;
+import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.enums.PostHeadEnum;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
+import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ColdPostExecutor implements PostExecutor {
 
     private final PostDao postDao;
+    private final UserDao userDao;
     private final PostLikeDao postLikeDao;
 
     @Override
@@ -40,9 +43,15 @@ public class ColdPostExecutor implements PostExecutor {
         PostEntity post = postDao.getById(postId);
         AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
 
+        // 查询用户信息
+        UserEntity user = userDao.getById(post.getUserId());
+
         // 转换为响应对象
         PostDetailResponse detail = BeanUtil.copyProperties(post, PostDetailResponse.class);
         detail.setPostId(postId);
+        detail.setUserType(user.getUserType());
+        detail.setNickname(user.getNickname());
+        detail.setAvatar(user.getAvatar());
 
         // 判断是否已点赞（直接查数据库）
         boolean isLiked = postLikeDao.existsByPostIdAndUserId(postId, userId);
