@@ -68,5 +68,68 @@ public interface PostDao extends IService<PostEntity> {
      * @return 是否成功
      */
     boolean updateViewCount(Long postId, Integer viewCount);
+
+    /**
+     * 帖子评论数加1
+     *
+     * @param postId 帖子ID
+     */
+    void increaseCommentCount(Long postId);
+
+    /**
+     * 帖子评论数减1
+     *
+     * @param postId 帖子ID
+     */
+    void decreaseCommentCount(Long postId);
+
+    // ==================== 冷帖直接操作数据库的方法 ====================
+
+    /**
+     * 帖子点赞数+1（冷帖直接操作数据库）
+     * 
+     * @param postId 帖子ID
+     */
+    void increaseLikeCountDirectly(Long postId);
+
+    /**
+     * 帖子点赞数-1（冷帖直接操作数据库，确保不小于0）
+     * 
+     * @param postId 帖子ID
+     */
+    void decreaseLikeCountDirectly(Long postId);
+
+    /**
+     * 帖子浏览量+1（冷帖直接操作数据库）
+     * 
+     * @param postId 帖子ID
+     */
+    void increaseViewCountDirectly(Long postId);
+
+    /**
+     * 查询帖子的点赞数（直接从数据库）
+     * 
+     * @param postId 帖子ID
+     * @return 点赞数
+     */
+    Integer getLikeCountDirectly(Long postId);
+
+    /**
+     * 查询帖子的浏览量（直接从数据库）
+     * 
+     * @param postId 帖子ID
+     * @return 浏览量
+     */
+    Long getViewCountDirectly(Long postId);
+
+    /**
+     * 分页查询正常状态的帖子（用于冷热判断，只查询必要字段）
+     * 只查询字段：id、likeCount、commentCount、viewCount
+     * 
+     * @param page 分页对象
+     * @return 分页结果
+     */
+    Page<PostEntity> pageNormalPostsForHeatCheck(Page<PostEntity> page);
+    
 }
 

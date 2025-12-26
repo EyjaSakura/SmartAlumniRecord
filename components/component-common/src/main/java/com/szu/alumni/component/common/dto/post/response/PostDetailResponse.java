@@ -103,8 +103,5 @@ public class PostDetailResponse implements Serializable {
 
     @Schema(description = "更新时间")
     private LocalDateTime updateTime;
-
-    @Schema(description = "查询结果")
-    private String queryResult;
 }
 

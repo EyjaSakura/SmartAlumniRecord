@@ -46,7 +46,12 @@ public enum PostEventEnum {
     /**
      * 删除事件
      */
-    DELETE("DELETE", "删除");
+    DELETE("DELETE", "删除"),
+
+    /**
+     * 修改事件
+     */
+    MODIFY("MODIFY", "修改");
 
     /**
      * 事件代码

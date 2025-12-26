@@ -1,13 +1,13 @@
-package com.szu.alumni.application.community.controller;
+package com.szu.alumni.application.community.controller.post;
 
-import com.szu.alumni.application.community.service.PostService;
+import com.szu.alumni.application.community.service.post.PostService;
+import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
-import com.szu.alumni.framework.auth.annotation.RequireLogin;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -30,6 +30,7 @@ import java.util.List;
 @RequestMapping("/community/posts")
 @RequiredArgsConstructor
 @Tag(name = "帖子管理", description = "帖子相关接口")
+@RequirePermission("post")
 public class PostController {
 
     private final PostService postService;
@@ -41,7 +42,7 @@ public class PostController {
      * @return 帖子ID
      */
     @PostMapping
-    @RequireLogin
+    @RequirePermission("post:create")
     @Operation(summary = "发布帖子", description = "发布新帖子，支持图文混排")
     public Result<Long> publishPost(@Valid @RequestBody PostPublishRequest request) {
         // 记录日志
@@ -104,7 +105,7 @@ public class PostController {
      * @return 操作结果
      */
     @PutMapping("/{postId}")
-    @RequireLogin
+    @RequirePermission("post:update")
     @Operation(summary = "编辑帖子", description = "编辑帖子内容，仅作者可操作")
     public Result<Void> updatePost(
             @Parameter(description = "帖子ID", required = true)
@@ -127,7 +128,7 @@ public class PostController {
      * @return 操作结果
      */
     @DeleteMapping("/{postId}")
-    @RequireLogin
+    @RequirePermission("post:delete")
     @Operation(summary = "删除帖子", description = "删除帖子（将状态置为已删除），仅作者可操作")
     public Result<Void> deletePost(
             @Parameter(description = "帖子ID", required = true)
@@ -149,7 +150,7 @@ public class PostController {
      * @return 操作结果
      */
     @PutMapping("/{postId}/top")
-    @RequireLogin
+    @RequirePermission("post:top")
     @Operation(summary = "置顶帖子", description = "置顶帖子，需要班级档长权限")
     public Result<Void> topPost(
             @Parameter(description = "帖子ID", required = true)
@@ -171,7 +172,7 @@ public class PostController {
      * @return 操作结果
      */
     @PutMapping("/{postId}/untop")
-    @RequireLogin
+    @RequirePermission("post:untop")
     @Operation(summary = "取消置顶", description = "取消帖子置顶")
     public Result<Void> untopPost(
             @Parameter(description = "帖子ID", required = true)
@@ -193,7 +194,7 @@ public class PostController {
      * @return 操作结果
      */
     @PostMapping("/{postId}/like")
-    @RequireLogin
+    @RequirePermission("post:like")
     @Operation(summary = "点赞帖子", description = "对帖子进行点赞")
     public Result<Void> likePost(
             @Parameter(description = "帖子ID", required = true)
@@ -215,7 +216,7 @@ public class PostController {
      * @return 操作结果
      */
     @DeleteMapping("/{postId}/like")
-    @RequireLogin
+    @RequirePermission("post:unlike")
     @Operation(summary = "取消点赞", description = "取消帖子点赞")
     public Result<Void> unlikePost(
             @Parameter(description = "帖子ID", required = true)
@@ -238,7 +239,6 @@ public class PostController {
      * @return 点赞的帖子列表
      */
     @GetMapping("/liked")
-    @RequireLogin
     @Operation(summary = "我的点赞列表", description = "查询当前用户点赞过的帖子列表")
     public Result<PageResult<PostResponse>> getMyLikedPosts(
             @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer pageNum,
@@ -261,7 +261,6 @@ public class PostController {
      * @return 我发布的帖子列表
      */
     @GetMapping("/published")
-    @RequireLogin
     @Operation(summary = "我发布的帖子列表", description = "查询当前用户发布的帖子列表")
     public Result<PageResult<PostResponse>> getMyPublishedPosts(
             @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer pageNum,
@@ -283,7 +282,7 @@ public class PostController {
      * @return 操作结果
      */
     @PostMapping("/{postId}/share")
-    @RequireLogin
+    @RequirePermission("post:share")
     @Operation(summary = "分享帖子", description = "记录帖子分享行为")
     public Result<Void> sharePost(
             @Parameter(description = "帖子ID", required = true)

@@ -4,13 +4,21 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
+import lombok.experimental.Accessors;
 
 import java.io.Serial;
 
+/**
+ * 帖子评论实体类
+ * 采用二级评论结构：顶级评论 + 次级回复
+ * 
+ * @author SmartAlumniRecord
+ */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Accessors(chain = true)
 @TableName("tb_post_comment")
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "帖子评论实体")
@@ -26,21 +34,24 @@ public class PostCommentEntity extends BaseEntity {
     private Long userId;
 
     @Schema(description = "父评论ID（0表示顶级评论）", example = "0")
-    private Long parentId;
+    @Builder.Default
+    private Long parentId = 0L;
 
-    @Schema(description = "回复目标用户ID", example = "2")
+    @Schema(description = "回复目标用户ID（二级回复时使用）", example = "2")
     private Long replyToUserId;
 
     @Schema(description = "评论内容", example = "说得很对！", requiredMode = Schema.RequiredMode.REQUIRED)
     private String content;
 
-    @Schema(description = "评论图片URL列表（JSON数组格式）", example = "[\"http://example.com/1.jpg\"]")
+    @Schema(description = "评论图片URL列表（JSON数组格式，最多3张）", example = "[\"http://example.com/1.jpg\"]")
     private String images;
 
     @Schema(description = "点赞数", example = "10")
-    private Integer likeCount;
+    @Builder.Default
+    private Integer likeCount = 0;
 
     @Schema(description = "状态（0-已删除，1-正常，2-已屏蔽）", example = "1", allowableValues = {"0", "1", "2"})
-    private Integer status;
+    @Builder.Default
+    private Integer status = 1;
 }
 

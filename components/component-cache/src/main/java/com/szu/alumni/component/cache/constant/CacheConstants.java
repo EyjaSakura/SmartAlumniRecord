@@ -57,6 +57,11 @@ public class CacheConstants {
      */
     public static final String POST_DETAIL_LOCK_PREFIX = LOCK_CACHE_PREFIX + "post:detail:";
 
+    /**
+     * 帖子升级为热帖的锁前缀（用于冷帖升级为热帖时的分布式锁，防止并发问题）
+     */
+    public static final String POST_PROMOTE_LOCK_PREFIX = LOCK_CACHE_PREFIX + "post:promote:";
+
 
     // =====================================业务缓存键=========================================
     public static final String USER_PERMISSION_STRING_KEY = USER_CACHE_PREFIX + "permission:";
@@ -95,6 +100,12 @@ public class CacheConstants {
      * 帖子详情缓存键前缀
      */
     public static final String POST_DETAIL_CACHE_PREFIX = POST_CACHE_PREFIX + "detail:";
+
+    /**
+     * 热帖位图键（Bitmap类型，用于标记哪些帖子是热帖）
+     * offset为postId，value为1表示热帖，0表示冷帖
+     */
+    public static final String HOT_POST_BITMAP_KEY = POST_CACHE_PREFIX + "hot:bitmap";
 
     /**
      * Redis GEO Key - 存储所有用户的位置
@@ -167,6 +178,11 @@ public class CacheConstants {
          * 行业分类树缓存过期时间：30天（1个月）
          */
         public static final long INDUSTRY_TREE_EXPIRE = 30 * 24 * 60 * 60;
+
+        /**
+         * 热帖位图过期时间：永不过期（持久化存储）
+         */
+        public static final long HOT_POST_BITMAP_EXPIRE = -1;
     }
 
     /**
@@ -323,6 +339,16 @@ public class CacheConstants {
     }
 
     /**
+     * 帖子升级为热帖的锁键（用于冷帖升级为热帖时的分布式锁）
+     * 
+     * @param postId 帖子ID
+     * @return 锁键
+     */
+    public static String getPostPromoteLockKey(Long postId, String operation) {
+        return POST_PROMOTE_LOCK_PREFIX + operation + postId;
+    }
+
+    /**
      * 生成行业分类树缓存键（按第一层大类分片）
      * 
      * @param topLevelCode 第一层大类代码（A-T）
@@ -330,6 +356,15 @@ public class CacheConstants {
      */
     public static String getIndustryTreeCacheKey(String topLevelCode) {
         return INDUSTRY_TREE_PREFIX + topLevelCode;
+    }
+
+    /**
+     * 获取热帖位图键
+     * 
+     * @return 热帖位图键
+     */
+    public static String getHotPostBitmapKey() {
+        return HOT_POST_BITMAP_KEY;
     }
 }
 

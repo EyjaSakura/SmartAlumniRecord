@@ -70,7 +70,7 @@ public enum ResultCode {
     POST_NOT_AUTHORIZED_TO_UNTOP(1110, "无权限取消置顶此帖子"),
     POST_SAVE_ERROR(1111, "帖子保存失败"),
     POST_DELETE_ERROR(1112, "帖子删除失败"),
-    POST_UPDATE_ERROR(1113, "帖子更新失败"),
+    POST_UPDATE_ERROR(1113, "帖子更新失败：%s"),
     POST_ALREADY_LIKED(1114, "您已经点过赞了"),
     POST_LIKE_ERROR(1115, "点赞失败"),
     POST_NOT_LIKED(1116, "您还没有点赞"),
@@ -79,6 +79,21 @@ public enum ResultCode {
     POST_BLOCKED(1199, "帖子被屏蔽"),
     POST_AUDITING(1119, "帖子审核中"),
     POST_DELETED(1120, "帖子已删除"),
+
+    // 评论错误
+    COMMENT_NOT_FOUND(1121, "评论不存在"),
+    COMMENT_SAVE_ERROR(1122, "评论保存失败"),
+    COMMENT_DELETE_ERROR(1123, "评论删除失败"),
+    COMMENT_NOT_AUTHORIZED_TO_DELETE(1124, "无权限删除此评论"),
+    COMMENT_DELETE_TIMEOUT(1125, "评论发布超过2分钟，无法撤销"),
+    COMMENT_ALREADY_LIKED(1126, "您已经点过赞了"),
+    COMMENT_LIKE_ERROR(1127, "评论点赞失败"),
+    COMMENT_NOT_LIKED(1128, "您还没有点赞此评论"),
+    COMMENT_UNLIKE_ERROR(1129, "评论取消点赞失败"),
+    COMMENT_PARENT_NOT_FOUND(1130, "父评论不存在"),
+    COMMENT_PARENT_MUST_BE_TOP_LEVEL(1131, "只能回复顶级评论"),
+    COMMENT_CONTENT_EMPTY(1132, "评论内容不能为空"),
+    COMMENT_IMAGES_EXCEED_LIMIT(1133, "评论图片最多3张"),
 
     // 地图位置错误
     LOCATION_NOT_FOUND(1200, "位置信息不存在"),
@@ -107,7 +122,8 @@ public enum ResultCode {
     /**
      * 状态机错误
      */
-    POST_STATE_MACHINE_ERROR(4000, "状态机处理失败%s");
+    POST_STATE_MACHINE_ERROR(4000, "状态机处理失败%s"),
+    POST_STATUS_ERROR(4001, "帖子审核失败：%s");
 
     /**
      * 状态码

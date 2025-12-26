@@ -87,7 +87,61 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
                 .set(PostEntity::getViewCount, viewCount)
                 .update();
     }
-    
+
+    @Override
+    public void increaseCommentCount(Long postId) {
+        lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("comment_count = comment_count + 1")
+                .update();
+    }
+
+    @Override
+    public void decreaseCommentCount(Long postId) {
+        lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("comment_count = comment_count - 1")
+                .update();
+    }
+
+    @Override
+    public void increaseLikeCountDirectly(Long postId) {
+        lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("like_count = like_count + 1")
+                .update();
+    }
+
+    @Override
+    public void decreaseLikeCountDirectly(Long postId) {
+        lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("like_count = like_count - 1")
+                .update();
+
+    }
+
+    @Override
+    public void increaseViewCountDirectly(Long postId) {
+        lambdaUpdate().eq(PostEntity::getId, postId)
+                .setSql("view_count = view_count + 1")
+                .update();
+
+    }
+
+    @Override
+    public Integer getLikeCountDirectly(Long postId) {
+        return lambdaQuery().eq(PostEntity::getId, postId)
+                .select(PostEntity::getLikeCount)
+                .one()
+                .getLikeCount();
+    }
+
+    @Override
+    public Long getViewCountDirectly(Long postId) {
+        return lambdaQuery().eq(PostEntity::getId, postId)
+                .select(PostEntity::getViewCount)
+                .one()
+                .getViewCount();
+
+    }
+
     @Override
     public Page<PostEntity> pageUserPublishedPosts(Page<PostEntity> page, Long userId) {
         // 分页查询用户发布的正常状态帖子，按创建时间倒序
@@ -95,6 +149,15 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
                 .eq(PostEntity::getUserId, userId)
                 .eq(PostEntity::getStatus, PostStatusEnum.NORMAL)
                 .orderByDesc(PostEntity::getCreateTime)
+                .page(page);
+    }
+
+    @Override
+    public Page<PostEntity> pageNormalPostsForHeatCheck(Page<PostEntity> page) {
+        // 分页查询正常状态的帖子，只查询冷热判断需要的字段（id、点赞数、评论数、浏览量）
+        return lambdaQuery()
+                .eq(PostEntity::getStatus, PostStatusEnum.NORMAL)
+                .select(PostEntity::getId, PostEntity::getLikeCount, PostEntity::getCommentCount, PostEntity::getViewCount)
                 .page(page);
     }
 }
