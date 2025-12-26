@@ -66,6 +66,19 @@ public class AssertUtil {
     }
 
     /**
+     * 断言条件为假，否则抛出异常
+     *
+     * @param condition 条件
+     * @param resultCode   错误消息
+     * @param message 错误消息
+     */
+    public static void isFalse(boolean condition, ResultCode resultCode, String message) {
+        if (condition) {
+            throw new BusinessException(resultCode, message);
+        }
+    }
+
+    /**
      * 断言对象不为空，否则抛出异常
      *
      * @param obj     对象
