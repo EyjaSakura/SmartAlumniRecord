@@ -10,6 +10,7 @@ import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -134,7 +135,8 @@ public class PromoteColdPostTask {
      * 
      * @param post 帖子实体
      */
-    private void promoteToHotPost(PostEntity post) {
+    @Async("scheduledTaskExecutor")
+    public void promoteToHotPost(PostEntity post) {
         // 1. 帖子ID
         Long postId = post.getId();
         try {
@@ -157,7 +159,8 @@ public class PromoteColdPostTask {
      * 
      * @param postId 帖子ID
      */
-    private void demoteToColdPost(Long postId) {
+    @Async("scheduledTaskExecutor")
+    public void demoteToColdPost(Long postId) {
         try {
             // 1. 标记为冷帖
             postHotColdJudgeService.markAsColdPost(postId);
