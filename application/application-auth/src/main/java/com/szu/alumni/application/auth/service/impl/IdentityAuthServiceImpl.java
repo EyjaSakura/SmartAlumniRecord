@@ -221,7 +221,7 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
         if(authRequest.getStatus().equals(AuthRequestStatus.APPROVED.getCode())){
             AssertUtil.isTrue(userDao.updateIdentity(userId, authRequest.getIdentity()), "更新用户身份失败");
             // 赋予角色
-            userRoleService.assignRole(userId, convertIdentityToRole(authRequest.getIdentity()));
+            AssertUtil.isTrue(userRoleService.assignRole(userId, convertIdentityToRole(authRequest.getIdentity())), "赋予角色失败");
         }
         // 登录态重置
         tokenService.forceLogout(userId);
