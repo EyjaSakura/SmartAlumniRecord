@@ -30,6 +30,7 @@ import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.exception.BusinessException;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
+import com.szu.alumni.framework.base.util.JsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
@@ -97,6 +98,10 @@ public class PostServiceImpl implements PostService {
         Page<PostEntity> page = new Page<>(request.getPageNum(), request.getPageSize());
         Page<PostEntity> resultPage = postDao.pagePosts(page, request, postStatusEnumList);
         List<PostEntity> postEntities = resultPage.getRecords();
+
+        if (postEntities.isEmpty()) {
+            return new PageResult<>(Collections.emptyList(), 0L, (long) request.getPageNum(), (long) request.getPageSize());
+        }
 
         // 转化为响应对象
         List<PostResponse> voList = convertToResponse(postEntities);
@@ -238,7 +243,7 @@ public class PostServiceImpl implements PostService {
         postExecutorContext.unlikePost(postId, userId);
 
         // 从用户点赞的帖子集合中删除
-        redisClient.srem(CacheConstants.getUserLikePostsKey(userId), String.valueOf(postId));
+        redisClient.srem(CacheConstants.getUserLikePostsKey(userId), postId);
     }
 
     @Override
@@ -254,6 +259,11 @@ public class PostServiceImpl implements PostService {
         // 如果Redis为空，从数据库查询
         if (likedPostIds.isEmpty()) {
             likedPostIds = rebuildUserLikePostsSet(userId);
+        }
+
+        // 如果还是空，则返回空
+        if (likedPostIds.isEmpty()) {
+            return new PageResult<>(Collections.emptyList(), 0L, (long) pageNum, (long) pageSize);
         }
         
         // 转换为List
@@ -292,6 +302,11 @@ public class PostServiceImpl implements PostService {
         
         // 获取帖子列表
         List<PostEntity> postEntities = resultPage.getRecords();
+
+        // 如果是空，则返回空
+        if (postEntities.isEmpty()) {
+            return new PageResult<>(Collections.emptyList(), 0L, (long) pageNum, (long) pageSize);
+        }
         
         // 转换为VO
         List<PostResponse> voList = convertToResponse(postEntities);

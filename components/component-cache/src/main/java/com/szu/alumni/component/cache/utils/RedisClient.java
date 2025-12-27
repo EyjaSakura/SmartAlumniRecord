@@ -643,14 +643,14 @@ public class RedisClient {
      * @param key    Set键
      * @param values 要移除的元素
      */
-    public void srem(String key, String... values) {
+    public <T> void srem(String key, T... values) {
         try {
             if (values == null || values.length == 0) {
                 return;
             }
             // 序列化要删除的元素（与sset存储时保持一致）
             List<String> jsonValues = new ArrayList<>();
-            for (String value : values) {
+            for (T value : values) {
                 String jsonValue = JsonUtil.toJson(value);
                 if (jsonValue != null) {
                     jsonValues.add(jsonValue);
