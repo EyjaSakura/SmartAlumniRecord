@@ -90,6 +90,33 @@ public class UserRoleServiceImpl implements UserRoleService {
     }
 
     /**
+     * 分配角色
+     * 为用户分配一个角色
+     *
+     * @param userId   用户ID
+     * @param roleCode 角色编码
+     * @return 是否成功
+     */
+    @Override
+    public Boolean assignRole(Long userId, String roleCode) {
+        log.info("分配角色：userId={}, roleCode={}", userId, roleCode);
+        RoleEntity role = roleDao.getOneByRoleCode(roleCode);
+        AssertUtil.notNull(role, ResultCode.ROLE_NOT_FOUND);
+        // 检查用户是否已拥有该角色
+        // 查询用户的角色ID列表
+        List<Long> roleIds = userRoleDao.listRoleIdsByUserId(userId);
+        if (roleIds.contains(role.getId())) {
+            log.info("用户已拥有该角色：userId={}, roleCode={}", userId, roleCode);
+            return Boolean.TRUE;
+        }
+        UserRoleEntity userRole = UserRoleEntity.builder()
+                .userId(userId)
+                .roleId(role.getId())
+                .build();
+        return userRoleDao.save(userRole);
+    }
+
+    /**
      * 查询用户角色列表
      * 获取用户拥有的所有角色
      * 

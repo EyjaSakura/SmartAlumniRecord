@@ -23,6 +23,16 @@ public interface UserRoleService {
     Boolean updateUserRoles(UpdateUserRolesRequest request);
 
     /**
+     * 分配角色
+     * 为用户分配一个角色
+     *
+     * @param userId 用户ID
+     * @param roleCode 角色编码
+     * @return 是否成功
+     */
+    Boolean assignRole(Long userId, String roleCode);
+
+    /**
      * 查询用户角色列表
      * 获取用户拥有的所有角色
      * 

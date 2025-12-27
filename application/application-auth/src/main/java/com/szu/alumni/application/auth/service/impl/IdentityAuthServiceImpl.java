@@ -3,8 +3,10 @@ package com.szu.alumni.application.auth.service.impl;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.IdentityAuthService;
+import com.szu.alumni.application.auth.service.UserRoleService;
 import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.auth.service.TokenService;
+import com.szu.alumni.component.common.constant.AlumniIdentity;
 import com.szu.alumni.component.common.constant.AuthRequestStatus;
 import com.szu.alumni.component.common.constant.UserAuthStatus;
 import com.szu.alumni.component.common.dto.auth.QueryIdentityRequestDto;
@@ -18,6 +20,7 @@ import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.auth.AuthRequestEntity;
 import com.szu.alumni.component.common.entity.auth.UserAuthEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
+import com.szu.alumni.component.common.enums.RoleEnum;
 import com.szu.alumni.component.repository.dao.auth.AuthRequestDao;
 import com.szu.alumni.component.repository.dao.auth.UserAuthDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
@@ -25,7 +28,6 @@ import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.catalina.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +49,7 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
     private final UserAuthDao userAuthDao;
     private final AuthRequestDao authRequestDao;
     private final TokenService tokenService;
+    private final UserRoleService userRoleService;
 
     /**
      * 获取用户认证状态
@@ -214,9 +217,12 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
                 .setCurrentRequestId(0L)
                 .setVerifiedTime(authRequest.getStatus().equals(AuthRequestStatus.APPROVED.getCode())?LocalDateTime.now():null);
         AssertUtil.isTrue(userAuthDao.updateById(userAuth),"更新用户认证状态失败");
-        // 更新用户身份
-        AssertUtil.isTrue(userDao.updateIdentity(userId, authRequest.getIdentity()), "更新用户身份失败");
-
+        // 通过认证更新用户身份 赋予角色
+        if(authRequest.getStatus().equals(AuthRequestStatus.APPROVED.getCode())){
+            AssertUtil.isTrue(userDao.updateIdentity(userId, authRequest.getIdentity()), "更新用户身份失败");
+            // 赋予角色
+            userRoleService.assignRole(userId, convertIdentityToRole(authRequest.getIdentity()));
+        }
         // 登录态重置
         tokenService.forceLogout(userId);
         return true;
@@ -232,5 +238,15 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
             return UserAuthStatus.VERIFIED.getCode();
         }
         return UserAuthStatus.UNVERIFIED.getCode();
+    }
+
+    private String convertIdentityToRole(Integer identity) {
+        if(identity.equals(AlumniIdentity.STUDENT.getValue())){
+            return RoleEnum.STUDENT.getRoleCode();
+        }else if (identity.equals(AlumniIdentity.TEACHER.getValue())){
+            return RoleEnum.TEACHER.getRoleCode();
+        }else{
+            return RoleEnum.ALUMNI.getRoleCode();
+        }
     }
 }
