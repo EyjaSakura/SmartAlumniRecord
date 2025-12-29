@@ -62,5 +62,8 @@ public class PostPublishRequest implements Serializable {
 
     @Schema(description = "纬度", example = "22.534892")
     private BigDecimal latitude;
+
+    @Schema(description = "标签列表，获取标签项在字典（post_tag）", example = "[\"校园生活\", \"学习分享\"]")
+    private List<String> tags;
 }
 

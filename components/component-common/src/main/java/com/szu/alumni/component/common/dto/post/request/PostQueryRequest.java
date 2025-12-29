@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 帖子查询请求
@@ -69,5 +70,8 @@ public class PostQueryRequest implements Serializable {
 
     @Schema(description = "附近范围（千米）", example = "10")
     private Integer distance;
+
+    @Schema(description = "标签列表筛选（包含任一标签即可），获取标签项在字典（post_tag）", example = "[\"校园生活\", \"学习分享\"]")
+    private List<String> tags;
 }
 

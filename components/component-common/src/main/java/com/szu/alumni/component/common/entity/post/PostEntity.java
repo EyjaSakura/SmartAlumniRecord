@@ -6,6 +6,7 @@ import com.szu.alumni.component.common.entity.BaseEntity;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.common.enums.PostTypeEnum;
 import com.szu.alumni.component.common.handler.ContentBlockListTypeHandler;
+import com.szu.alumni.component.common.handler.StringListTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -68,6 +69,12 @@ public class PostEntity extends BaseEntity {
 
     @Schema(description = "纬度", example = "22.534892")
     private BigDecimal latitude;
+
+    // ===== 标签信息 =====
+
+    @Schema(description = "标签列表（JSON格式），获取标签项在字典（post_tag）", example = "[\"校园生活\", \"学习分享\"]")
+    @TableField(value = "tags", typeHandler = StringListTypeHandler.class)
+    private List<String> tags;
 
     // ===== 帖子属性 =====
 
