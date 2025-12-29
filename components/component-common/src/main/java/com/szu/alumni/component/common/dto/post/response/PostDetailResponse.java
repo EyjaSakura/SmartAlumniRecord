@@ -112,5 +112,8 @@ public class PostDetailResponse implements Serializable {
 
     @Schema(description = "更新时间")
     private LocalDateTime updateTime;
+
+    @Schema(description = "标签列表，获取标签项在字典（post_tag）", example = "[\"校园生活\", \"学习分享\"]")
+    private List<String> tags;
 }
 

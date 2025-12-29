@@ -53,6 +53,22 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
                 .gt(request.getHasImage() != null && request.getHasImage(), PostEntity::getImageCount, 0)
                 .gt(request.getHasVideo() != null && request.getHasVideo(), PostEntity::getVideoCount, 0);
 
+        // 标签筛选（in 查询，包含任一标签即可）
+        if (request.getTags() != null && !request.getTags().isEmpty()) {
+            wrapper.and(w -> {
+                boolean first = true;
+                for (String tag : request.getTags()) {
+                    // 第一个条件直接 apply，后续条件使用 or
+                    if (first) {
+                        w.apply("JSON_CONTAINS(tags, {0})", "\"" + tag + "\"");
+                        first = false;
+                    } else {
+                        w.or().apply("JSON_CONTAINS(tags, {0})", "\"" + tag + "\"");
+                    }
+                }
+            });
+        }
+
         // 关键字搜索
         if (StringUtils.isNotBlank(request.getKeyword())) {
             wrapper.and(w -> w.like(PostEntity::getTitle, request.getKeyword())
