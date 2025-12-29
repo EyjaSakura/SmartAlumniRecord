@@ -20,6 +20,7 @@ import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RBloomFilter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,10 +40,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PostCommentServiceImpl implements PostCommentService {
 
-    private final PostCommentDao postCommentDao;
-    private final PostCommentLikeDao postCommentLikeDao;
     private final PostDao postDao;
     private final UserDao userDao;
+    private final PostCommentDao postCommentDao;
+    private final PostCommentLikeDao postCommentLikeDao;
+    private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
 
     /**
      * 评论撤销时间限制（分钟）
@@ -57,10 +59,11 @@ public class PostCommentServiceImpl implements PostCommentService {
     @Override
     public PageResult<CommentResponse> getCommentList(Long postId, Integer pageNum, Integer pageSize) {
         // 验证帖子是否存在
-        AssertUtil.notNull(postDao.getById(postId), ResultCode.POST_NOT_FOUND);
+        AssertUtil.isTrue(postDetailCachePenetrationBloomFilter.contains(postId), ResultCode.POST_NOT_FOUND);
         
-        // 获取当前用户ID（可能为空，未登录用户也可以查看评论）
+        // 获取当前用户ID
         Long currentUserId = UserContextHolder.getUserId();
+        AssertUtil.notNull(currentUserId, ResultCode.NO_LOGIN);
         
         // 分页查询顶级评论
         Page<PostCommentEntity> page = postCommentDao.pageByPostId(postId, pageNum, pageSize);
@@ -70,10 +73,34 @@ public class PostCommentServiceImpl implements PostCommentService {
             return new PageResult<>(Collections.emptyList(), 0L, (long) pageNum, (long) pageSize);
         }
         
-        // 批量获取评论用户信息
+        // 收集所有顶级评论的ID
+        List<Long> parentIds = comments.stream()
+                .map(PostCommentEntity::getId)
+                .collect(Collectors.toList());
+        
+        // 批量查询子评论（所有父评论的子评论一次性查出来）
+        List<PostCommentEntity> allReplies = postCommentDao.listByParentIds(parentIds);
+        
+        // 按父评论ID分组，每组只取前3条
+        Map<Long, List<PostCommentEntity>> repliesMap = allReplies.stream()
+                .collect(Collectors.groupingBy(PostCommentEntity::getParentId));
+        
+        // 批量统计子评论数量
+        Map<Long, Long> replyCountMap = postCommentDao.countByParentIds(parentIds);
+        
+        // 收集所有需要查询的用户ID（包括评论者和被回复者）
         Set<Long> userIds = comments.stream()
                 .map(PostCommentEntity::getUserId)
                 .collect(Collectors.toSet());
+        
+        allReplies.forEach(reply -> {
+            userIds.add(reply.getUserId());
+            if (reply.getReplyToUserId() != null) {
+                userIds.add(reply.getReplyToUserId());
+            }
+        });
+        
+        // 批量获取用户信息
         Map<Long, UserEntity> userMap = getUserMap(userIds);
         
         // 批量获取当前用户的点赞状态
@@ -85,7 +112,7 @@ public class PostCommentServiceImpl implements PostCommentService {
         
         // 转换为响应对象
         List<CommentResponse> responseList = comments.stream()
-                .map(comment -> buildCommentResponse(comment, userMap, likedMap, currentUserId))
+                .map(comment -> buildCommentResponse(comment, userMap, likedMap, currentUserId, repliesMap, replyCountMap))
                 .collect(Collectors.toList());
         
         return new PageResult<>(responseList, page.getTotal(), page.getCurrent(), page.getSize());
@@ -199,18 +226,13 @@ public class PostCommentServiceImpl implements PostCommentService {
         PostCommentEntity comment = postCommentDao.getById(commentId);
         AssertUtil.notNull(comment, ResultCode.COMMENT_NOT_FOUND);
         AssertUtil.equals(1, comment.getStatus(), ResultCode.COMMENT_NOT_FOUND.getMessage());
-        
+
         // 判断是否已点赞
         boolean liked = postCommentLikeDao.existsByCommentIdAndUserId(commentId, userId);
         AssertUtil.isFalse(liked, ResultCode.COMMENT_ALREADY_LIKED);
         
         // 保存点赞记录
-        PostCommentLikeEntity likeEntity =
-            PostCommentLikeEntity.builder()
-                .commentId(commentId)
-                .userId(userId)
-                .createTime(LocalDateTime.now())
-                .build();
+        PostCommentLikeEntity likeEntity = PostCommentLikeEntity.from(commentId, userId);
         boolean saved = postCommentLikeDao.save(likeEntity);
         AssertUtil.isTrue(saved, ResultCode.COMMENT_LIKE_ERROR);
         
@@ -248,6 +270,55 @@ public class PostCommentServiceImpl implements PostCommentService {
         // 记录日志
         log.info("取消评论点赞成功：commentId={}, userId={}", commentId, userId);
     }
+    
+    @Override
+    public PageResult<CommentReplyResponse> getReplyList(Long commentId, Integer pageNum, Integer pageSize) {
+        // 验证父评论是否存在
+        PostCommentEntity parentComment = postCommentDao.getById(commentId);
+        AssertUtil.notNull(parentComment, ResultCode.COMMENT_NOT_FOUND);
+        AssertUtil.equals(1, parentComment.getStatus(), ResultCode.COMMENT_NOT_FOUND.getMessage());
+        
+        // 验证是否为顶级评论
+        AssertUtil.equals(0L, parentComment.getParentId(), ResultCode.COMMENT_PARENT_MUST_BE_TOP_LEVEL.getMessage());
+        
+        // 获取当前用户ID
+        Long currentUserId = UserContextHolder.getUserId();
+        AssertUtil.notNull(currentUserId, ResultCode.NO_LOGIN);
+        
+        // 分页查询子评论
+        Page<PostCommentEntity> page = postCommentDao.pageByParentId(commentId, pageNum, pageSize);
+        List<PostCommentEntity> replies = page.getRecords();
+        
+        if (CollUtil.isEmpty(replies)) {
+            return new PageResult<>(Collections.emptyList(), 0L, (long) pageNum, (long) pageSize);
+        }
+        
+        // 收集所有需要查询的用户ID（包括评论者和被回复者）
+        Set<Long> userIds = new HashSet<>();
+        replies.forEach(reply -> {
+            userIds.add(reply.getUserId());
+            if (reply.getReplyToUserId() != null) {
+                userIds.add(reply.getReplyToUserId());
+            }
+        });
+        
+        // 批量获取用户信息
+        Map<Long, UserEntity> userMap = getUserMap(userIds);
+        
+        // 批量获取当前用户的点赞状态
+        Map<Long, Boolean> likedMap = new HashMap<>();
+        if (currentUserId != null) {
+            List<Long> likedCommentIds = postCommentLikeDao.listCommentIdsByUserId(currentUserId);
+            likedCommentIds.forEach(id -> likedMap.put(id, true));
+        }
+        
+        // 转换为响应对象
+        List<CommentReplyResponse> responseList = replies.stream()
+                .map(reply -> buildReplyResponse(reply, userMap, likedMap, currentUserId))
+                .collect(Collectors.toList());
+        
+        return new PageResult<>(responseList, page.getTotal(), page.getCurrent(), page.getSize());
+    }
 
     /**
      * 构建评论响应对象
@@ -256,33 +327,27 @@ public class PostCommentServiceImpl implements PostCommentService {
      * @param userMap 用户信息Map
      * @param likedMap 点赞状态Map
      * @param currentUserId 当前用户ID
+     * @param repliesMap 子评论Map（已按父评论ID分组）
+     * @param replyCountMap 子评论数量Map
      * @return 评论响应对象
      */
     private CommentResponse buildCommentResponse(PostCommentEntity comment, 
                                                    Map<Long, UserEntity> userMap,
                                                    Map<Long, Boolean> likedMap,
-                                                   Long currentUserId) {
+                                                   Long currentUserId,
+                                                   Map<Long, List<PostCommentEntity>> repliesMap,
+                                                   Map<Long, Long> replyCountMap) {
         // 获取评论用户信息
         UserEntity user = userMap.get(comment.getUserId());
         
-        // 查询回复列表（最多显示3条）
-        List<PostCommentEntity> replies = postCommentDao.listByParentId(comment.getId());
-        Long replyCount = postCommentDao.countByParentId(comment.getId());
-        
-        // 获取回复相关的用户信息
-        Set<Long> replyUserIds = new HashSet<>();
-        replies.forEach(reply -> {
-            replyUserIds.add(reply.getUserId());
-            if (reply.getReplyToUserId() != null) {
-                replyUserIds.add(reply.getReplyToUserId());
-            }
-        });
-        Map<Long, UserEntity> replyUserMap = getUserMap(replyUserIds);
+        // 从Map中获取该评论的回复列表（已经批量查询过了）
+        List<PostCommentEntity> replies = repliesMap.getOrDefault(comment.getId(), Collections.emptyList());
+        Long replyCount = replyCountMap.getOrDefault(comment.getId(), 0L);
         
         // 构建回复响应列表（只显示前3条）
         List<CommentReplyResponse> replyResponses = replies.stream()
                 .limit(DEFAULT_REPLY_COUNT)
-                .map(reply -> buildReplyResponse(reply, replyUserMap, likedMap, currentUserId))
+                .map(reply -> buildReplyResponse(reply, userMap, likedMap, currentUserId))
                 .collect(Collectors.toList());
         
         // 判断是否可撤销（2分钟内且是自己的评论）
@@ -374,7 +439,7 @@ public class PostCommentServiceImpl implements PostCommentService {
         }
         
         // 批量查询用户信息
-        List<UserEntity> users = userDao.listByIds(userIds);
+        List<UserEntity> users = userDao.getListByIds(new ArrayList<>(userIds));
         
         // 转换为Map
         return users.stream()

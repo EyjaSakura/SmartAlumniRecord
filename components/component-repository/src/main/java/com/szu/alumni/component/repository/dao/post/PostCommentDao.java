@@ -72,5 +72,31 @@ public interface PostCommentDao extends IService<PostCommentEntity> {
      * @return 影响行数
      */
     int deleteByParentId(Long parentId);
+    
+    /**
+     * 批量查询多个父评论的子评论（每个父评论最多返回指定数量）
+     * 
+     * @param parentIds 父评论ID列表
+     * @return 子评论列表
+     */
+    List<PostCommentEntity> listByParentIds(List<Long> parentIds);
+    
+    /**
+     * 批量统计多个父评论的子评论数量
+     * 
+     * @param parentIds 父评论ID列表
+     * @return Map<父评论ID, 子评论数量>
+     */
+    java.util.Map<Long, Long> countByParentIds(List<Long> parentIds);
+    
+    /**
+     * 分页查询某个父评论的子评论
+     * 
+     * @param parentId 父评论ID
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 分页结果
+     */
+    Page<PostCommentEntity> pageByParentId(Long parentId, Integer pageNum, Integer pageSize);
 }
 
