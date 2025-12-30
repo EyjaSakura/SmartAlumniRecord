@@ -51,7 +51,7 @@ public class PostResponse implements Serializable {
     @Schema(description = "发帖地点")
     private String location;
 
-    @Schema(description = "帖子类型")
+    @Schema(description = "帖子类型（1-普通动态，2-班级动态，3-通知公告）", example = "1")
     private PostTypeEnum postType;
 
     @Schema(description = "是否置顶（0-否，1-是）")
@@ -72,7 +72,7 @@ public class PostResponse implements Serializable {
     @Schema(description = "当前用户是否已点赞")
     private Boolean isLiked;
 
-    @Schema(description = "状态（0-已删除，1-正常，2-已屏蔽）",
+    @Schema(description = "状态（0-已删除，1-正常，2-已屏蔽， 3-审核中）",
             example = "1",
             allowableValues = {"0", "1", "2", "3"})
     private PostStatusEnum status;
