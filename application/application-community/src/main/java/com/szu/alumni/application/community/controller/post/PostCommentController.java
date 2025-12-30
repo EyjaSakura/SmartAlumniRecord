@@ -4,6 +4,7 @@ import com.szu.alumni.application.community.service.post.PostCommentService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.CommentPublishRequest;
+import com.szu.alumni.component.common.dto.post.response.CommentReplyResponse;
 import com.szu.alumni.component.common.dto.post.response.CommentResponse;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
@@ -145,6 +146,33 @@ public class PostCommentController {
         
         // 返回成功响应
         return Result.success("取消点赞成功");
+    }
+
+    /**
+     * 分页查询某条评论的子评论列表
+     * 
+     * @param commentId 评论ID（父评论）
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 子评论列表（分页）
+     */
+    @GetMapping("/comments/{commentId}/replies")
+    @Operation(summary = "分页查询子评论", description = "查询某条顶级评论的子评论列表")
+    public Result<PageResult<CommentReplyResponse>> getReplyList(
+            @Parameter(description = "评论ID（父评论）", required = true)
+            @PathVariable Long commentId,
+            @Parameter(description = "页码", example = "1")
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @Parameter(description = "每页大小", example = "10")
+            @RequestParam(defaultValue = "10") Integer pageSize) {
+        // 记录日志
+        log.debug("查询子评论列表：commentId={}, pageNum={}, pageSize={}", commentId, pageNum, pageSize);
+        
+        // 调用服务查询子评论列表
+        PageResult<CommentReplyResponse> result = postCommentService.getReplyList(commentId, pageNum, pageSize);
+        
+        // 返回成功响应
+        return Result.success(result);
     }
 }
 
