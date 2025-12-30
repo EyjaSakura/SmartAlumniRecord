@@ -50,7 +50,7 @@ public class PostPublishRequest implements Serializable {
     @Schema(description = "所属班级ID", example = "1")
     private Long classId;
 
-    @Schema(description = "帖子类型（1-普通动态，2-班级动态，3-通知公告）", example = "1")
+    @Schema(description = "帖子类型（NORMAL-普通动态，CLASS-班级动态，NOTICE-通知公告）", example = "NORMAL")
     @NotNull(message = "帖子类型不能为空")
     private PostTypeEnum postType;
 
