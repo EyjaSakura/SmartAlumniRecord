@@ -78,9 +78,9 @@ public class PostEntity extends BaseEntity {
 
     // ===== 帖子属性 =====
 
-    @Schema(description = "帖子类型（1-普通动态，2-班级动态，3-通知公告）", 
-            example = "1", 
-            allowableValues = {"1", "2", "3"})
+    @Schema(description = "帖子类型（NORMAL-普通动态，CLASS-班级动态，NOTICE-通知公告）", 
+            example = "NORMAL", 
+            allowableValues = {"NORMAL", "CLASS", "NOTICE"})
     @Builder.Default
     private PostTypeEnum postType = PostTypeEnum.NORMAL;
 
@@ -121,9 +121,9 @@ public class PostEntity extends BaseEntity {
 
     // ===== 状态管理 =====
 
-    @Schema(description = "状态（0-已删除，1-正常，2-已屏蔽）", 
-            example = "1", 
-            allowableValues = {"0", "1", "2"})
+    @Schema(description = "状态（DELETED-已删除，NORMAL-正常，BLOCKED-已屏蔽，REVIEWING-审核中）", 
+            example = "NORMAL", 
+            allowableValues = {"DELETED", "NORMAL", "BLOCKED", "REVIEWING"})
     @Builder.Default
     private PostStatusEnum status = PostStatusEnum.REVIEWING;
 }

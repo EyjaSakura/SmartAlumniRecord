@@ -50,8 +50,8 @@ public class PostQueryRequest implements Serializable {
     @Schema(description = "用户ID筛选（查某人的帖子）", example = "123")
     private Long userId;
 
-    @Schema(description = "帖子类型筛选", example = "1")
-    private Integer postType;
+    @Schema(description = "帖子类型筛选（NORMAL-普通动态，CLASS-班级动态，NOTICE-通知公告）", example = "NORMAL")
+    private String postType;
 
     @Schema(description = "搜索关键词（标题+内容）", example = "图书馆")
     private String keyword;

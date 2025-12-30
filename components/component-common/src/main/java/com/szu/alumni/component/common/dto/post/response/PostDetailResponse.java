@@ -56,7 +56,7 @@ public class PostDetailResponse implements Serializable {
     @Schema(description = "纬度")
     private BigDecimal latitude;
 
-    @Schema(description = "帖子类型")
+    @Schema(description = "帖子类型（NORMAL-普通动态，CLASS-班级动态，NOTICE-通知公告）", example = "NORMAL")
     private PostTypeEnum postType;
 
     @Schema(description = "是否置顶")
@@ -83,7 +83,9 @@ public class PostDetailResponse implements Serializable {
     @Schema(description = "视频数量")
     private Integer videoCount;
 
-    @Schema(description = "状态")
+    @Schema(description = "状态（DELETED-已删除，NORMAL-正常，BLOCKED-已屏蔽，REVIEWING-审核中）",
+            example = "NORMAL",
+            allowableValues = {"DELETED", "NORMAL", "BLOCKED", "REVIEWING"})
     private PostStatusEnum status;
 
     @Schema(description = "当前用户是否已点赞")
