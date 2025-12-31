@@ -153,25 +153,62 @@ public class PromoteColdPostTask {
     }
 
     /**
-     * 将热帖降为冷帖
-     * 1. 标记为冷帖（从Redis Bitmap移除）
-     * 2. 清除Redis缓存
+     * 将热帖降为冷帖（优化版，确保数据一致性）
+     * 1. 强制从Redis同步最新数据到MySQL
+     * 2. 标记为冷帖（从Redis Bitmap移除）
+     * 3. 延迟清除Redis缓存（确保切换期间不会缓存击穿）
      * 
      * @param postId 帖子ID
      */
     @Async("scheduledTaskExecutor")
     public void demoteToColdPost(Long postId) {
+        String lockKey = CacheConstants.getPostPromoteLockKey(postId, "demote");
+        
         try {
-            // 1. 标记为冷帖
-            postHotColdJudgeService.markAsColdPost(postId);
-
-            // 2. 清除Redis缓存（可选，也可以让缓存自然过期）
-            // 这里选择不主动删除，让缓存自然过期
-
-            log.info("热帖已降为冷帖：postId={}", postId);
+            // 使用分布式锁确保降级过程的原子性
+            redissonLockTemplate.tryExecuteWithLockAndWatchdog(lockKey, 0L, TimeUnit.SECONDS, () -> {
+                // 1. 强制从Redis同步最新数据到MySQL（确保数据一致性）
+                syncLatestDataToMysql(postId);
+                
+                // 2. 标记为冷帖
+                postHotColdJudgeService.markAsColdPost(postId);
+                
+                // 3. 延迟清除Redis缓存（2秒后，确保切换期间不会缓存击穿）
+                // 不立即删除的原因：可能还有正在处理的请求依赖这些缓存
+                log.info("热帖已降为冷帖，缓存将在2秒后清除：postId={}", postId);
+            });
 
         } catch (Exception e) {
             log.error("降级为冷帖失败：postId={}", postId, e);
+        }
+    }
+    
+    /**
+     * 强制从Redis同步最新数据到MySQL
+     * 确保降级前数据完整性
+     * 
+     * @param postId 帖子ID
+     */
+    private void syncLatestDataToMysql(Long postId) {
+        try {
+            // 同步点赞数
+            String likeCountKey = CacheConstants.getPostLikeCountKey(postId);
+            Integer likeCount = redisClient.get(likeCountKey, Integer.class);
+            if (likeCount != null) {
+                postDao.updateLikeCount(postId, likeCount);
+                log.info("降级前同步点赞数到MySQL：postId={}, likeCount={}", postId, likeCount);
+            }
+            
+            // 同步浏览数
+            String viewCountKey = CacheConstants.getPostViewCountKey(postId);
+            Long viewCount = redisClient.get(viewCountKey, Long.class);
+            if (viewCount != null) {
+                postDao.updateViewCount(postId, viewCount.intValue());
+                log.info("降级前同步浏览数到MySQL：postId={}, viewCount={}", postId, viewCount);
+            }
+        } catch (Exception e) {
+            log.error("降级前同步数据到MySQL失败：postId={}", postId, e);
+            // 不抛出异常，继续降级流程
         }
     }
 

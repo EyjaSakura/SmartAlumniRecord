@@ -38,6 +38,7 @@ public class PostCommentDaoImpl extends ServiceImpl<PostCommentMapper, PostComme
         queryWrapper.eq(PostCommentEntity::getPostId, postId)
                 .eq(PostCommentEntity::getParentId, 0L)
                 .eq(PostCommentEntity::getStatus, 1)
+                .orderByDesc(PostCommentEntity::getLikeCount)
                 .orderByDesc(PostCommentEntity::getCreateTime);
         return page(page, queryWrapper);
     }
@@ -80,6 +81,53 @@ public class PostCommentDaoImpl extends ServiceImpl<PostCommentMapper, PostComme
                 .eq(PostCommentEntity::getParentId, parentId)
                 .set(PostCommentEntity::getStatus, 0)
                 .update() ? 1 : 0;
+    }
+    
+    @Override
+    public List<PostCommentEntity> listByParentIds(List<Long> parentIds) {
+        // 批量查询多个父评论的子评论，按父评论ID和创建时间正序
+        if (parentIds == null || parentIds.isEmpty()) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(PostCommentEntity::getParentId, parentIds)
+                .eq(PostCommentEntity::getStatus, 1)
+                .orderByAsc(PostCommentEntity::getParentId)
+                .orderByAsc(PostCommentEntity::getCreateTime)
+                .list();
+    }
+    
+    @Override
+    public java.util.Map<Long, Long> countByParentIds(List<Long> parentIds) {
+        // 批量统计多个父评论的子评论数量
+        if (parentIds == null || parentIds.isEmpty()) {
+            return java.util.Collections.emptyMap();
+        }
+        
+        // 查询所有子评论
+        List<PostCommentEntity> replies = lambdaQuery()
+                .in(PostCommentEntity::getParentId, parentIds)
+                .eq(PostCommentEntity::getStatus, 1)
+                .select(PostCommentEntity::getParentId)
+                .list();
+        
+        // 按父评论ID分组统计
+        return replies.stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        PostCommentEntity::getParentId,
+                        java.util.stream.Collectors.counting()
+                ));
+    }
+    
+    @Override
+    public Page<PostCommentEntity> pageByParentId(Long parentId, Integer pageNum, Integer pageSize) {
+        // 分页查询某个父评论的子评论，按创建时间正序
+        Page<PostCommentEntity> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<PostCommentEntity> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(PostCommentEntity::getParentId, parentId)
+                .eq(PostCommentEntity::getStatus, 1)
+                .orderByAsc(PostCommentEntity::getCreateTime);
+        return page(page, queryWrapper);
     }
 }
 

@@ -2,6 +2,7 @@ package com.szu.alumni.application.community.service.post;
 
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.CommentPublishRequest;
+import com.szu.alumni.component.common.dto.post.response.CommentReplyResponse;
 import com.szu.alumni.component.common.dto.post.response.CommentResponse;
 
 /**
@@ -51,5 +52,15 @@ public interface PostCommentService {
      * @param commentId 评论ID
      */
     void unlikeComment(Long commentId);
+    
+    /**
+     * 分页查询某条评论的子评论列表
+     * 
+     * @param commentId 评论ID（父评论）
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 子评论列表（分页）
+     */
+    PageResult<CommentReplyResponse> getReplyList(Long commentId, Integer pageNum, Integer pageSize);
 }
 
