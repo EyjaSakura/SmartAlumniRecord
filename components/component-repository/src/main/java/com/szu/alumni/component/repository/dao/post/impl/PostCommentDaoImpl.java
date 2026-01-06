@@ -32,14 +32,13 @@ public class PostCommentDaoImpl extends ServiceImpl<PostCommentMapper, PostComme
     
     @Override
     public Page<PostCommentEntity> pageByPostId(Long postId, Integer pageNum, Integer pageSize) {
-        // 分页查询帖子的顶级评论，按创建时间倒序
+        // 分页查询帖子的顶级评论，按热度分倒序
         Page<PostCommentEntity> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<PostCommentEntity> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(PostCommentEntity::getPostId, postId)
                 .eq(PostCommentEntity::getParentId, 0L)
                 .eq(PostCommentEntity::getStatus, 1)
-                .orderByDesc(PostCommentEntity::getLikeCount)
-                .orderByDesc(PostCommentEntity::getCreateTime);
+                .orderByDesc(PostCommentEntity::getHotScore);
         return page(page, queryWrapper);
     }
     
@@ -120,14 +119,43 @@ public class PostCommentDaoImpl extends ServiceImpl<PostCommentMapper, PostComme
     }
     
     @Override
-    public Page<PostCommentEntity> pageByParentId(Long parentId, Integer pageNum, Integer pageSize) {
-        // 分页查询某个父评论的子评论，按创建时间正序
+    public Page<PostCommentEntity> pageByRootId(Long postId,Long rootId, Integer pageNum, Integer pageSize) {
+        // 分页查询某个一级评论的子评论
+        // 按构造的树路径正序
         Page<PostCommentEntity> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<PostCommentEntity> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(PostCommentEntity::getParentId, parentId)
+        queryWrapper
+                .eq(PostCommentEntity::getPostId, postId)
+                .eq(PostCommentEntity::getRootId, rootId)
                 .eq(PostCommentEntity::getStatus, 1)
-                .orderByAsc(PostCommentEntity::getCreateTime);
+                .orderByAsc(PostCommentEntity::getPath);
         return page(page, queryWrapper);
+    }
+
+    /**
+     * 获取某个父评论的路径
+     *
+     * @param parentId 父评论ID
+     */
+    @Override
+    public PostCommentEntity getParentCommentPath(Long parentId) {
+        return lambdaQuery()
+                .select(PostCommentEntity::getId, PostCommentEntity::getPath)
+                .eq(PostCommentEntity::getId, parentId)
+                .one();
+    }
+
+    /**
+     * 评论回复数+1
+     *
+     * @param rootId 一级评论ID
+     */
+    @Override
+    public Boolean increaseReplyCount(Long rootId) {
+        return lambdaUpdate()
+                .eq(PostCommentEntity::getId, rootId)
+                .setSql("reply_count = reply_count + 1")
+                .update();
     }
 }
 

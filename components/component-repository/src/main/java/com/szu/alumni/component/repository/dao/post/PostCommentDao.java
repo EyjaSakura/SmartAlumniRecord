@@ -90,13 +90,26 @@ public interface PostCommentDao extends IService<PostCommentEntity> {
     java.util.Map<Long, Long> countByParentIds(List<Long> parentIds);
     
     /**
-     * 分页查询某个父评论的子评论
+     * 分页查询某个一级评论的子评论
      * 
-     * @param parentId 父评论ID
+     * @param rootId 一级评论ID
      * @param pageNum 页码
      * @param pageSize 每页大小
      * @return 分页结果
      */
-    Page<PostCommentEntity> pageByParentId(Long parentId, Integer pageNum, Integer pageSize);
+    Page<PostCommentEntity> pageByRootId(Long postId,Long rootId, Integer pageNum, Integer pageSize);
+
+    /**
+     * 获取某个父评论的路径
+     * 只查询了路径
+     * @param parentId 父评论ID
+     */
+    PostCommentEntity getParentCommentPath(Long parentId);
+
+    /**
+     *  评论回复数+1
+     * @param rootId  一级评论ID
+     */
+    Boolean increaseReplyCount(Long rootId);
 }
 
