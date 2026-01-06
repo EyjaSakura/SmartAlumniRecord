@@ -23,7 +23,7 @@ import java.util.List;
 @AllArgsConstructor
 @Accessors(chain = true)
 @Schema(description = "评论响应对象")
-public class CommentResponse implements Serializable {
+public class TopCommentResponse implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -36,9 +36,6 @@ public class CommentResponse implements Serializable {
 
     @Schema(description = "评论用户ID", example = "123")
     private Long userId;
-
-    @Schema(description = "用户名", example = "zhangsan")
-    private String username;
 
     @Schema(description = "昵称", example = "小张")
     private String nickname;
@@ -64,10 +61,8 @@ public class CommentResponse implements Serializable {
     @Schema(description = "创建时间", example = "2024-01-01 12:00:00")
     private LocalDateTime createTime;
 
-    @Schema(description = "是否可撤销（2分钟内）", example = "true")
-    private Boolean canDelete;
+    @Schema(description = "是否是置顶评论（没有或仅有一条）", example = "true")
+    private Boolean isTopComment;
 
-    @Schema(description = "回复列表（最多显示3条）", example = "[]")
-    private List<CommentReplyResponse> replies;
 }
 
