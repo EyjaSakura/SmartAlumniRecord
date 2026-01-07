@@ -261,7 +261,8 @@ public class PostCommentServiceImpl implements PostCommentService {
         postCommentDao.increaseReplyCount(rootId);
 
         // 更新父评论的回复数
-        postCommentDao.increaseReplyCount(parentId);
+        if(!parentId.equals(rootId))
+            postCommentDao.increaseReplyCount(parentId);
 
         // 更新帖子的评论数（如果是顶级评论）
         postDao.increaseCommentCount(postId);
