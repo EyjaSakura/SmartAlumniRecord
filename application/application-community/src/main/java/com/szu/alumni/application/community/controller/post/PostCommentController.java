@@ -80,10 +80,10 @@ public class PostCommentController {
      * 点赞评论
      * @return 操作结果
      */
-    @PostMapping("/comments/like")
+    @PostMapping("/comments/{commentId}/like")
     @RequirePermission("post:comment:like")
     @Operation(summary = "点赞评论", description = "对评论进行点赞")
-    public Result<Boolean> likeComment(@RequestBody Long commentId) {
+    public Result<Boolean> likeComment(@PathVariable Long commentId) {
         return Result.success(postCommentService.likeComment(commentId));
     }
 
@@ -91,10 +91,10 @@ public class PostCommentController {
      * 取消点赞
      * @return 操作结果
      */
-    @DeleteMapping("/comments/like")
+    @DeleteMapping("/comments/{commentId}/like")
     @RequirePermission("post:comment:unlike")
     @Operation(summary = "取消点赞", description = "取消对评论的点赞")
-    public Result<Boolean> unlikeComment(@RequestBody Long commentId) {
+    public Result<Boolean> unlikeComment(@PathVariable Long commentId) {
         return Result.success(postCommentService.unlikeComment(commentId));
     }
 
