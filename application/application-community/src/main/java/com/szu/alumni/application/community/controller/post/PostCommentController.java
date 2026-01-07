@@ -91,7 +91,7 @@ public class PostCommentController {
      * 取消点赞
      * @return 操作结果
      */
-    @DeleteMapping("/comments/{commentId}/like")
+    @DeleteMapping("/comments/{commentId}/unlike")
     @RequirePermission("post:comment:unlike")
     @Operation(summary = "取消点赞", description = "取消对评论的点赞")
     public Result<Boolean> unlikeComment(@PathVariable Long commentId) {
