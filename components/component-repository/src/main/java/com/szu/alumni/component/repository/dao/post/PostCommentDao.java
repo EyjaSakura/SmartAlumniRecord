@@ -119,5 +119,20 @@ public interface PostCommentDao extends IService<PostCommentEntity> {
      * @return  置顶评论
      */
     PostCommentEntity existsTopComment(Long postId);
+
+    /**
+     *  更新评论回复数
+     * @param commentId  评论ID
+     * @param increment  回复数变化量
+     */
+    Boolean updateReplyCount(Long commentId, Integer increment);
+
+    /**
+     *  更新评论热度
+     * @param commentId   评论ID
+     * @param hotScore    热度分
+     * @return
+     */
+    Boolean updateHotScore(Long commentId, Double hotScore);
 }
 
