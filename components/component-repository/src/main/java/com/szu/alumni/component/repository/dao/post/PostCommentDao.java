@@ -3,6 +3,7 @@ package com.szu.alumni.component.repository.dao.post;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.szu.alumni.component.common.entity.post.PostCommentEntity;
+import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
@@ -111,5 +112,12 @@ public interface PostCommentDao extends IService<PostCommentEntity> {
      * @param rootId  一级评论ID
      */
     Boolean increaseReplyCount(Long rootId);
+
+    /**
+     *  获取某个帖子的置顶评论
+     * @param postId  帖子ID
+     * @return  置顶评论
+     */
+    PostCommentEntity existsTopComment(Long postId);
 }
 

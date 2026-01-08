@@ -157,5 +157,19 @@ public class PostCommentDaoImpl extends ServiceImpl<PostCommentMapper, PostComme
                 .setSql("reply_count = reply_count + 1")
                 .update();
     }
+
+    /**
+     * 获取某个帖子的置顶评论
+     *
+     * @param postId 帖子ID
+     * @return 置顶评论
+     */
+    @Override
+    public PostCommentEntity existsTopComment(Long postId) {
+        return lambdaQuery()
+                .eq(PostCommentEntity::getPostId, postId)
+                .eq(PostCommentEntity::getHotScore,Double.MAX_VALUE)
+                .one();
+    }
 }
 

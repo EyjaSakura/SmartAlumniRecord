@@ -94,6 +94,8 @@ public enum ResultCode {
     COMMENT_PARENT_MUST_BE_TOP_LEVEL(1131, "只能回复顶级评论"),
     COMMENT_CONTENT_EMPTY(1132, "评论内容不能为空"),
     COMMENT_IMAGES_EXCEED_LIMIT(1133, "评论图片最多3张"),
+    COMMENT_CANNOT_TOP(1134,"无置顶权限"),
+    COMMENT_TOP_LEVEL_ONLY(1135,"只能置顶一级评论"),
 
     // 地图位置错误
     LOCATION_NOT_FOUND(1200, "位置信息不存在"),
