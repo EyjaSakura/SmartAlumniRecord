@@ -12,6 +12,7 @@ import com.szu.alumni.component.common.dto.post.response.TopCommentResponse;
 import com.szu.alumni.component.common.entity.post.PostCommentEntity;
 import com.szu.alumni.component.common.entity.post.PostCommentLikeEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
+import com.szu.alumni.component.kafka.post.producer.CommentKafkaProducer;
 import com.szu.alumni.component.repository.dao.post.PostCommentDao;
 import com.szu.alumni.component.repository.dao.post.PostCommentLikeDao;
 import com.szu.alumni.component.repository.dao.post.PostDao;
@@ -47,6 +48,7 @@ public class PostCommentServiceImpl implements PostCommentService {
     private final PostCommentLikeDao postCommentLikeDao;
     private final RedisClient redisClient;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
+    private final CommentKafkaProducer commentKafkaProducer;
 
     private final HotScoreUtil hotScoreUtil;
 
@@ -255,22 +257,20 @@ public class PostCommentServiceImpl implements PostCommentService {
         AssertUtil.isTrue(saved, ResultCode.COMMENT_SAVE_ERROR);
 
         // 更新一级评论的回复数
-        postCommentDao.increaseReplyCount(rootId);
+        commentKafkaProducer.sendCommentReplyCountMessage(rootId, 1);
 
         // 更新父评论的回复数
         if(!parentId.equals(rootId))
-            postCommentDao.increaseReplyCount(parentId);
+            commentKafkaProducer.sendCommentReplyCountMessage(parentId, 1);
 
         // 更新帖子的评论数（如果是顶级评论）
         postDao.increaseCommentCount(postId);
 
-        // 更新一级评论热度分 避免每次更新
+        // 更新一级评论热度分 减少更新频率避免每次更新
         if(rootComment.getReplyCount() % 5 == 0){
             // 不准确更新热度分
             Double hotScore = hotScoreUtil.calculateHotScore(rootComment.getLikeCount(), rootComment.getReplyCount(), rootComment.getCreateTime());
-            rootComment.setHotScore(hotScore);
-            postCommentDao.updateById(rootComment);
-            log.info("更新一级评论热度分：commentId={}, hotScore={}", rootComment.getId(), hotScore);
+            commentKafkaProducer.sendCommentHotScoreMessage(rootId,hotScore);
         }
 
         // 记录日志
@@ -308,9 +308,7 @@ public class PostCommentServiceImpl implements PostCommentService {
         if(comment.getRootId() == 0 && comment.getLikeCount() % 10 == 0){
             // 不准确更新热度分
             Double hotScore = hotScoreUtil.calculateHotScore(comment.getLikeCount(), comment.getReplyCount(), comment.getCreateTime());
-            comment.setHotScore(hotScore);
-            postCommentDao.updateById(comment);
-            log.info("更新一级评论热度分：commentId={}, hotScore={}", comment.getId(), hotScore);
+            commentKafkaProducer.sendCommentHotScoreMessage(commentId,hotScore);
         }
 
         // 记录日志

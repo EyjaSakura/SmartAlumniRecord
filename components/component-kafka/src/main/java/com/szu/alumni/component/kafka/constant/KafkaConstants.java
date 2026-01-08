@@ -21,5 +21,16 @@ public class KafkaConstants {
      * 待同步浏览标记集合（Set类型）
      */
     public static final String KAFKA_PENDING_SYNC_VIEW = KAFKA_PENDING_SYNC_PREFIX + "view";
+
+    /**
+     * 待同步评论回复数标记集合（Set类型）
+     */
+    public static final String KAFKA_PENDING_SYNC_REPLY_COUNT = KAFKA_PENDING_SYNC_PREFIX + "comment-reply";
+
+    /**
+     * 待同步评论热度分计算标记集合（Set类型）
+     */
+    public static final String KAFKA_PENDING_SYNC_COMMENT_HOT_SCORE = KAFKA_PENDING_SYNC_PREFIX + "comment-hot-score";
+
 }
 

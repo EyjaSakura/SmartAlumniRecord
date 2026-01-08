@@ -171,5 +171,34 @@ public class PostCommentDaoImpl extends ServiceImpl<PostCommentMapper, PostComme
                 .eq(PostCommentEntity::getHotScore,Double.MAX_VALUE)
                 .one();
     }
+
+    /**
+     * 更新评论回复数
+     *
+     * @param commentId 评论ID
+     * @param increment 回复数变化量
+     */
+    @Override
+    public Boolean updateReplyCount(Long commentId, Integer increment) {
+        return lambdaUpdate()
+                .eq(PostCommentEntity::getId, commentId)
+                .setSql("reply_count = reply_count + " + increment)
+                .update();
+    }
+
+    /**
+     * 更新评论热度
+     *
+     * @param commentId 评论ID
+     * @param hotScore  热度分
+     * @return
+     */
+    @Override
+    public Boolean updateHotScore(Long commentId, Double hotScore) {
+        return lambdaUpdate()
+                .eq(PostCommentEntity::getId, commentId)
+                .setSql("hot_score = " + hotScore)
+                .update();
+    }
 }
 
