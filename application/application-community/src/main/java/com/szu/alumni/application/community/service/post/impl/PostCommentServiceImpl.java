@@ -215,9 +215,9 @@ public class PostCommentServiceImpl implements PostCommentService {
 
         // 获取一级评论ID
         Long rootId = request.getRootId();
-
+        PostCommentEntity rootComment = postCommentDao.getById(rootId);
         // 验证一级评论是否存在
-        AssertUtil.notNull(postCommentDao.getById(rootId), ResultCode.COMMENT_NOT_FOUND);
+        AssertUtil.notNull(rootComment, ResultCode.COMMENT_NOT_FOUND);
 
         // 获取父级评论ID
         Long parentId = request.getParentId();
@@ -264,6 +264,14 @@ public class PostCommentServiceImpl implements PostCommentService {
         // 更新帖子的评论数（如果是顶级评论）
         postDao.increaseCommentCount(postId);
 
+        // 更新一级评论热度分 避免每次更新
+        if(rootComment.getReplyCount() % 5 == 0){
+            // 不准确更新热度分
+            Double hotScore = hotScoreUtil.calculateHotScore(rootComment.getLikeCount(), rootComment.getReplyCount(), rootComment.getCreateTime());
+            rootComment.setHotScore(hotScore);
+            postCommentDao.updateById(rootComment);
+            log.info("更新一级评论热度分：commentId={}, hotScore={}", rootComment.getId(), hotScore);
+        }
 
         // 记录日志
         log.info("评论发布成功：commentId={}, postId={}, userId={}, parentId={}",
@@ -295,6 +303,15 @@ public class PostCommentServiceImpl implements PostCommentService {
         // 增加评论点赞数
         boolean increased = postCommentDao.increaseLikeCount(commentId);
         AssertUtil.isTrue(increased, ResultCode.COMMENT_LIKE_ERROR);
+
+        // 若为一级评论，更新热度分 避免每次更新
+        if(comment.getRootId() == 0 && comment.getLikeCount() % 10 == 0){
+            // 不准确更新热度分
+            Double hotScore = hotScoreUtil.calculateHotScore(comment.getLikeCount(), comment.getReplyCount(), comment.getCreateTime());
+            comment.setHotScore(hotScore);
+            postCommentDao.updateById(comment);
+            log.info("更新一级评论热度分：commentId={}, hotScore={}", comment.getId(), hotScore);
+        }
 
         // 记录日志
         log.info("评论点赞成功：commentId={}, userId={}", commentId, userId);
