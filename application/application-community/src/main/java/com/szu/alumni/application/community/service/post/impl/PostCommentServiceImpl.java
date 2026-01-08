@@ -6,10 +6,7 @@ import com.szu.alumni.application.community.service.post.PostCommentService;
 import com.szu.alumni.application.community.util.HotScoreUtil;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.dto.post.request.ReplyCommentPageRequest;
-import com.szu.alumni.component.common.dto.post.request.ReplyCommentPublishRequest;
-import com.szu.alumni.component.common.dto.post.request.TopCommentPublishRequest;
-import com.szu.alumni.component.common.dto.post.request.TopCommentPageRequest;
+import com.szu.alumni.component.common.dto.post.request.*;
 import com.szu.alumni.component.common.dto.post.response.ReplyCommentResponse;
 import com.szu.alumni.component.common.dto.post.response.TopCommentResponse;
 import com.szu.alumni.component.common.entity.post.PostCommentEntity;
@@ -331,6 +328,61 @@ public class PostCommentServiceImpl implements PostCommentService {
         log.info("取消评论点赞成功：commentId={}, userId={}", commentId, userId);
         return true;
     }
+
+    /**
+     * 置顶评论
+     *
+     * @param request 置顶请求
+     * @return 置顶结果
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean topComment(TopCommentActionRequest request) {
+        // 获取当前用户ID
+        Long userId = UserContextHolder.getUserId();
+        // 判断权限 帖子所有者可置顶
+        AssertUtil.equals(userId, postDao.getById(request.getPostId()).getUserId(), "无置顶权限");
+
+        // 判断评论是否为一级评论
+        PostCommentEntity comment = postCommentDao.getById(request.getCommentId());
+        AssertUtil.notNull(comment, ResultCode.COMMENT_NOT_FOUND);
+        AssertUtil.isTrue(comment.getRootId()==0, ResultCode.COMMENT_TOP_LEVEL_ONLY);
+        // 判断帖子是否已有置顶评论
+        PostCommentEntity existsTopComment = postCommentDao.existsTopComment(request.getPostId());
+        if(existsTopComment != null){
+            // 取消之前置顶
+            existsTopComment.setHotScore(hotScoreUtil.calculateHotScore(existsTopComment.getLikeCount(), existsTopComment.getReplyCount(), existsTopComment.getCreateTime()));
+            postCommentDao.updateById(existsTopComment);
+        }
+        // 置顶新评论
+        comment.setHotScore(TopHotScore);
+        return postCommentDao.updateById(comment);
+    }
+
+    /**
+     * 取消置顶评论
+     *
+     * @param request 取消置顶请求
+     * @return 取消置顶结果
+     */
+    @Override
+    public Boolean cancelTopComment(TopCommentActionRequest request) {
+        // 获取当前用户ID
+        Long userId = UserContextHolder.getUserId();
+        // 获取帖子ID
+        Long postId = request.getPostId();
+        // 获取帖子所有者ID
+        Long ownerId = postDao.getById(postId).getUserId();
+        // 验证权限 帖子所有者可取消置顶
+        AssertUtil.equals(userId, ownerId, "无取消置顶权限");
+
+        // 取消置顶
+        PostCommentEntity comment = postCommentDao.getById(request.getCommentId());
+        comment.setHotScore(hotScoreUtil.calculateHotScore(comment.getLikeCount(), comment.getReplyCount(), comment.getCreateTime()));
+        return postCommentDao.updateById(comment);
+    }
+
+
 
     /**
      * 生成path（Redis原子递增）

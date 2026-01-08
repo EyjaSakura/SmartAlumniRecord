@@ -1,10 +1,7 @@
 package com.szu.alumni.application.community.service.post;
 
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.dto.post.request.ReplyCommentPageRequest;
-import com.szu.alumni.component.common.dto.post.request.ReplyCommentPublishRequest;
-import com.szu.alumni.component.common.dto.post.request.TopCommentPublishRequest;
-import com.szu.alumni.component.common.dto.post.request.TopCommentPageRequest;
+import com.szu.alumni.component.common.dto.post.request.*;
 import com.szu.alumni.component.common.dto.post.response.ReplyCommentResponse;
 import com.szu.alumni.component.common.dto.post.response.TopCommentResponse;
 
@@ -56,5 +53,20 @@ public interface PostCommentService {
      * @param commentId 评论ID
      */
     Boolean unlikeComment(Long commentId);
+
+    /**
+     * 置顶评论
+     * @param request   置顶请求
+     * @return 置顶结果
+     */
+    Boolean topComment(TopCommentActionRequest request);
+
+    /**
+     * 取消置顶评论
+     * @param request  取消置顶请求
+     * @return 取消置顶结果
+     */
+    Boolean cancelTopComment(TopCommentActionRequest  request);
+
 }
 

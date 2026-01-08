@@ -3,15 +3,13 @@ package com.szu.alumni.application.community.controller.post;
 import com.szu.alumni.application.community.service.post.PostCommentService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.dto.post.request.ReplyCommentPageRequest;
-import com.szu.alumni.component.common.dto.post.request.ReplyCommentPublishRequest;
-import com.szu.alumni.component.common.dto.post.request.TopCommentPageRequest;
-import com.szu.alumni.component.common.dto.post.request.TopCommentPublishRequest;
+import com.szu.alumni.component.common.dto.post.request.*;
 import com.szu.alumni.component.common.dto.post.response.ReplyCommentResponse;
 import com.szu.alumni.component.common.dto.post.response.TopCommentResponse;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -96,6 +94,24 @@ public class PostCommentController {
     @Operation(summary = "取消点赞", description = "取消对评论的点赞")
     public Result<Boolean> unlikeComment(@PathVariable Long commentId) {
         return Result.success(postCommentService.unlikeComment(commentId));
+    }
+
+    /**
+     * 置顶评论
+     */
+    @PostMapping("/comments/top")
+    @Operation(summary = "置顶评论", description = "将评论置顶，若已有置顶，则会取消之前置顶 并替换")
+    public Result<Boolean> topComment(@Valid @RequestBody TopCommentActionRequest  request) {
+        return Result.success(postCommentService.topComment(request));
+    }
+
+    /**
+     * 取消置顶评论
+     */
+    @DeleteMapping("/comments/cancelTop")
+    @Operation(summary = "取消置顶评论", description = "将评论取消置顶")
+    public Result<Boolean> cancelTopComment(@Valid @RequestBody TopCommentActionRequest  request) {
+        return Result.success(postCommentService.cancelTopComment(request));
     }
 
 }
