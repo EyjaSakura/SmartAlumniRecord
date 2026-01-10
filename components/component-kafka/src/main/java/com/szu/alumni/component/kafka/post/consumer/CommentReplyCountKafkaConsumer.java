@@ -40,13 +40,13 @@ public class CommentReplyCountKafkaConsumer {
     private final PostCommentDao postCommentDao;
     private final RedisClient redisClient;
 
-    @Value("${post.batch.queue-capacity:10000}")
+    @Value("${comment.batch.queue-capacity:10000}")
     private int queueCapacity;
 
-    @Value("${post.batch.batch-size:500}")
+    @Value("${comment.batch.batch-size:100}")
     private int batchSize;
 
-    @Value("${post.batch.schedule-interval:5}")
+    @Value("${comment.batch.schedule-interval:1}")
     private int scheduleInterval;
 
     private BatchConsumerQueueManager<CommentReplyCountMessage> queueManager;
@@ -73,7 +73,7 @@ public class CommentReplyCountKafkaConsumer {
     }
 
     @KafkaListener(
-            topics = "${post.kafka.topic.comment-reply}",
+            topics = "${comment.kafka.topic.comment-reply}",
             groupId = "${spring.kafka.consumer.group-id}",
             containerFactory = "kafkaListenerContainerFactory"
     )
