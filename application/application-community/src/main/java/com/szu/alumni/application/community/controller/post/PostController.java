@@ -296,5 +296,18 @@ public class PostController {
         // 返回成功响应
         return Result.success();
     }
+
+
+    /**
+     * 布隆过滤器异常失效补偿预留接口
+     */
+//    private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
+//    @GetMapping("/1")
+//    public Result<Void> test() {
+//        // 添加布隆过滤器
+//        boolean add = postDetailCachePenetrationBloomFilter.add(60L);
+//        AssertUtil.isTrue(add, ResultCode.POST_SAVE_ERROR);
+//        return Result.success();
+//    }
 }
 
