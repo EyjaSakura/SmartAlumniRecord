@@ -80,51 +80,23 @@ pipeline {
         }
 
         stage('构建应用服务层') {
-            parallel {
-                stage('构建网关服务') {
-                    steps {
-                        dir("${ROOT_DIR}/application/application-gateway") {
+            steps {
+                script {
+                    def services = [
+                        'application-gateway',
+                        'application-auth',
+                        'application-community',
+                        'application-agent',
+                        'application-manager'
+                    ]
+
+                    // 串行构建（最安全）
+                    services.each { service ->
+                        dir("${ROOT_DIR}/application/${service}") {
                             sh 'mvn clean package -Dmaven.test.skip=true'
+                            sh "mkdir -p ${BUILD_OUTPUT}/${service} && cp target/*.jar ${BUILD_OUTPUT}/${service}/"
                         }
-                        sh 'mkdir -p ${BUILD_OUTPUT}/application-gateway && cp ${ROOT_DIR}/application/application-gateway/target/*.jar ${BUILD_OUTPUT}/application-gateway/'
                     }
-                }
-
-                stage('构建认证服务') {
-                    steps {
-                        dir("${ROOT_DIR}/application/application-auth") {
-                            sh 'mvn clean package -Dmaven.test.skip=true'
-                        }
-                        sh 'mkdir -p ${BUILD_OUTPUT}/application-auth && cp ${ROOT_DIR}/application/application-auth/target/*.jar ${BUILD_OUTPUT}/application-auth/'
-                    }
-                }
-
-                stage('构建社区服务') {
-                    steps {
-                        dir("${ROOT_DIR}/application/application-community") {
-                            sh 'mvn clean package -Dmaven.test.skip=true'
-                        }
-                        sh 'mkdir -p ${BUILD_OUTPUT}/application-community && cp ${ROOT_DIR}/application/application-community/target/*.jar ${BUILD_OUTPUT}/application-community/'
-                    }
-                }
-
-                stage('构建AI服务') {
-                    steps {
-                        dir("${ROOT_DIR}/application/application-agent") {
-                            sh 'mvn clean package -Dmaven.test.skip=true'
-                        }
-                        sh 'mkdir -p ${BUILD_OUTPUT}/application-agent && cp ${ROOT_DIR}/application/application-agent/target/*.jar ${BUILD_OUTPUT}/application-agent/'
-                    }
-                }
-
-                stage('构建管理服务') {
-                    steps {
-                         dir("${ROOT_DIR}/application/application-manager") {
-                             sh 'mvn clean package -Dmaven.test.skip=true'
-                         }
-                         sh 'mkdir -p ${BUILD_OUTPUT}/application-manager && cp ${ROOT_DIR}/application/application-manager/target/*.jar ${BUILD_OUTPUT}/application-manager/'
-                    }
-
                 }
             }
         }
