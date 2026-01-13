@@ -42,5 +42,12 @@ public interface CollegeDao extends IService<CollegeEntity> {
      * @return 学院
      */
     CollegeEntity getOneByCollegeName(String collegeName);
+
+    /**
+     * 根据学院id列表查询学院列表
+     * @param collegeIds 学院id列表
+     * @return 学院列表
+     */
+    List<CollegeEntity> getCollegeListByIds(List<Long> collegeIds);
 }
 

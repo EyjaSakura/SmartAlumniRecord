@@ -85,5 +85,18 @@ public class ClassDaoImpl extends ServiceImpl<ClassMapper, ClassEntity> implemen
                 .like(StrUtil.isNotBlank(request.getMajor()), ClassEntity::getMajor, request.getMajor())
                 .list();
     }
+
+    /**
+     * 根据班级ID列表查询班级列表
+     *
+     * @param classIds 班级ID列表
+     * @return 班级列表
+     */
+    @Override
+    public List<ClassEntity> getClassListByIds(List<Long> classIds) {
+        return lambdaQuery()
+                .in(ClassEntity::getId, classIds)
+                .list();
+    }
 }
 
