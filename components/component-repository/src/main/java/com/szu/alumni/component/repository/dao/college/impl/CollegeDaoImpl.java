@@ -59,5 +59,22 @@ public class CollegeDaoImpl extends ServiceImpl<CollegeMapper, CollegeEntity> im
                 .eq(CollegeEntity::getCollegeName, collegeName)
                 .one();
     }
+
+    /**
+     * 根据学院id列表查询学院列表
+     *
+     * @param collegeIds 学院id列表
+     * @return 学院列表
+     */
+    @Override
+    public List<CollegeEntity> getCollegeListByIds(List<Long> collegeIds) {
+        if (collegeIds == null || collegeIds.isEmpty()) {
+            return List.of(); // 返回空列表
+        }
+
+        return lambdaQuery()
+                .in(CollegeEntity::getId, collegeIds)
+                .list();
+    }
 }
 
