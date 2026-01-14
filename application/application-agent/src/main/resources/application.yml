@@ -1,6 +1,3 @@
-server:
-  port: 9003
-
 spring:
   application:
     name: alumni-agent
@@ -14,6 +11,6 @@ spring:
         server-addr: 49.235.189.33:8848
   config:
     import:
-      - nacos:application-agent.yml
+      - nacos:application.yml
       - nacos:${spring.application.name}.yml
 
