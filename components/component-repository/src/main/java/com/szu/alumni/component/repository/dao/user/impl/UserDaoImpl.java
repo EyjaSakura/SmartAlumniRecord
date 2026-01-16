@@ -74,7 +74,7 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
     @Override
     public List<UserEntity> getListByIds(List<Long> ids) {
         return lambdaQuery()
-                .select(UserEntity::getId, UserEntity::getUserType, UserEntity::getNickname, UserEntity::getAvatar)
+                .select(UserEntity::getId, UserEntity::getUserType, UserEntity::getRealName,UserEntity::getNickname, UserEntity::getAvatar)
                 .in(UserEntity::getId, ids)
                 .list();
     }

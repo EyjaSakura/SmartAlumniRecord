@@ -106,6 +106,15 @@ public enum ResultCode {
     LOCATION_PRIVACY_UPDATE_ERROR(1205, "隐私设置更新失败"),
     LOCATION_ALREADY_EXISTS(1206, "位置信息已存在，请使用更新接口"),
 
+
+    /**
+     * 好友相关错误
+     */
+    FRIENDSHIP_EXIST(1300, "好友关系已存在"),
+    FRIEND_REQUEST_NOT_FOUND(1301, "好友请求不存在"),
+    FRIEND_REQUEST_NOT_YOURS(1302, "好友请求无处理权限"),
+    FRIEND_REQUEST_STATUS_ERROR(1303, "好友请求状态错误"),
+    FRIENDSHIP_NOT_FOUND(1304, "好友关系不存在"),
     /**
      * 数据库错误
      */
