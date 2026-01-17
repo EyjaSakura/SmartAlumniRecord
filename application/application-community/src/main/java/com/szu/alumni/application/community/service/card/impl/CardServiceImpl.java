@@ -2,6 +2,7 @@ package com.szu.alumni.application.community.service.card.impl;
 
 import com.szu.alumni.application.community.service.card.CardService;
 import com.szu.alumni.application.community.service.friend.FriendService;
+import com.szu.alumni.application.community.service.location.LocationService;
 import com.szu.alumni.component.common.dto.card.response.CardResponse;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.repository.dao.user.UserDao;
@@ -26,6 +27,7 @@ public class CardServiceImpl implements CardService {
 
     private final UserDao userDao;
     private final FriendService friendService;
+    private final LocationService locationService;
     /**
      * 获取名片
      *
@@ -51,13 +53,8 @@ public class CardServiceImpl implements CardService {
                 .companyName(user.getCompanyName())
                 .jobTitle(user.getJobTitle())
                 .industry(user.getIndustry())
-                .province(user.getProvince())
-                .city(user.getCity())
-                .district(user.getDistrict())
-                .address(user.getAddress())
-                .longitude(user.getLongitude())
-                .latitude(user.getLatitude())
                 .bio(user.getBio())
+                .location(locationService.getAlumniLocation(userId))
                 .realName(friend? user.getRealName() : null)
                 .email(friend? user.getEmail() : null)
                 .phone(friend? user.getPhone() : null)
