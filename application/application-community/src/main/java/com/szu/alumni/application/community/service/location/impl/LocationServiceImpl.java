@@ -189,6 +189,20 @@ public class LocationServiceImpl implements LocationService {
         return tencentMapClient.searchDistrict(keyword);
     }
 
+    /**
+     * 获取某个校友的位置信息
+     *
+     * @param userId 校友ID
+     */
+    @Override
+    public AlumniLocationResponse getAlumniLocation(Long userId) {
+        LocationEntity location = locationDao.getByUserId(userId);
+        if (location != null) {
+            return BeanUtil.copyProperties(location, AlumniLocationResponse.class);
+        }
+        return null;
+    }
+
     // ================================ 私有方法 ================================
     
     /**

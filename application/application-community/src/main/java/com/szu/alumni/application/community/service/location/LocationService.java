@@ -53,5 +53,11 @@ public interface LocationService {
      * @return 地区信息
      */
     List<DistrictInfo> searchRegion(String keyword);
+
+    /**
+     * 获取某个校友的位置信息
+     * @param userId 校友ID
+     */
+    AlumniLocationResponse getAlumniLocation(Long userId);
 }
 
