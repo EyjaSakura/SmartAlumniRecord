@@ -29,6 +29,9 @@ public class FriendRequestResponse {
     @Schema(description = "发送方真实姓名")
     private String senderRealName;
 
+    @Schema(description = "发送方头像")
+    private String senderAvatar;
+
     @Schema(description = "接收方ID")
     private Long receiverId;
 

@@ -61,12 +61,21 @@ public class FriendServiceImpl implements FriendService {
 
         Page<FriendRequestEntity> requests = friendRequestDao.getRequestByReceiverId(request, userId);
 
+        // 提取发起用户ID列表
+        Set<Long> senderIds = requests.getRecords().stream()
+                .map(FriendRequestEntity::getSenderId)
+                .collect(Collectors.toSet());
+
+        // 将用户信息转换为Map，方便后续查找
+        Map<Long, UserEntity> senderMap = getUserMap(senderIds);
+
         // 转换为响应参数
         List<FriendRequestResponse> responses = requests.getRecords().stream().map(one -> {
             return FriendRequestResponse.builder()
                     .id(one.getId())
                     .senderId(one.getSenderId())
                     .senderRealName(one.getSenderRealName())
+                    .senderAvatar(senderMap.get(one.getSenderId()).getAvatar())
                     .receiverId(one.getReceiverId())
                     .message(one.getMessage())
                     .requestStatus(one.getRequestStatus())
@@ -91,20 +100,12 @@ public class FriendServiceImpl implements FriendService {
             return List.of();
 
         // 提取好友ID列表
-        List<Long> friendIds = friendList.stream()
+        Set<Long> friendIds = friendList.stream()
                 .map(FriendshipEntity::getFriendId)
-                .distinct()
-                .collect(Collectors.toList());
-
-        List<UserEntity> friend = userDao.getListByIds(friendIds);
+                .collect(Collectors.toSet());
 
         // 将用户信息转换为Map，方便后续查找
-        Map<Long, UserEntity> friendMap = friend.stream()
-                .collect(Collectors.toMap(
-                        UserEntity::getId,
-                        Function.identity(),
-                        (existing, replacement) -> existing // 如果有重复key，保留原有值
-                ));
+        Map<Long, UserEntity> friendMap = getUserMap(friendIds);
 
         // 构建FriendResponse列表
         List<FriendResponse> friendResponses = friendList.stream()
@@ -242,6 +243,25 @@ public class FriendServiceImpl implements FriendService {
     public Boolean isFriend(Long userId, Long friendId) {
         FriendshipEntity ship = friendshipDao.getShip(userId, friendId);
         return ship != null;
+    }
+
+    /**
+     * 批量获取用户信息Map
+     *
+     * @param userIds 用户ID集合
+     * @return 用户信息Map
+     */
+    private Map<Long, UserEntity> getUserMap(Set<Long> userIds) {
+        if (CollUtil.isEmpty(userIds)) {
+            return Collections.emptyMap();
+        }
+
+        // 批量查询用户信息
+        List<UserEntity> users = userDao.getListByIds(new ArrayList<>(userIds));
+
+        // 转换为Map
+        return users.stream()
+                .collect(Collectors.toMap(UserEntity::getId, user -> user));
     }
 
     /**
