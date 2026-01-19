@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.post.response;
 
+import com.szu.alumni.component.common.entity.post.PostTemplateFieldOptionEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -41,4 +42,21 @@ public class FieldOptionResponse implements Serializable {
 
     @Schema(description = "是否启用", example = "true")
     private Boolean isEnabled;
+
+    /**
+     * 从实体转换
+     * 
+     * @param entity 字段选项实体
+     * @return 字段选项响应
+     */
+    public static FieldOptionResponse from(PostTemplateFieldOptionEntity entity) {
+        return FieldOptionResponse.builder()
+                .id(entity.getId())
+                .value(entity.getOptionValue())
+                .label(entity.getOptionLabel())
+                .icon(entity.getOptionIcon())
+                .sortOrder(entity.getSortOrder())
+                .isEnabled(entity.getIsEnabled())
+                .build();
+    }
 }

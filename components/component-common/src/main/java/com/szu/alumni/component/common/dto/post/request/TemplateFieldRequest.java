@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.post.request;
 
+import com.szu.alumni.component.common.enums.FieldTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -42,8 +43,8 @@ public class TemplateFieldRequest implements Serializable {
     private String fieldName;
 
     @Schema(description = "字段类型", example = "NUMBER", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank(message = "字段类型不能为空")
-    private String fieldType;
+    @NotNull(message = "字段类型不能为空")
+    private FieldTypeEnum fieldType;
 
     @Schema(description = "是否必填", example = "false")
     @Builder.Default
@@ -54,9 +55,6 @@ public class TemplateFieldRequest implements Serializable {
 
     @Schema(description = "占位提示文本", example = "请输入价格")
     private String placeholder;
-
-    @Schema(description = "验证规则（JSON格式）", example = "{\"min\": 0, \"max\": 999999}")
-    private String validationRule;
 
     @Schema(description = "排序号", example = "1")
     @NotNull(message = "排序号不能为空")

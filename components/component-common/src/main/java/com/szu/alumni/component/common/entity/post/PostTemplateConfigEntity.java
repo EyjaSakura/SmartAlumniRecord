@@ -1,6 +1,7 @@
 package com.szu.alumni.component.common.entity.post;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.szu.alumni.component.common.dto.post.request.TemplateConfigRequest;
 import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -43,4 +44,15 @@ public class PostTemplateConfigEntity extends BaseEntity {
 
     @Schema(description = "是否启用", example = "true")
     private Boolean isEnabled;
+
+    public static PostTemplateConfigEntity from(TemplateConfigRequest request) {
+        return PostTemplateConfigEntity.builder()
+                .templateCode(request.getTemplateCode())
+                .templateName(request.getTemplateName())
+                .templateIcon(request.getTemplateIcon())
+                .templateDesc(request.getTemplateDesc())
+                .sortOrder(request.getSortOrder())
+                .isEnabled(request.getIsEnabled())
+                .build();
+    }
 }

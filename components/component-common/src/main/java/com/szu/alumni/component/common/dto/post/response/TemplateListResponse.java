@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.post.response;
 
+import com.szu.alumni.component.common.entity.post.PostTemplateConfigEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -44,4 +45,21 @@ public class TemplateListResponse implements Serializable {
 
     @Schema(description = "是否启用", example = "true")
     private Boolean isEnabled;
+
+    /**
+     * 转换
+     * @param entity 实体
+     * @return 响应
+     */
+    public static TemplateListResponse from(PostTemplateConfigEntity entity) {
+        return TemplateListResponse.builder()
+                .id(entity.getId())
+                .templateCode(entity.getTemplateCode())
+                .templateName(entity.getTemplateName())
+                .templateIcon(entity.getTemplateIcon())
+                .templateDesc(entity.getTemplateDesc())
+                .sortOrder(entity.getSortOrder())
+                .isEnabled(entity.getIsEnabled())
+                .build();
+    }
 }

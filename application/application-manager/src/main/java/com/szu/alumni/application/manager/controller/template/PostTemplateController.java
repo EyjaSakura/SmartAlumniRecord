@@ -130,7 +130,7 @@ public class PostTemplateController {
         postTemplateService.updateTemplate(id, request);
         
         // 返回成功响应
-        return Result.success("模板更新成功");
+        return Result.success();
     }
 
     /**
@@ -152,7 +152,7 @@ public class PostTemplateController {
         postTemplateService.deleteTemplate(id);
         
         // 返回成功响应
-        return Result.success("模板删除成功");
+        return Result.success();
     }
 
     /**
@@ -177,7 +177,7 @@ public class PostTemplateController {
         postTemplateService.toggleTemplateStatus(id, enabled);
         
         // 返回成功响应
-        return Result.success(enabled ? "模板已启用" : "模板已禁用");
+        return Result.success();
     }
 
     // ================== 模板字段管理 ==================
@@ -223,7 +223,7 @@ public class PostTemplateController {
         postTemplateService.updateTemplateField(id, request);
         
         // 返回成功响应
-        return Result.success("字段更新成功");
+        return Result.success();
     }
 
     /**
@@ -245,7 +245,7 @@ public class PostTemplateController {
         postTemplateService.deleteTemplateField(id);
         
         // 返回成功响应
-        return Result.success("字段删除成功");
+        return Result.success();
     }
 
     /**
@@ -270,7 +270,7 @@ public class PostTemplateController {
         postTemplateService.toggleTemplateFieldStatus(id, enabled);
         
         // 返回成功响应
-        return Result.success(enabled ? "字段已启用" : "字段已禁用");
+        return Result.success();
     }
 
     // ================== 字段选项管理 ==================
@@ -337,7 +337,7 @@ public class PostTemplateController {
         postTemplateService.updateFieldOption(id, request);
         
         // 返回成功响应
-        return Result.success("选项更新成功");
+        return Result.success();
     }
 
     /**
@@ -359,7 +359,7 @@ public class PostTemplateController {
         postTemplateService.deleteFieldOption(id);
         
         // 返回成功响应
-        return Result.success("选项删除成功");
+        return Result.success();
     }
 
     /**
@@ -384,6 +384,6 @@ public class PostTemplateController {
         postTemplateService.toggleFieldOptionStatus(id, enabled);
         
         // 返回成功响应
-        return Result.success(enabled ? "选项已启用" : "选项已禁用");
+        return Result.success();
     }
 }

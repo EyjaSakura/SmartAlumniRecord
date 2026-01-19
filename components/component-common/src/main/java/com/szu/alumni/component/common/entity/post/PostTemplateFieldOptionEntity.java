@@ -1,6 +1,7 @@
 package com.szu.alumni.component.common.entity.post;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.szu.alumni.component.common.dto.post.request.TemplateFieldOptionRequest;
 import com.szu.alumni.component.common.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -43,4 +44,21 @@ public class PostTemplateFieldOptionEntity extends BaseEntity {
 
     @Schema(description = "是否启用", example = "true")
     private Boolean isEnabled;
+
+    /**
+     * 从请求转换为实体
+     * 
+     * @param request 字段选项请求
+     * @return 字段选项实体
+     */
+    public static PostTemplateFieldOptionEntity from(TemplateFieldOptionRequest request) {
+        return PostTemplateFieldOptionEntity.builder()
+                .optionGroup(request.getOptionGroup())
+                .optionValue(request.getOptionValue())
+                .optionLabel(request.getOptionLabel())
+                .optionIcon(request.getOptionIcon())
+                .sortOrder(request.getSortOrder())
+                .isEnabled(request.getIsEnabled())
+                .build();
+    }
 }

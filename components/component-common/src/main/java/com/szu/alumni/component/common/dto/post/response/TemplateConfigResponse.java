@@ -1,5 +1,6 @@
 package com.szu.alumni.component.common.dto.post.response;
 
+import com.szu.alumni.component.common.entity.post.PostTemplateConfigEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -48,4 +49,42 @@ public class TemplateConfigResponse implements Serializable {
 
     @Schema(description = "字段列表")
     private List<TemplateFieldResponse> fields;
+
+    /**
+     * 从实体转换（不包含字段列表）
+     * 
+     * @param entity 模板配置实体
+     * @return 模板配置响应
+     */
+    public static TemplateConfigResponse from(PostTemplateConfigEntity entity) {
+        return TemplateConfigResponse.builder()
+                .id(entity.getId())
+                .templateCode(entity.getTemplateCode())
+                .templateName(entity.getTemplateName())
+                .templateIcon(entity.getTemplateIcon())
+                .templateDesc(entity.getTemplateDesc())
+                .sortOrder(entity.getSortOrder())
+                .isEnabled(entity.getIsEnabled())
+                .build();
+    }
+
+    /**
+     * 从实体转换（包含字段列表）
+     * 
+     * @param entity 模板配置实体
+     * @param fields 字段列表
+     * @return 模板配置响应
+     */
+    public static TemplateConfigResponse from(PostTemplateConfigEntity entity, List<TemplateFieldResponse> fields) {
+        return TemplateConfigResponse.builder()
+                .id(entity.getId())
+                .templateCode(entity.getTemplateCode())
+                .templateName(entity.getTemplateName())
+                .templateIcon(entity.getTemplateIcon())
+                .templateDesc(entity.getTemplateDesc())
+                .sortOrder(entity.getSortOrder())
+                .isEnabled(entity.getIsEnabled())
+                .fields(fields)
+                .build();
+    }
 }

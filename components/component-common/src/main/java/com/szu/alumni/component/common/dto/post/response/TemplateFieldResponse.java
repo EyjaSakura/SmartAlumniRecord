@@ -1,5 +1,7 @@
 package com.szu.alumni.component.common.dto.post.response;
 
+import com.szu.alumni.component.common.entity.post.PostTemplateFieldEntity;
+import com.szu.alumni.component.common.enums.FieldTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,7 +11,6 @@ import lombok.NoArgsConstructor;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 模板字段响应
@@ -36,7 +37,7 @@ public class TemplateFieldResponse implements Serializable {
     private String fieldName;
 
     @Schema(description = "字段类型", example = "NUMBER")
-    private String fieldType;
+    private FieldTypeEnum fieldType;
 
     @Schema(description = "是否必填", example = "true")
     private Boolean isRequired;
@@ -56,6 +57,45 @@ public class TemplateFieldResponse implements Serializable {
     @Schema(description = "选项列表（用于下拉框、单选框）")
     private List<FieldOptionResponse> options;
 
-    @Schema(description = "验证规则")
-    private Map<String, Object> validationRule;
+    /**
+     * 从实体转换（不包含选项）
+     * 
+     * @param entity 模板字段实体
+     * @return 模板字段响应
+     */
+    public static TemplateFieldResponse from(PostTemplateFieldEntity entity) {
+        return TemplateFieldResponse.builder()
+                .id(entity.getId())
+                .fieldCode(entity.getFieldCode())
+                .fieldName(entity.getFieldName())
+                .fieldType(entity.getFieldType())
+                .isRequired(entity.getIsRequired())
+                .defaultValue(entity.getDefaultValue())
+                .placeholder(entity.getPlaceholder())
+                .sortOrder(entity.getSortOrder())
+                .isEnabled(entity.getIsEnabled())
+                .build();
+    }
+
+    /**
+     * 从实体转换（包含选项）
+     * 
+     * @param entity 模板字段实体
+     * @param options 选项列表
+     * @return 模板字段响应
+     */
+    public static TemplateFieldResponse from(PostTemplateFieldEntity entity, List<FieldOptionResponse> options) {
+        return TemplateFieldResponse.builder()
+                .id(entity.getId())
+                .fieldCode(entity.getFieldCode())
+                .fieldName(entity.getFieldName())
+                .fieldType(entity.getFieldType())
+                .isRequired(entity.getIsRequired())
+                .defaultValue(entity.getDefaultValue())
+                .placeholder(entity.getPlaceholder())
+                .sortOrder(entity.getSortOrder())
+                .isEnabled(entity.getIsEnabled())
+                .options(options)
+                .build();
+    }
 }
