@@ -186,6 +186,10 @@ public class FriendServiceImpl implements FriendService {
 
         // 处理接收结果，保存好友关系(双向)
         if(request.getRequestStatus().equals(FriendRequestStatusEnum.ACCEPTED.getCode())) {
+            // 检测是否已存在好友关系
+            FriendshipEntity existShip = friendshipDao.getShip(userId, requestEntity.getSenderId());
+            if(existShip != null)
+                return true;
             // 保存接收者与发送者的好友关系
             FriendshipEntity friendship1 = FriendshipEntity.builder()
                     .userId(userId)  // 接收者ID
