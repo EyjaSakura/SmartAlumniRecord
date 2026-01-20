@@ -39,7 +39,7 @@ public class TemplateFieldRequest implements Serializable {
     @NotBlank(message = "字段名称不能为空")
     private String fieldName;
 
-    @Schema(description = "字段类型", example = "NUMBER", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "字段类型", example = "TEXT", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "字段类型不能为空")
     private FieldTypeEnum fieldType;
 

@@ -180,6 +180,10 @@ public class PostTemplateServiceImpl implements PostTemplateService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createTemplateField(TemplateFieldRequest request) {
+        // 检查模板是否存在
+        boolean existsByTemplateCode = postTemplateConfigDao.existsByTemplateCode(request.getTemplateCode());
+        AssertUtil.isTrue(existsByTemplateCode, ResultCode.TEMPLATE_NOT_FOUND);
+
         // 调用DAO检查字段编码是否已存在
         boolean exists = postTemplateFieldDao.existsByTemplateCodeAndFieldCode(
                 request.getTemplateCode(), request.getFieldCode());
@@ -204,6 +208,10 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         // 调用DAO查询字段是否存在
         PostTemplateFieldEntity field = postTemplateFieldDao.getById(id);
         AssertUtil.notNull(field, ResultCode.TEMPLATE_FIELD_NOT_FOUND);
+
+        // 检查模板是否存在
+        boolean existsByTemplateCode = postTemplateConfigDao.existsByTemplateCode(request.getTemplateCode());
+        AssertUtil.isTrue(existsByTemplateCode, ResultCode.TEMPLATE_NOT_FOUND);
 
         // 如果修改了字段编码，调用DAO检查新编码是否已存在
         if (!field.getFieldCode().equals(request.getFieldCode())) {
