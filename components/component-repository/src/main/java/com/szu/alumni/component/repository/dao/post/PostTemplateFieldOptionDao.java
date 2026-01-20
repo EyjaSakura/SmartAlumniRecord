@@ -47,4 +47,20 @@ public interface PostTemplateFieldOptionDao extends IService<PostTemplateFieldOp
      * @return 是否存在
      */
     boolean existsByOptionGroupAndValueExcludeId(String optionGroup, String optionValue, Long excludeId);
+
+    /**
+     * 根据选项分组删除所有选项
+     * 
+     * @param optionGroup 选项分组
+     * @return 删除的数量
+     */
+    int deleteByOptionGroup(String optionGroup);
+
+    /**
+     * 批量删除多个选项分组的所有选项
+     * 
+     * @param optionGroups 选项分组列表
+     * @return 删除的数量
+     */
+    int deleteByOptionGroups(List<String> optionGroups);
 }

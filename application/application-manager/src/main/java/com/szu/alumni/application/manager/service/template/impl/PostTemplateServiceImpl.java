@@ -69,9 +69,10 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         List<PostTemplateFieldEntity> fields = postTemplateFieldDao.listByTemplateCodeOrderBySortOrder(templateCode);
 
         // 收集所有需要选项的字段的 optionGroup（避免N+1查询）
+        // 字段编码与选项组名称精确对应
         List<String> optionGroups = fields.stream()
                 .filter(field -> field.getFieldType() != null && field.getFieldType().needOptions())
-                .map(field -> inferOptionGroup(field.getFieldCode()))
+                .map(PostTemplateFieldEntity::getFieldCode)
                 .distinct()
                 .toList();
 
@@ -137,9 +138,18 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         PostTemplateConfigEntity template = postTemplateConfigDao.getById(id);
         AssertUtil.notNull(template, ResultCode.TEMPLATE_NOT_FOUND);
 
-        // 调用DAO检查是否有关联的字段 TODO:链式删除
-        long fieldCount = postTemplateFieldDao.countByTemplateCode(template.getTemplateCode());
-        AssertUtil.isTrue(fieldCount == 0, ResultCode.TEMPLATE_HAS_FIELDS);
+        // 级联删除：先查询模板下的所有字段编码
+        List<String> fieldCodes = postTemplateFieldDao.listFieldCodesByTemplateCode(template.getTemplateCode());
+
+        // 删除字段对应的所有选项（字段编码与选项组精确对应）
+        if (!fieldCodes.isEmpty()) {
+            postTemplateFieldOptionDao.deleteByOptionGroups(fieldCodes);
+            log.info("级联删除字段选项：templateCode={}, optionGroups={}", template.getTemplateCode(), fieldCodes);
+        }
+
+        // 删除模板下的所有字段
+        postTemplateFieldDao.deleteByTemplateCode(template.getTemplateCode());
+        log.info("级联删除模板字段：templateCode={}", template.getTemplateCode());
 
         // 删除模板
         boolean removed = postTemplateConfigDao.removeById(id);
@@ -218,6 +228,12 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         // 调用DAO查询字段是否存在
         PostTemplateFieldEntity field = postTemplateFieldDao.getById(id);
         AssertUtil.notNull(field, ResultCode.TEMPLATE_FIELD_NOT_FOUND);
+
+        // 如果是SELECT类型字段，级联删除对应的选项（字段编码与选项组精确对应）
+        if (field.getFieldType() != null && field.getFieldType().needOptions()) {
+            postTemplateFieldOptionDao.deleteByOptionGroup(field.getFieldCode());
+            log.info("级联删除字段选项：fieldCode={}, optionGroup={}", field.getFieldCode(), field.getFieldCode());
+        }
 
         // 删除字段
         boolean removed = postTemplateFieldDao.removeById(id);
@@ -374,11 +390,8 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         boolean needOptions = entity.getFieldType() != null && entity.getFieldType().needOptions();
 
         if (needOptions) {
-            // 根据字段编码推断选项组名称
-            String optionGroup = inferOptionGroup(entity.getFieldCode());
-            
-            // 从 Map 中获取选项列表
-            List<FieldOptionResponse> options = optionsMap.getOrDefault(optionGroup, List.of());
+            // 字段编码与选项组名称精确对应，直接使用字段编码作为选项组名称
+            List<FieldOptionResponse> options = optionsMap.getOrDefault(entity.getFieldCode(), List.of());
             
             // 返回包含选项的响应
             return TemplateFieldResponse.from(entity, options);
@@ -386,24 +399,5 @@ public class PostTemplateServiceImpl implements PostTemplateService {
 
         // 不需要选项，直接转换
         return TemplateFieldResponse.from(entity);
-    }
-
-    /**
-     * 根据字段编码推断选项组名称
-     * 规则：大多数字段编码与选项组名称一致
-     * 特殊映射：category -> marketCategory（闲置集市的分类）
-     * 
-     * @param fieldCode 字段编码
-     * @return 选项组名称
-     */
-    private String inferOptionGroup(String fieldCode) {
-        // 特殊映射规则
-        return switch (fieldCode) {
-            case "category" -> "marketCategory";  // 商品分类
-            case "condition" -> "itemCondition";  // 成色描述
-            case "itemCategory" -> "itemCategory"; // 物品类别
-            case "genderRequirement" -> "gender"; // 性别要求
-            default -> fieldCode;  // 默认与字段编码一致
-        };
     }
 }

@@ -46,4 +46,20 @@ public interface PostTemplateFieldDao extends IService<PostTemplateFieldEntity> 
      * @return 是否存在
      */
     boolean existsByTemplateCodeAndFieldCodeExcludeId(String templateCode, String fieldCode, Long excludeId);
+
+    /**
+     * 根据模板编码删除所有字段
+     * 
+     * @param templateCode 模板编码
+     * @return 删除的数量
+     */
+    int deleteByTemplateCode(String templateCode);
+
+    /**
+     * 根据模板编码查询所有字段编码（用于级联删除选项）
+     * 
+     * @param templateCode 模板编码
+     * @return 字段编码列表
+     */
+    List<String> listFieldCodesByTemplateCode(String templateCode);
 }

@@ -49,4 +49,21 @@ public class PostTemplateFieldDaoImpl extends ServiceImpl<PostTemplateFieldMappe
                 .ne(PostTemplateFieldEntity::getId, excludeId)
                 .count() > 0;
     }
+
+    @Override
+    public int deleteByTemplateCode(String templateCode) {
+        return lambdaUpdate()
+                .eq(PostTemplateFieldEntity::getTemplateCode, templateCode)
+                .remove() ? 1 : 0;
+    }
+
+    @Override
+    public List<String> listFieldCodesByTemplateCode(String templateCode) {
+        return lambdaQuery()
+                .eq(PostTemplateFieldEntity::getTemplateCode, templateCode)
+                .list()
+                .stream()
+                .map(PostTemplateFieldEntity::getFieldCode)
+                .toList();
+    }
 }

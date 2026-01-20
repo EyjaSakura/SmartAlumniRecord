@@ -27,9 +27,6 @@ public class TemplateFieldRequest implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "字段ID（编辑时必填）", example = "1")
-    private Long id;
-
     @Schema(description = "模板编码", example = "MARKET", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank(message = "模板编码不能为空")
     private String templateCode;

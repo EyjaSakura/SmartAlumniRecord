@@ -53,4 +53,21 @@ public class PostTemplateFieldOptionDaoImpl extends ServiceImpl<PostTemplateFiel
                 .ne(PostTemplateFieldOptionEntity::getId, excludeId)
                 .count() > 0;
     }
+
+    @Override
+    public int deleteByOptionGroup(String optionGroup) {
+        return lambdaUpdate()
+                .eq(PostTemplateFieldOptionEntity::getOptionGroup, optionGroup)
+                .remove() ? 1 : 0;
+    }
+
+    @Override
+    public int deleteByOptionGroups(List<String> optionGroups) {
+        if (optionGroups == null || optionGroups.isEmpty()) {
+            return 0;
+        }
+        return lambdaUpdate()
+                .in(PostTemplateFieldOptionEntity::getOptionGroup, optionGroups)
+                .remove() ? 1 : 0;
+    }
 }
