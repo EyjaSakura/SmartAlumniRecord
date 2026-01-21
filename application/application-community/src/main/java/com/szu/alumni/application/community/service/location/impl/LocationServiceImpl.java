@@ -114,9 +114,9 @@ public class LocationServiceImpl implements LocationService {
         }
         
         // 过滤掉当前用户
-        nearbyUserIds = nearbyUserIds.stream()
+        /*nearbyUserIds = nearbyUserIds.stream()
             .filter(id -> !id.equals(userId))
-            .collect(Collectors.toList());
+            .collect(Collectors.toList());*/
         
         // 分页处理
         int start = (request.getPageNum() - 1) * request.getPageSize();
