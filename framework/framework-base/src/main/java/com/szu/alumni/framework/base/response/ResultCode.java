@@ -79,6 +79,7 @@ public enum ResultCode {
     POST_BLOCKED(1199, "帖子被屏蔽"),
     POST_AUDITING(1119, "帖子审核中"),
     POST_DELETED(1120, "帖子已删除"),
+    POST_PUBLISH_FAIL(1124, "帖子发布失败：%s"),
 
     // 评论错误
     COMMENT_NOT_FOUND(1121, "评论不存在"),

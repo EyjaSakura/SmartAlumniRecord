@@ -36,7 +36,7 @@ public class TemplateFieldResponse implements Serializable {
     @Schema(description = "字段名称", example = "价格")
     private String fieldName;
 
-    @Schema(description = "字段类型", example = "NUMBER")
+    @Schema(description = "字段类型", example = "TEXT")
     private FieldTypeEnum fieldType;
 
     @Schema(description = "是否必填", example = "true")

@@ -5,6 +5,7 @@ import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
+import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 
 import java.util.List;
@@ -110,5 +111,7 @@ public interface PostService {
      * @param postId 帖子ID
      */
     void sharePost(Long postId);
+
+    TemplateConfigInfo getTemplateDetail(String templateCode);
 }
 
