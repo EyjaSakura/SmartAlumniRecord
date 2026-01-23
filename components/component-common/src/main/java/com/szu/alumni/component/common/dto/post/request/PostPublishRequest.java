@@ -1,7 +1,7 @@
 package com.szu.alumni.component.common.dto.post.request;
 
+import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
-import com.szu.alumni.component.common.enums.PostTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -16,6 +16,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 发布帖子请求
@@ -50,9 +51,12 @@ public class PostPublishRequest implements Serializable {
     @Schema(description = "所属班级ID", example = "1")
     private Long classId;
 
-    @Schema(description = "帖子类型（NORMAL-普通动态，CLASS-班级动态，NOTICE-通知公告）", example = "NORMAL")
+    @Schema(description = "帖子类型/模板编码（如：NORMAL-普通动态，MARKET-闲置集市，ACTIVITY-活动招募等）", example = "NORMAL")
     @NotNull(message = "帖子类型不能为空")
-    private PostTypeEnum postType;
+    private String postType;
+
+    @Schema(description = "扩展字段，key为字段编码，value为字段信息（包含用户填写的值）")
+    private Map<String, TemplateFieldInfo> extendedFields;
 
     @Schema(description = "发帖地点", example = "深圳大学图书馆")
     private String location;

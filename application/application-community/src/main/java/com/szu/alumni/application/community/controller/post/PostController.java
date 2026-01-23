@@ -7,6 +7,7 @@ import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
+import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,6 +35,26 @@ import java.util.List;
 public class PostController {
 
     private final PostService postService;
+
+    /**
+     * 获取帖子模板详情（用于前端发帖）
+     * 
+     * @param templateCode 模板编码
+     * @return 模板配置详情（简化版）
+     */
+    @GetMapping("/templates/{templateCode}")
+    @Operation(summary = "获取帖子模板详情", description = "获取模板详情，用于前端发帖时展示扩展字段")
+    public Result<TemplateConfigInfo> getPostTemplate(
+            @Parameter(description = "模板编码", required = true)
+            @PathVariable String templateCode) {
+        // 记录日志
+        log.debug("查询帖子模板详情：templateCode={}", templateCode);
+
+        TemplateConfigInfo simpleResponse = postService.getTemplateDetail(templateCode);
+
+        // 返回成功响应
+        return Result.success(simpleResponse);
+    }
 
     /**
      * 发布帖子

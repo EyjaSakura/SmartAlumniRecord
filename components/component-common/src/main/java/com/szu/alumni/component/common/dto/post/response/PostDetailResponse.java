@@ -1,8 +1,8 @@
 package com.szu.alumni.component.common.dto.post.response;
 
+import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
-import com.szu.alumni.component.common.enums.PostTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,6 +15,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 帖子详情视图对象
@@ -56,8 +57,11 @@ public class PostDetailResponse implements Serializable {
     @Schema(description = "纬度")
     private BigDecimal latitude;
 
-    @Schema(description = "帖子类型（NORMAL-普通动态，CLASS-班级动态，NOTICE-通知公告）", example = "NORMAL")
-    private PostTypeEnum postType;
+    @Schema(description = "帖子类型/模板编码（如：NORMAL-普通动态，MARKET-闲置集市，ACTIVITY-活动招募等）", example = "NORMAL")
+    private String postType;
+
+    @Schema(description = "扩展字段，key为字段编码，value为字段信息（包含用户填写的值）")
+    private Map<String, TemplateFieldInfo> extendedFields;
 
     @Schema(description = "是否置顶")
     private Boolean isTop;
