@@ -55,7 +55,7 @@ public class CardServiceImpl implements CardService {
                 .industry(user.getIndustry())
                 .bio(user.getBio())
                 .location(locationService.getAlumniLocation(userId))
-                .realName(friend? user.getRealName() : null)
+                .realName(user.getRealName())
                 .email(friend? user.getEmail() : null)
                 .phone(friend? user.getPhone() : null)
                 .qq(friend? user.getQq() : null)
