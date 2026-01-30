@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -56,6 +57,24 @@ public class UserAlumniServiceImpl implements UserAlumniService {
                 .alumniId(request.getAlumniId())
                 .build());
         AssertUtil.isTrue(saveUserAlumni, "绑定校友信息失败");
+        // 3. 将本次绑定的学院信息添加到用户所属学院列表
+        Long currentCollegeId = alumni.getCollegeId(); // 从校友信息获取学院ID
+        List<Long> existingCollegeIds = user.getCollegeIds();
+
+        // 初始化学院ID列表（如果为空）
+        if (existingCollegeIds == null) {
+            existingCollegeIds = new ArrayList<>();
+        }
+
+        // 检查并添加新的学院ID（避免重复）
+        if (currentCollegeId != null && !existingCollegeIds.contains(currentCollegeId)) {
+            existingCollegeIds.add(currentCollegeId);
+
+            // 更新用户学院信息
+            user.setCollegeIds(existingCollegeIds);
+            boolean updateUserResult = userDao.updateById(user);
+            AssertUtil.isTrue(updateUserResult, "更新用户学院信息失败");
+        }
         return true;
     }
 
