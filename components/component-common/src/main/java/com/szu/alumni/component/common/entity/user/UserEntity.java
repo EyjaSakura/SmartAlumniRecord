@@ -9,6 +9,7 @@ import lombok.experimental.Accessors;
 import java.io.Serial;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @Builder
@@ -57,6 +58,9 @@ public class UserEntity extends BaseEntity {
 
     @Schema(description = "用户类型（1-学生，2-教师，3-校友 4-游客 5-管理员）", example = "1", allowableValues = {"1", "2", "3", "4", "5"})
     private Integer userType;
+
+    @Schema(description = "所属学院id集合（认证 绑定相关学籍信息后有效）", example = "[1, 2, 3]")
+    private List<Long> collegeIds;
 
 
     // ==================== 工作信息 ====================
