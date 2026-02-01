@@ -82,9 +82,13 @@ public class PostServiceImpl implements PostService {
         // 构建帖子实体，状态设置为 REVIEWING（审核中）
         PostEntity postEntity = buildPostEntity(request, userId);
         postEntity.setStatus(PostStatusEnum.REVIEWING);
+        
+        log.info("publishPost - 保存前的postType: {}", postEntity.getPostType());
 
         // 保存到数据库
         boolean saved = postDao.save(postEntity);
+        
+        log.info("publishPost - 保存后的postType: {}", postEntity.getPostType());
         AssertUtil.isTrue(saved, ResultCode.POST_SAVE_ERROR);
 
         // 添加布隆过滤器
@@ -403,11 +407,17 @@ public class PostServiceImpl implements PostService {
 
         // 构建帖子实体
         PostEntity post = BeanUtil.copyProperties(request, PostEntity.class);
-        return post.setUserId(userId)
+
+        // 显式设置postType，确保不会被默认值覆盖
+        PostEntity result = post.setUserId(userId)
                 .setCover(previewImage)
                 .setContent(plainText)
                 .setImageCount(imageCount)
-                .setVideoCount(videoCount);
+                .setVideoCount(videoCount)
+                .setPostType(request.getPostType()); // 显式设置postType
+        
+        log.info("buildPostEntity - 最终构建的postType: {}", result.getPostType());
+        return result;
     }
 
 

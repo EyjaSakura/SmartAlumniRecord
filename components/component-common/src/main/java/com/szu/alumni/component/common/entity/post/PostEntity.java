@@ -82,8 +82,7 @@ public class PostEntity extends BaseEntity {
 
     @Schema(description = "帖子类型/模板编码（如：NORMAL-普通动态，MARKET-闲置集市，ACTIVITY-活动招募等）", 
             example = "NORMAL")
-    @Builder.Default
-    private String postType = "NORMAL";
+    private String postType;
 
     @Schema(description = "扩展字段（JSON格式），key为字段编码，value为字段信息（包含用户填写的值）")
     @TableField(typeHandler = TemplateFieldMapTypeHandler.class)
