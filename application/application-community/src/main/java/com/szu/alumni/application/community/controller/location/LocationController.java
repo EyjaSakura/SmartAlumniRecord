@@ -59,11 +59,12 @@ public class LocationController {
      */
     @PostMapping("/nearby")
     @RequireLogin
-    @Operation(summary = "查询附近校友", description = "根据位置和半径查询附近的校友")
+    @Operation(summary = "查询附近校友", description = "根据位置和半径查询附近的校友，支持学院、公司等条件筛选")
     public Result<PageResult<AlumniLocationResponse>> getNearbyAlumni(
             @Valid @RequestBody NearbyAlumniRequest request) {
-        log.debug("查询附近校友：lng={}, lat={}, radius={}, pageNum={}", 
-            request.getLongitude(), request.getLatitude(), request.getRadius(), request.getPageNum());
+        log.debug("查询附近校友：lng={}, lat={}, radius={}, collegeIds={}, company={}, pageNum={}", 
+            request.getLongitude(), request.getLatitude(), request.getRadius(), 
+            request.getCollegeIds(), request.getCompany(), request.getPageNum());
         
         PageResult<AlumniLocationResponse> result = locationService.getNearbyAlumni(request);
         
