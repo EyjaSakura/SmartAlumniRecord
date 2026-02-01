@@ -3,7 +3,7 @@ package com.szu.alumni.component.common.entity.user;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.szu.alumni.component.common.entity.BaseEntity;
-import com.szu.alumni.framework.mybatis.handler.StringListTypeHandler;
+import com.szu.alumni.framework.mybatis.handler.LongListTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -62,7 +62,7 @@ public class UserEntity extends BaseEntity {
     private Integer userType;
 
     @Schema(description = "所属学院id集合（认证 绑定相关学籍信息后有效）", example = "[1, 2, 3]")
-    @TableField(value = "college_ids", typeHandler = StringListTypeHandler.class)
+    @TableField(value = "college_ids", typeHandler = LongListTypeHandler.class)
     private List<Long> collegeIds;
 
 
