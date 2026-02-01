@@ -23,7 +23,6 @@ import java.util.List;
  * @create 2025/12/11 15:49
  */
 @Slf4j
-@MappedTypes(List.class)
 @MappedJdbcTypes(JdbcType.VARCHAR)
 public class StringListTypeHandler extends BaseTypeHandler<List<String>> {
 

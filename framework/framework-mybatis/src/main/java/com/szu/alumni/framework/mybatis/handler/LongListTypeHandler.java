@@ -21,7 +21,6 @@ import java.util.List;
  * @create 2026/2/1 10:20
  */
 @Slf4j
-@MappedTypes(List.class)
 @MappedJdbcTypes(JdbcType.VARCHAR)
 public class LongListTypeHandler extends BaseTypeHandler<List<Long>> {
 
