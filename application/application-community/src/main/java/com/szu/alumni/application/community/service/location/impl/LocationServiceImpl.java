@@ -138,7 +138,8 @@ public class LocationServiceImpl implements LocationService {
         );
         
         // 应用筛选条件
-        responseList = applyFilters(responseList, request.getIndustry(), request.getCity(), request.getRealName());
+        responseList = applyFilters(responseList, request.getIndustry(), request.getCity(), 
+            request.getRealName(), request.getCollegeIds(), request.getCompany());
         
         log.info("查询附近校友完成：总数={}, 当前页={}", nearbyUserIds.size(), responseList.size());
         
@@ -282,6 +283,8 @@ public class LocationServiceImpl implements LocationService {
                             location.getFuzzyLatitude().doubleValue()
                     );
                     alumniLocationResponse.setDistance(distance);
+                    // 设置学院ID列表（用于后续筛选）
+                    alumniLocationResponse.setCollegeIds(userEntity.getCollegeIds());
                 }
                 return alumniLocationResponse;
             }).filter(Objects::nonNull)
@@ -313,12 +316,15 @@ public class LocationServiceImpl implements LocationService {
     /**
      * 应用筛选条件
      *
-     * @param list     位置列表
-     * @param industry 行业筛选条件
-     * @param city     城市筛选条件
-     * @param realName 人名
+     * @param list       位置列表
+     * @param industry   行业筛选条件
+     * @param city       城市筛选条件
+     * @param realName   人名
+     * @param collegeIds 学院ID列表
+     * @param company    公司名称
      */
-    private List<AlumniLocationResponse> applyFilters(List<AlumniLocationResponse> list, String industry, String city, String realName) {
+    private List<AlumniLocationResponse> applyFilters(List<AlumniLocationResponse> list, String industry, 
+                                                      String city, String realName, List<Long> collegeIds, String company) {
         if (list == null || list.isEmpty()) {
             return list;
         }
@@ -330,6 +336,23 @@ public class LocationServiceImpl implements LocationService {
                     StringUtils.isBlank(city) || city.equals(item.getCity()))
             .filter(item ->
                     StringUtils.isBlank(realName) || StringUtils.isBlank(item.getName()) || item.getName().contains(realName))
+            .filter(item -> {
+                // 学院ID筛选：如果请求参数中有学院ID列表，则校友的学院ID列表中需包含请求中的任意一个学院ID
+                if (collegeIds == null || collegeIds.isEmpty()) {
+                    return true;
+                }
+                if (item.getCollegeIds() == null || item.getCollegeIds().isEmpty()) {
+                    return false;
+                }
+                return item.getCollegeIds().stream().anyMatch(collegeIds::contains);
+            })
+            .filter(item -> {
+                // 公司名称筛选：模糊匹配
+                if (StringUtils.isBlank(company)) {
+                    return true;
+                }
+                return StringUtils.isNotBlank(item.getCompany()) && item.getCompany().contains(company);
+            })
             .toList();
     }
 

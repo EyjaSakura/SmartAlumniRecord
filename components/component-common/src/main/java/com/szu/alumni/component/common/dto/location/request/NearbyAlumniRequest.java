@@ -5,6 +5,7 @@ import jakarta.validation.constraints.*;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 查询附近校友请求
@@ -36,6 +37,12 @@ public class NearbyAlumniRequest {
 
     @Schema(description = "用户真实名称", example = "叶凡")
     private String realName;
+    
+    @Schema(description = "学院ID筛选（校友的学院ID需在此列表中）", example = "[1, 2, 3]")
+    private List<Long> collegeIds;
+    
+    @Schema(description = "公司名称筛选（模糊匹配）", example = "腾讯")
+    private String company;
     
     @Min(value = 1, message = "页码从1开始")
     @Schema(description = "页码", example = "1")
