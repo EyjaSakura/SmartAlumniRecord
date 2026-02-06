@@ -1,10 +1,12 @@
-com.szu.alumni.application.community.schedule;
+package com.szu.alumni.application.community.schedule;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.szu.alumni.application.community.embedding.PostEmbeddingGenerator;
 import com.szu.alumni.application.community.service.recommend.RecommendationService;
 import com.szu.alumni.application.community.service.recommend.UserProfileService;
 import com.szu.alumni.application.community.service.recommend.VectorStoreService;
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.entity.recommend.UserBehaviorEntity;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
@@ -12,15 +14,12 @@ import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.recommend.UserBehaviorDao;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -40,12 +39,7 @@ public class RecommendScheduleTask {
     private final UserProfileService userProfileService;
     private final PostEmbeddingGenerator embeddingGenerator;
     private final RecommendationService recommendationService;
-
-    @Qualifier("customRedisTemplate")
-    private final RedisTemplate<String, Object> redisTemplate;
-
-    // Redis key
-    private static final String HOT_POSTS_CACHE_KEY = "hot:posts:recent";
+    private final RedisClient redisClient;
 
     /**
      * 每小时更新热门帖子缓存
@@ -79,9 +73,14 @@ public class RecommendScheduleTask {
             }
 
             // 3. 更新到Redis
-            redisTemplate.delete(HOT_POSTS_CACHE_KEY);
-            redisTemplate.opsForList().rightPushAll(HOT_POSTS_CACHE_KEY, hotPostIds.toArray());
-            redisTemplate.expire(HOT_POSTS_CACHE_KEY, 1, TimeUnit.HOURS);
+            // 使用CacheConstants获取缓存键
+            String cacheKey = CacheConstants.HOT_POSTS_CACHE_KEY;
+            // 删除旧缓存
+            redisClient.delete(cacheKey);
+            // 将Long转换为Object列表
+            List<Object> objectList = new ArrayList<>(hotPostIds);
+            // 写入新缓存并设置过期时间（使用CacheConstants中的过期时间）
+            redisClient.rightPushAll(cacheKey, objectList, CacheConstants.ExpireTime.HOT_POSTS_EXPIRE);
 
             long costTime = System.currentTimeMillis() - startTime;
             log.info("热门帖子缓存更新完成: count={}, costTime={}ms", hotPostIds.size(), costTime);
@@ -108,6 +107,7 @@ public class RecommendScheduleTask {
             wrapper.eq(PostEntity::getStatus, PostStatusEnum.NORMAL.getValue())
                    .ge(PostEntity::getCreateTime, startDateTime);
 
+            // 查询帖子列表
             List<PostEntity> posts = postDao.list(wrapper);
 
             if (posts.isEmpty()) {
@@ -121,10 +121,10 @@ public class RecommendScheduleTask {
 
             for (PostEntity post : posts) {
                 try {
-                    // 生成向量
+                    // 调用PostEmbeddingGenerator生成帖子向量
                     float[] vector = embeddingGenerator.generatePostVector(post);
                     
-                    // 存储到RedisStack
+                    // 调用VectorStoreService存储向量到RedisStack
                     if (vectorStoreService.storePostVector(post.getId(), vector, post)) {
                         successCount++;
                     }
@@ -165,6 +165,7 @@ public class RecommendScheduleTask {
             wrapper.ge(UserBehaviorEntity::getCreateTime, startDateTime)
                    .select(UserBehaviorEntity::getUserId);
 
+            // 查询用户行为记录
             List<UserBehaviorEntity> behaviors = userBehaviorDao.list(wrapper);
 
             // 提取唯一用户ID
@@ -184,7 +185,7 @@ public class RecommendScheduleTask {
 
             for (Long userId : activeUserIds) {
                 try {
-                    // 保存用户画像（包含向量和偏好）
+                    // 调用UserProfileService保存用户画像（包含向量和偏好）
                     if (userProfileService.saveUserProfile(userId)) {
                         successCount++;
                     }
@@ -225,6 +226,7 @@ public class RecommendScheduleTask {
             wrapper.ge(UserBehaviorEntity::getCreateTime, startDateTime)
                    .select(UserBehaviorEntity::getUserId);
 
+            // 查询用户行为记录
             List<UserBehaviorEntity> behaviors = userBehaviorDao.list(wrapper);
 
             // 提取唯一用户ID（限制数量，避免过载）
@@ -239,7 +241,7 @@ public class RecommendScheduleTask {
                 return;
             }
 
-            // 2. 批量预热推荐缓存
+            // 2. 调用RecommendationService批量预热推荐缓存
             int successCount = recommendationService.warmupRecommendCache(activeUserIds);
 
             long costTime = System.currentTimeMillis() - startTime;

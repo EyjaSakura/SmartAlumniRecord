@@ -4,7 +4,7 @@ import com.szu.alumni.application.community.service.recommend.RecommendationServ
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
-import com.szu.alumni.framework.auth.context.UserContext;
+import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -50,7 +50,7 @@ public class RecommendController {
         @RequestParam(defaultValue = "20") Integer pageSize
     ) {
         // 记录请求日志
-        Long userId = UserContext.getUserId();
+        Long userId = UserContextHolder.getUserId();
         log.info("获取推荐帖子: userId={}, pageNum={}, pageSize={}", userId, pageNum, pageSize);
 
         // 参数校验
@@ -79,7 +79,7 @@ public class RecommendController {
         description = "手动触发用户画像重新计算，用于用户兴趣发生变化后更新推荐"
     )
     public Result<Void> refreshUserProfile() {
-        Long userId = UserContext.getUserId();
+        Long userId = UserContextHolder.getUserId();
         log.info("刷新用户画像请求: userId={}", userId);
 
         if (userId == null) {
@@ -89,7 +89,7 @@ public class RecommendController {
         // 异步刷新画像
         recommendationService.refreshUserProfileAsync(userId);
 
-        return Result.success("画像刷新任务已提交，稍后生效");
+        return Result.success();
     }
 
     /**
@@ -104,7 +104,7 @@ public class RecommendController {
         description = "清除当前用户的推荐缓存，下次请求将重新计算推荐"
     )
     public Result<Void> clearRecommendCache() {
-        Long userId = UserContext.getUserId();
+        Long userId = UserContextHolder.getUserId();
         log.info("清除推荐缓存请求: userId={}", userId);
 
         if (userId == null) {
@@ -113,7 +113,7 @@ public class RecommendController {
 
         recommendationService.clearRecommendCache(userId);
 
-        return Result.success("缓存已清除");
+        return Result.success();
     }
 }
 

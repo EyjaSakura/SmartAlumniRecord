@@ -1,4 +1,4 @@
-package com.szu.alumni.application.community.model;
+package com.szu.alumni.component.common.dto.recommend;
 
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import lombok.AllArgsConstructor;

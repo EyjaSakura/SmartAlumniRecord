@@ -1,16 +1,14 @@
 package com.szu.alumni.application.community.embedding;
 
-import com.szu.alumni.application.community.config.RedisVectorConfig;
 import com.szu.alumni.application.community.util.VectorUtil;
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.utils.RedisClient;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 标签向量服务
@@ -24,11 +22,7 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class TagVectorService {
 
-    @Qualifier("customRedisTemplate")
-    private final RedisTemplate<String, Object> redisTemplate;
-
-    // Redis key前缀
-    private static final String TAG_VECTOR_PREFIX = "tag:vector:";
+    private final RedisClient redisClient;
     
     // 标签向量维度
     private static final int TAG_VECTOR_DIM = 200;
@@ -55,12 +49,14 @@ public class TagVectorService {
             int count = 0;
             
             for (String tag : COMMON_TAGS) {
-                // 检查是否已存在
-                String key = TAG_VECTOR_PREFIX + tag;
-                if (!Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
+                // 使用CacheConstants生成缓存键
+                String key = CacheConstants.getTagVectorKey(tag);
+                // 检查键是否存在
+                if (!Boolean.TRUE.equals(redisClient.hasKey(key))) {
                     // 生成并存储向量
                     float[] vector = generateTagVector(tag);
-                    redisTemplate.opsForValue().set(key, vector);
+                    // 调用RedisClient设置缓存（永久有效）
+                    redisClient.set(key, vector);
                     count++;
                 }
             }
@@ -83,19 +79,20 @@ public class TagVectorService {
             return VectorUtil.zeros(TAG_VECTOR_DIM);
         }
 
-        String key = TAG_VECTOR_PREFIX + tag;
+        // 使用CacheConstants生成缓存键
+        String key = CacheConstants.getTagVectorKey(tag);
         
-        // 先从缓存获取
-        Object cached = redisTemplate.opsForValue().get(key);
-        if (cached instanceof float[]) {
-            return (float[]) cached;
+        // 从缓存获取向量
+        float[] cached = redisClient.get(key, float[].class);
+        if (cached != null) {
+            return cached;
         }
 
         // 缓存未命中，生成新向量
         float[] vector = generateTagVector(tag);
         
         // 存储到缓存（永久有效）
-        redisTemplate.opsForValue().set(key, vector);
+        redisClient.set(key, vector);
         
         return vector;
     }
@@ -189,8 +186,10 @@ public class TagVectorService {
      * @param tag 标签名称
      */
     public void clearTagVector(String tag) {
-        String key = TAG_VECTOR_PREFIX + tag;
-        redisTemplate.delete(key);
+        // 使用CacheConstants生成缓存键
+        String key = CacheConstants.getTagVectorKey(tag);
+        // 调用RedisClient删除缓存
+        redisClient.delete(key);
         log.info("清除标签向量缓存: {}", tag);
     }
 

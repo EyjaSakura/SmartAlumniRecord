@@ -1,7 +1,9 @@
 package com.szu.alumni.application.community.service.recommend;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.szu.alumni.application.community.model.PostCandidate;
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.utils.RedisClient;
+import com.szu.alumni.component.common.dto.recommend.PostCandidate;
 import com.szu.alumni.component.common.entity.friend.FriendshipEntity;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
@@ -9,8 +11,6 @@ import com.szu.alumni.component.repository.dao.friend.FriendshipDao;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -34,9 +34,7 @@ public class RecallService {
     private final UserProfileService userProfileService;
     private final PostDao postDao;
     private final FriendshipDao friendshipDao;
-
-    @Qualifier("customRedisTemplate")
-    private final RedisTemplate<String, Object> redisTemplate;
+    private final RedisClient redisClient;
 
     // 召回比例配置
     private static final double VECTOR_RATIO = 0.40;   // 向量召回 40%
@@ -44,9 +42,6 @@ public class RecallService {
     private static final double HOT_RATIO = 0.20;      // 热门召回 20%
     private static final double TAG_RATIO = 0.10;      // 标签召回 10%
     private static final double CLASS_RATIO = 0.05;    // 班级召回 5%
-
-    // Redis缓存key
-    private static final String HOT_POSTS_CACHE_KEY = "hot:posts:recent";
 
     /**
      * 多路召回编排
@@ -403,7 +398,10 @@ public class RecallService {
      */
     private List<Long> getHotPostIdsFromCache(int size) {
         try {
-            List<Object> cachedIds = redisTemplate.opsForList().range(HOT_POSTS_CACHE_KEY, 0, size - 1);
+            // 使用CacheConstants获取缓存键
+            String cacheKey = CacheConstants.HOT_POSTS_CACHE_KEY;
+            // 调用RedisClient获取List范围数据
+            List<Object> cachedIds = redisClient.range(cacheKey, 0, size - 1);
             
             if (cachedIds != null && !cachedIds.isEmpty()) {
                 return cachedIds.stream()
@@ -456,14 +454,17 @@ public class RecallService {
         }
 
         try {
+            // 使用CacheConstants获取缓存键
+            String cacheKey = CacheConstants.HOT_POSTS_CACHE_KEY;
+            
             // 删除旧缓存
-            redisTemplate.delete(HOT_POSTS_CACHE_KEY);
+            redisClient.delete(cacheKey);
             
-            // 写入新缓存
-            redisTemplate.opsForList().rightPushAll(HOT_POSTS_CACHE_KEY, postIds.toArray());
+            // 将Long转换为Object列表
+            List<Object> objectList = new ArrayList<>(postIds);
             
-            // 设置过期时间1小时
-            redisTemplate.expire(HOT_POSTS_CACHE_KEY, 1, java.util.concurrent.TimeUnit.HOURS);
+            // 写入新缓存并设置过期时间（使用CacheConstants中的过期时间）
+            redisClient.rightPushAll(cacheKey, objectList, CacheConstants.ExpireTime.HOT_POSTS_EXPIRE);
             
             log.debug("缓存热门帖子ID成功: count={}", postIds.size());
 

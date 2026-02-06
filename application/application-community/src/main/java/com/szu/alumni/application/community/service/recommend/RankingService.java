@@ -1,7 +1,7 @@
 package com.szu.alumni.application.community.service.recommend;
 
-import com.szu.alumni.application.community.model.PostCandidate;
-import com.szu.alumni.application.community.model.RankedPost;
+import com.szu.alumni.component.common.dto.recommend.PostCandidate;
+import com.szu.alumni.component.common.dto.recommend.RankedPost;
 import com.szu.alumni.application.community.util.VectorUtil;
 import com.szu.alumni.component.common.entity.friend.FriendshipEntity;
 import com.szu.alumni.component.common.entity.post.PostEntity;

@@ -1,23 +1,22 @@
 package com.szu.alumni.application.community.service.recommend;
 
-import com.szu.alumni.application.community.model.PostCandidate;
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.utils.RedisClient;
+import com.szu.alumni.component.common.dto.recommend.PostCandidate;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.entity.recommend.RecommendCacheEntity;
 import com.szu.alumni.component.repository.dao.recommend.RecommendCacheDao;
-import com.szu.alumni.framework.auth.context.UserContext;
+import com.szu.alumni.framework.auth.context.UserContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -35,15 +34,7 @@ public class RecommendationService {
     private final RankingService rankingService;
     private final UserProfileService userProfileService;
     private final RecommendCacheDao recommendCacheDao;
-
-    @Qualifier("customRedisTemplate")
-    private final RedisTemplate<String, Object> redisTemplate;
-
-    // Redis缓存key前缀
-    private static final String RECOMMEND_CACHE_PREFIX = "recommend:posts:";
-    
-    // 缓存过期时间（分钟）
-    private static final int CACHE_EXPIRE_MINUTES = 30;
+    private final RedisClient redisClient;
     
     // 召回倍数（召回数量 = 返回数量 * 倍数）
     private static final int RECALL_MULTIPLIER = 50;
@@ -56,8 +47,8 @@ public class RecommendationService {
      * @return 推荐帖子分页结果
      */
     public PageResult<PostResponse> recommendPosts(Integer pageNum, Integer pageSize) {
-        // 获取当前登录用户ID
-        Long userId = UserContext.getUserId();
+        // 从UserContextHolder获取当前登录用户ID
+        Long userId = UserContextHolder.getUserId();
         
         if (userId == null) {
             log.warn("用户未登录，返回空推荐");
@@ -134,10 +125,11 @@ public class RecommendationService {
      */
     private List<Long> getCachedRecommendations(Long userId) {
         try {
-            String cacheKey = RECOMMEND_CACHE_PREFIX + userId;
+            // 使用CacheConstants生成缓存键
+            String cacheKey = CacheConstants.getRecommendPostsKey(userId);
             
-            // 从Redis获取
-            List<Object> cached = redisTemplate.opsForList().range(cacheKey, 0, -1);
+            // 调用RedisClient从Redis获取List数据（0到-1表示获取所有）
+            List<Object> cached = redisClient.range(cacheKey, 0, -1);
             
             if (cached != null && !cached.isEmpty()) {
                 return cached.stream()
@@ -169,11 +161,17 @@ public class RecommendationService {
                 .map(PostEntity::getId)
                 .collect(Collectors.toList());
 
-            // 缓存到Redis
-            String cacheKey = RECOMMEND_CACHE_PREFIX + userId;
-            redisTemplate.delete(cacheKey); // 删除旧缓存
-            redisTemplate.opsForList().rightPushAll(cacheKey, postIds.toArray());
-            redisTemplate.expire(cacheKey, CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES);
+            // 使用CacheConstants生成缓存键
+            String cacheKey = CacheConstants.getRecommendPostsKey(userId);
+            
+            // 删除旧缓存
+            redisClient.delete(cacheKey);
+            
+            // 将Long转换为Object列表
+            List<Object> objectList = new ArrayList<>(postIds);
+            
+            // 缓存到Redis并设置过期时间（使用CacheConstants中定义的过期时间）
+            redisClient.rightPushAll(cacheKey, objectList, CacheConstants.ExpireTime.RECOMMEND_POSTS_EXPIRE);
 
             // 同步到MySQL（用于数据分析）
             saveRecommendCacheToDb(userId, postIds);
@@ -193,15 +191,18 @@ public class RecommendationService {
      */
     private void saveRecommendCacheToDb(Long userId, List<Long> postIds) {
         try {
+            // 查询用户的推荐缓存记录
             RecommendCacheEntity cache = recommendCacheDao.lambdaQuery()
                 .eq(RecommendCacheEntity::getUserId, userId)
                 .eq(RecommendCacheEntity::getRecommendType, "POST")
                 .one();
 
-            LocalDateTime expireTime = LocalDateTime.now().plusMinutes(CACHE_EXPIRE_MINUTES);
+            // 计算过期时间（使用CacheConstants中定义的过期时间，转换为LocalDateTime）
+            LocalDateTime expireTime = LocalDateTime.now()
+                .plusSeconds(CacheConstants.ExpireTime.RECOMMEND_POSTS_EXPIRE);
 
             if (cache == null) {
-                // 新增
+                // 新增推荐缓存记录
                 cache = RecommendCacheEntity.builder()
                     .userId(userId)
                     .recommendType("POST")
@@ -210,7 +211,7 @@ public class RecommendationService {
                     .build();
                 recommendCacheDao.save(cache);
             } else {
-                // 更新
+                // 更新已有的推荐缓存记录
                 cache.setItemIds(postIds);
                 cache.setExpireTime(expireTime);
                 recommendCacheDao.updateById(cache);
@@ -233,9 +234,11 @@ public class RecommendationService {
         }
 
         try {
-            // 清除Redis缓存
-            String cacheKey = RECOMMEND_CACHE_PREFIX + userId;
-            redisTemplate.delete(cacheKey);
+            // 使用CacheConstants生成缓存键
+            String cacheKey = CacheConstants.getRecommendPostsKey(userId);
+            
+            // 调用RedisClient清除Redis缓存
+            redisClient.delete(cacheKey);
 
             // 清除用户画像缓存（触发重新计算）
             // TODO: 集成Spring Cache后实现

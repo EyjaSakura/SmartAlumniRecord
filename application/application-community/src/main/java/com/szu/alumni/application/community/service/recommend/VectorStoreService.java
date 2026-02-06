@@ -3,17 +3,16 @@ package com.szu.alumni.application.community.service.recommend;
 import com.szu.alumni.application.community.config.RedisVectorConfig;
 import com.szu.alumni.application.community.embedding.PostEmbeddingGenerator;
 import com.szu.alumni.application.community.util.VectorUtil;
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.repository.dao.recommend.PostVectorMetaDao;
 import com.szu.alumni.component.common.entity.recommend.PostVectorMetaEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisCallback;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,16 +30,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class VectorStoreService {
 
-    @Qualifier("customRedisTemplate")
-    private final RedisTemplate<String, Object> redisTemplate;
-
     private final PostEmbeddingGenerator embeddingGenerator;
     
     private final PostVectorMetaDao postVectorMetaDao;
-
-    // Key前缀
-    private static final String POST_VECTOR_PREFIX = "post:vector:";
-    private static final String USER_VECTOR_PREFIX = "user:vector:";
+    
+    private final RedisClient redisClient;
 
     /**
      * 存储帖子向量到RedisStack
@@ -63,13 +57,14 @@ public class VectorStoreService {
         }
 
         try {
-            String key = POST_VECTOR_PREFIX + postId;
+            // 使用CacheConstants生成缓存键
+            String key = CacheConstants.getPostVectorKey(postId);
             
             // 序列化向量
             byte[] vectorBytes = VectorUtil.serializeVector(vector);
             
-            // 准备元数据
-            Map<String, byte[]> hash = new HashMap<>();
+            // 准备元数据（Map的key必须是byte[]类型）
+            Map<byte[], byte[]> hash = new HashMap<>();
             hash.put("vector".getBytes(), vectorBytes);
             hash.put("post_id".getBytes(), String.valueOf(postId).getBytes());
             hash.put("user_id".getBytes(), String.valueOf(post.getUserId()).getBytes());
@@ -86,11 +81,8 @@ public class VectorStoreService {
                 + (post.getShareCount() != null ? post.getShareCount() * 3 : 0);
             hash.put("hot_score".getBytes(), String.valueOf(hotScore).getBytes());
 
-            // 执行Redis HSET命令
-            Boolean success = redisTemplate.execute((RedisCallback<Boolean>) connection -> {
-                connection.hMSet(key.getBytes(), hash);
-                return true;
-            });
+            // 调用RedisClient批量设置Hash（支持byte[]）
+            Boolean success = redisClient.hmsetBytes(key, hash);
 
             if (Boolean.TRUE.equals(success)) {
                 // 同步更新MySQL元数据表
@@ -119,12 +111,11 @@ public class VectorStoreService {
         }
 
         try {
-            String key = POST_VECTOR_PREFIX + postId;
+            // 使用CacheConstants生成缓存键
+            String key = CacheConstants.getPostVectorKey(postId);
             
-            // 从Redis获取向量
-            byte[] vectorBytes = redisTemplate.execute((RedisCallback<byte[]>) connection -> {
-                return connection.hGet(key.getBytes(), "vector".getBytes());
-            });
+            // 调用RedisClient从Redis获取向量（支持byte[]）
+            byte[] vectorBytes = redisClient.hgetBytes(key, "vector");
 
             if (vectorBytes == null || vectorBytes.length == 0) {
                 log.debug("帖子向量不存在: postId={}", postId);
@@ -170,9 +161,10 @@ public class VectorStoreService {
             //   RETURN 1 post_id
             //   DIALECT 2
             
-            List<Long> postIds = redisTemplate.execute((RedisCallback<List<Long>>) connection -> {
+            // 调用RedisClient执行原生Redis命令（向量搜索是RedisStack特有命令）
+            List<Long> postIds = redisClient.executeRaw((RedisCallback<List<Long>>) connection -> {
                 try {
-                    // 执行向量搜索
+                    // 执行向量搜索命令
                     Object result = connection.execute(
                         "FT.SEARCH",
                         RedisVectorConfig.getPostVectorIndex().getBytes(),
@@ -227,13 +219,14 @@ public class VectorStoreService {
         }
 
         try {
-            String key = USER_VECTOR_PREFIX + userId;
+            // 使用CacheConstants生成缓存键
+            String key = CacheConstants.getUserVectorKey(userId);
             
             // 序列化向量
             byte[] vectorBytes = VectorUtil.serializeVector(vector);
             
-            // 准备元数据
-            Map<String, byte[]> hash = new HashMap<>();
+            // 准备元数据（Map的key必须是byte[]类型）
+            Map<byte[], byte[]> hash = new HashMap<>();
             hash.put("vector".getBytes(), vectorBytes);
             hash.put("user_id".getBytes(), String.valueOf(userId).getBytes());
             hash.put("update_time".getBytes(), String.valueOf(System.currentTimeMillis() / 1000).getBytes());
@@ -266,14 +259,17 @@ public class VectorStoreService {
         }
 
         try {
-            String key = POST_VECTOR_PREFIX + postId;
-            Boolean success = redisTemplate.delete(key);
+            // 使用CacheConstants生成缓存键
+            String key = CacheConstants.getPostVectorKey(postId);
+            
+            // 调用RedisClient删除缓存
+            redisClient.delete(key);
             
             // 同步删除MySQL元数据
             postVectorMetaDao.removeById(postId);
             
-            log.info("删除帖子向量: postId={}, success={}", postId, success);
-            return Boolean.TRUE.equals(success);
+            log.info("删除帖子向量: postId={}", postId);
+            return true;
 
         } catch (Exception e) {
             log.error("删除帖子向量失败: postId={}", postId, e);
@@ -295,10 +291,10 @@ public class VectorStoreService {
         int successCount = 0;
         for (PostEntity post : posts) {
             try {
-                // 生成向量
+                // 调用PostEmbeddingGenerator生成向量
                 float[] vector = embeddingGenerator.generatePostVector(post);
                 
-                // 存储向量
+                // 调用storePostVector存储向量
                 if (storePostVector(post.getId(), vector, post)) {
                     successCount++;
                 }
@@ -319,9 +315,10 @@ public class VectorStoreService {
      */
     private void updatePostVectorMeta(Long postId, String vectorKey) {
         try {
+            // 查询帖子向量元数据
             PostVectorMetaEntity meta = postVectorMetaDao.getById(postId);
             if (meta == null) {
-                // 新增
+                // 新增帖子向量元数据记录
                 meta = PostVectorMetaEntity.builder()
                     .postId(postId)
                     .vectorKey(vectorKey)
@@ -330,7 +327,7 @@ public class VectorStoreService {
                     .build();
                 postVectorMetaDao.save(meta);
             } else {
-                // 更新版本号
+                // 更新向量版本号和键
                 meta.setVectorVersion(meta.getVectorVersion() + 1);
                 meta.setVectorKey(vectorKey);
                 postVectorMetaDao.updateById(meta);
@@ -404,7 +401,9 @@ public class VectorStoreService {
         if (postId == null) {
             return false;
         }
-        String key = POST_VECTOR_PREFIX + postId;
-        return Boolean.TRUE.equals(redisTemplate.hasKey(key));
+        // 使用CacheConstants生成缓存键
+        String key = CacheConstants.getPostVectorKey(postId);
+        // 调用RedisClient检查键是否存在
+        return Boolean.TRUE.equals(redisClient.hasKey(key));
     }
 }
