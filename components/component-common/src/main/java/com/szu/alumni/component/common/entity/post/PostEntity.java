@@ -2,12 +2,11 @@ package com.szu.alumni.component.common.entity.post;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.entity.BaseEntity;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.common.handler.ContentBlockListTypeHandler;
 import com.szu.alumni.component.common.handler.StringListTypeHandler;
-import com.szu.alumni.component.common.handler.TemplateFieldMapTypeHandler;
+import com.szu.alumni.component.common.handler.StringMapTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -84,9 +83,9 @@ public class PostEntity extends BaseEntity {
             example = "NORMAL")
     private String postType;
 
-    @Schema(description = "扩展字段（JSON格式），key为字段编码，value为字段信息（包含用户填写的值）")
-    @TableField(typeHandler = TemplateFieldMapTypeHandler.class)
-    private Map<String, TemplateFieldInfo> extendedFields;
+    @Schema(description = "扩展字段（JSON格式），key为字段编码，value为用户填写的值或选项")
+    @TableField(typeHandler = StringMapTypeHandler.class)
+    private Map<String, String> extendedFieldMap;
 
     @Schema(description = "是否置顶（0-否，1-是）", 
             example = "0", 

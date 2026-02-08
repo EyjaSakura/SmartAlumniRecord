@@ -1,11 +1,11 @@
 package com.szu.alumni.application.community.service.post;
 
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
-import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 
 import java.util.List;
@@ -112,6 +112,12 @@ public interface PostService {
      */
     void sharePost(Long postId);
 
+    /**
+     * 获取模板详情
+     * 
+     * @param templateCode 模板编码
+     * @return 模板详情
+     */
     TemplateConfigInfo getTemplateDetail(String templateCode);
 }
 

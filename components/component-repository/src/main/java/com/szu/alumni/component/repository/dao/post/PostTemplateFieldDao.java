@@ -62,4 +62,11 @@ public interface PostTemplateFieldDao extends IService<PostTemplateFieldEntity> 
      * @return 字段编码列表
      */
     List<String> listFieldCodesByTemplateCode(String templateCode);
+
+    /**
+     * 根据字段编码查询字段信息
+     * @param fieldCode 字段编码
+     * @return 字段信息
+     */
+    PostTemplateFieldEntity getOneByFieldCode(String fieldCode);
 }

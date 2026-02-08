@@ -1,6 +1,7 @@
 package com.szu.alumni.application.community.strategy.post;
 
 import com.szu.alumni.application.community.service.post.PostHotColdJudgeService;
+import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.enums.PostHeadEnum;
 import jakarta.annotation.PostConstruct;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -55,15 +57,18 @@ public class PostExecutorContext {
      * 查询帖子详情（自动选择执行器）
      * 
      * @param postId 帖子ID
+     * @param userId 用户ID
+     * @param extendedFieldsConverter 扩展字段转换函数
      * @return 帖子详情
      */
-    public PostDetailResponse getPostDetail(Long postId, Long userId) {
+    public PostDetailResponse getPostDetail(Long postId, Long userId, 
+                                           BiFunction<String, Map<String, String>, Map<String, TemplateFieldInfo>> extendedFieldsConverter) {
         // 选择执行器
         PostExecutor executor = selectExecutor(postId);
         
         // 执行查询
         log.debug("使用{}执行器查询帖子详情：postId={}", executor.getPostHead().getDesc(), postId);
-        return executor.getPostDetail(postId, userId);
+        return executor.getPostDetail(postId, userId, extendedFieldsConverter);
     }
 
     /**

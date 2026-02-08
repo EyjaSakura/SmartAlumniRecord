@@ -44,14 +44,21 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
     
     @Override
     public Page<PostEntity> pagePosts(Page<PostEntity> page, PostQueryRequest request, List<PostStatusEnum> postStatusEnumList) {
+        // 如果需要连表查询（有学院ID筛选或公司筛选），使用自定义SQL
+        boolean needJoinUser = (request.getCollegeIds() != null && !request.getCollegeIds().isEmpty());
+        
+        if (needJoinUser || StringUtils.isNotBlank(request.getCompany())) {
+            // 调用自定义的连表查询方法
+            return baseMapper.pagePostsWithUser(page, request, postStatusEnumList);
+        }
+        
+        // 否则使用 MyBatis-Plus 的 LambdaQueryWrapper（性能更好）
         // 创建查询条件
         LambdaQueryWrapper<PostEntity> wrapper = new LambdaQueryWrapper<>();
         wrapper.in(PostEntity::getStatus, postStatusEnumList)
                 .eq(request.getClassId() != null, PostEntity::getClassId, request.getClassId())
                 .eq(request.getUserId() != null, PostEntity::getUserId, request.getUserId())
-                .eq(request.getPostType() != null, PostEntity::getPostType, request.getPostType())
-                .gt(request.getHasImage() != null && request.getHasImage(), PostEntity::getImageCount, 0)
-                .gt(request.getHasVideo() != null && request.getHasVideo(), PostEntity::getVideoCount, 0);
+                .eq(request.getPostType() != null, PostEntity::getPostType, request.getPostType());
 
         // 标签筛选（in 查询，包含任一标签即可）
         if (request.getTags() != null && !request.getTags().isEmpty()) {

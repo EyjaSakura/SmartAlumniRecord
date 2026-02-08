@@ -40,6 +40,11 @@ public class CacheConstants {
     public static final String INDUSTRY_CACHE_PREFIX = CACHE_PREFIX + "industry:";
 
     /**
+     * 模板缓存键前缀
+     */
+    public static final String TEMPLATE_CACHE_PREFIX = CACHE_PREFIX + "template:";
+
+    /**
      * 锁键前缀
      */
     public static final String LOCK_CACHE_PREFIX = CACHE_PREFIX + "lock:";
@@ -118,6 +123,12 @@ public class CacheConstants {
      */
     public static final String INDUSTRY_TREE_PREFIX = INDUSTRY_CACHE_PREFIX + "tree:";
 
+    /**
+     * 模板详情缓存键前缀
+     * 例如：alumni:template:detail:ACTIVITY
+     */
+    public static final String TEMPLATE_DETAIL_PREFIX = TEMPLATE_CACHE_PREFIX + "detail:";
+
     // =====================================缓存过期时间=========================================
 
     /**
@@ -178,6 +189,11 @@ public class CacheConstants {
          * 行业分类树缓存过期时间：30天（1个月）
          */
         public static final long INDUSTRY_TREE_EXPIRE = 30 * 24 * 60 * 60;
+
+        /**
+         * 模板详情缓存过期时间：7天
+         */
+        public static final long TEMPLATE_DETAIL_EXPIRE = 7 * 24 * 60 * 60;
 
         /**
          * 热帖位图过期时间：永不过期（持久化存储）
@@ -365,6 +381,16 @@ public class CacheConstants {
      */
     public static String getHotPostBitmapKey() {
         return HOT_POST_BITMAP_KEY;
+    }
+
+    /**
+     * 生成模板详情缓存键
+     * 
+     * @param templateCode 模板编码
+     * @return 缓存键
+     */
+    public static String getTemplateDetailCacheKey(String templateCode) {
+        return TEMPLATE_DETAIL_PREFIX + templateCode;
     }
 }
 

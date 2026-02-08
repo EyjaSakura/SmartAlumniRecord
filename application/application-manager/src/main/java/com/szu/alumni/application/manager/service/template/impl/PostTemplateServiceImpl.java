@@ -1,6 +1,8 @@
 package com.szu.alumni.application.manager.service.template.impl;
 
 import com.szu.alumni.application.manager.service.template.PostTemplateService;
+import com.szu.alumni.component.cache.constant.CacheConstants;
+import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.post.request.TemplateConfigRequest;
 import com.szu.alumni.component.common.dto.post.request.TemplateFieldOptionRequest;
 import com.szu.alumni.component.common.dto.post.request.TemplateFieldRequest;
@@ -38,6 +40,7 @@ public class PostTemplateServiceImpl implements PostTemplateService {
     private final PostTemplateConfigDao postTemplateConfigDao;
     private final PostTemplateFieldDao postTemplateFieldDao;
     private final PostTemplateFieldOptionDao postTemplateFieldOptionDao;
+    private final RedisClient redisClient;
 
     // ================== 模板配置管理 ==================
 
@@ -115,8 +118,11 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         PostTemplateConfigEntity template = postTemplateConfigDao.getById(id);
         AssertUtil.notNull(template, ResultCode.TEMPLATE_NOT_FOUND);
 
+        // 保存旧的模板编码，用于删除缓存
+        String oldTemplateCode = template.getTemplateCode();
+
         // 如果修改了模板编码，调用DAO检查新编码是否已存在
-        if (!template.getTemplateCode().equals(request.getTemplateCode())) {
+        if (!oldTemplateCode.equals(request.getTemplateCode())) {
             boolean exists = postTemplateConfigDao.existsByTemplateCodeExcludeId(request.getTemplateCode(), id);
             AssertUtil.isTrue(!exists, ResultCode.TEMPLATE_CODE_EXISTS);
         }
@@ -126,6 +132,13 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         entity.setId(id);
         boolean updated = postTemplateConfigDao.updateById(entity);
         AssertUtil.isTrue(updated, ResultCode.TEMPLATE_UPDATE_ERROR);
+
+        // 删除缓存（删除旧的和新的模板编码对应的缓存）
+        redisClient.delete(CacheConstants.getTemplateDetailCacheKey(oldTemplateCode));
+        if (!oldTemplateCode.equals(request.getTemplateCode())) {
+            redisClient.delete(CacheConstants.getTemplateDetailCacheKey(request.getTemplateCode()));
+        }
+        log.info("已删除模板缓存：oldTemplateCode={}, newTemplateCode={}", oldTemplateCode, request.getTemplateCode());
 
         // 记录日志
         log.info("更新模板成功：id={}, templateCode={}", id, template.getTemplateCode());
@@ -138,25 +151,32 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         PostTemplateConfigEntity template = postTemplateConfigDao.getById(id);
         AssertUtil.notNull(template, ResultCode.TEMPLATE_NOT_FOUND);
 
+        // 保存模板编码，用于删除缓存
+        String templateCode = template.getTemplateCode();
+
         // 级联删除：先查询模板下的所有字段编码
-        List<String> fieldCodes = postTemplateFieldDao.listFieldCodesByTemplateCode(template.getTemplateCode());
+        List<String> fieldCodes = postTemplateFieldDao.listFieldCodesByTemplateCode(templateCode);
 
         // 删除字段对应的所有选项（字段编码与选项组精确对应）
         if (!fieldCodes.isEmpty()) {
             postTemplateFieldOptionDao.deleteByOptionGroups(fieldCodes);
-            log.info("级联删除字段选项：templateCode={}, optionGroups={}", template.getTemplateCode(), fieldCodes);
+            log.info("级联删除字段选项：templateCode={}, optionGroups={}", templateCode, fieldCodes);
         }
 
         // 删除模板下的所有字段
-        postTemplateFieldDao.deleteByTemplateCode(template.getTemplateCode());
-        log.info("级联删除模板字段：templateCode={}", template.getTemplateCode());
+        postTemplateFieldDao.deleteByTemplateCode(templateCode);
+        log.info("级联删除模板字段：templateCode={}", templateCode);
 
         // 删除模板
         boolean removed = postTemplateConfigDao.removeById(id);
         AssertUtil.isTrue(removed, ResultCode.TEMPLATE_DELETE_ERROR);
 
+        // 删除缓存
+        redisClient.delete(CacheConstants.getTemplateDetailCacheKey(templateCode));
+        log.info("已删除模板缓存：templateCode={}", templateCode);
+
         // 记录日志
-        log.info("删除模板成功：id={}, templateCode={}", id, template.getTemplateCode());
+        log.info("删除模板成功：id={}, templateCode={}", id, templateCode);
     }
 
     @Override
@@ -166,13 +186,20 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         PostTemplateConfigEntity template = postTemplateConfigDao.getById(id);
         AssertUtil.notNull(template, ResultCode.TEMPLATE_NOT_FOUND);
 
+        // 保存模板编码，用于删除缓存
+        String templateCode = template.getTemplateCode();
+
         // 更新启用状态
         template.setIsEnabled(enabled);
         boolean updated = postTemplateConfigDao.updateById(template);
         AssertUtil.isTrue(updated, ResultCode.TEMPLATE_STATUS_UPDATE_ERROR);
 
+        // 删除缓存
+        redisClient.delete(CacheConstants.getTemplateDetailCacheKey(templateCode));
+        log.info("已删除模板缓存：templateCode={}", templateCode);
+
         // 记录日志
-        log.info("模板状态变更成功：id={}, templateCode={}, enabled={}", id, template.getTemplateCode(), enabled);
+        log.info("模板状态变更成功：id={}, templateCode={}, enabled={}", id, templateCode, enabled);
     }
 
     // ================== 模板字段管理 ==================
@@ -196,6 +223,10 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         boolean saved = postTemplateFieldDao.save(field);
         AssertUtil.isTrue(saved, ResultCode.TEMPLATE_FIELD_CREATE_ERROR);
 
+        // 删除模板缓存
+        redisClient.delete(CacheConstants.getTemplateDetailCacheKey(request.getTemplateCode()));
+        log.info("已删除模板缓存：templateCode={}", request.getTemplateCode());
+
         // 记录日志
         log.info("创建字段成功：templateCode={}, fieldCode={}", field.getTemplateCode(), field.getFieldCode());
 
@@ -208,6 +239,9 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         // 调用DAO查询字段是否存在
         PostTemplateFieldEntity field = postTemplateFieldDao.getById(id);
         AssertUtil.notNull(field, ResultCode.TEMPLATE_FIELD_NOT_FOUND);
+
+        // 保存旧的模板编码，用于删除缓存
+        String oldTemplateCode = field.getTemplateCode();
 
         // 检查模板是否存在
         boolean existsByTemplateCode = postTemplateConfigDao.existsByTemplateCode(request.getTemplateCode());
@@ -226,6 +260,13 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         boolean updated = postTemplateFieldDao.updateById(entity);
         AssertUtil.isTrue(updated, ResultCode.TEMPLATE_FIELD_UPDATE_ERROR);
 
+        // 删除缓存（删除旧的和新的模板编码对应的缓存）
+        redisClient.delete(CacheConstants.getTemplateDetailCacheKey(oldTemplateCode));
+        if (!oldTemplateCode.equals(request.getTemplateCode())) {
+            redisClient.delete(CacheConstants.getTemplateDetailCacheKey(request.getTemplateCode()));
+        }
+        log.info("已删除模板缓存：oldTemplateCode={}, newTemplateCode={}", oldTemplateCode, request.getTemplateCode());
+
         // 记录日志
         log.info("更新字段成功：id={}, fieldCode={}", id, field.getFieldCode());
     }
@@ -237,6 +278,9 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         PostTemplateFieldEntity field = postTemplateFieldDao.getById(id);
         AssertUtil.notNull(field, ResultCode.TEMPLATE_FIELD_NOT_FOUND);
 
+        // 保存模板编码，用于删除缓存
+        String templateCode = field.getTemplateCode();
+
         // 如果是SELECT类型字段，级联删除对应的选项（字段编码与选项组精确对应）
         if (field.getFieldType() != null && field.getFieldType().needOptions()) {
             postTemplateFieldOptionDao.deleteByOptionGroup(field.getFieldCode());
@@ -246,6 +290,10 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         // 删除字段
         boolean removed = postTemplateFieldDao.removeById(id);
         AssertUtil.isTrue(removed, ResultCode.TEMPLATE_FIELD_DELETE_ERROR);
+
+        // 删除模板缓存
+        redisClient.delete(CacheConstants.getTemplateDetailCacheKey(templateCode));
+        log.info("已删除模板缓存：templateCode={}", templateCode);
 
         // 记录日志
         log.info("删除字段成功：id={}, fieldCode={}", id, field.getFieldCode());
@@ -258,10 +306,17 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         PostTemplateFieldEntity field = postTemplateFieldDao.getById(id);
         AssertUtil.notNull(field, ResultCode.TEMPLATE_FIELD_NOT_FOUND);
 
+        // 保存模板编码，用于删除缓存
+        String templateCode = field.getTemplateCode();
+
         // 更新启用状态
         field.setIsEnabled(enabled);
         boolean updated = postTemplateFieldDao.updateById(field);
         AssertUtil.isTrue(updated, ResultCode.TEMPLATE_FIELD_STATUS_UPDATE_ERROR);
+
+        // 删除模板缓存
+        redisClient.delete(CacheConstants.getTemplateDetailCacheKey(templateCode));
+        log.info("已删除模板缓存：templateCode={}", templateCode);
 
         // 记录日志
         log.info("字段状态变更成功：id={}, fieldCode={}, enabled={}", id, field.getFieldCode(), enabled);
@@ -296,6 +351,9 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         boolean saved = postTemplateFieldOptionDao.save(option);
         AssertUtil.isTrue(saved, ResultCode.TEMPLATE_OPTION_CREATE_ERROR);
 
+        // 删除模板缓存（通过 optionGroup 即字段编码查询字段获取 templateCode）
+        deleteTemplateCacheByFieldCode(request.getOptionGroup());
+
         // 记录日志
         log.info("创建选项成功：optionGroup={}, optionValue={}", option.getOptionGroup(), option.getOptionValue());
 
@@ -308,6 +366,9 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         // 调用DAO查询选项是否存在
         PostTemplateFieldOptionEntity option = postTemplateFieldOptionDao.getById(id);
         AssertUtil.notNull(option, ResultCode.TEMPLATE_OPTION_NOT_FOUND);
+
+        // 保存旧的 optionGroup，用于删除缓存
+        String oldOptionGroup = option.getOptionGroup();
 
         // 如果修改了选项值，调用DAO检查新值是否已存在
         if (!option.getOptionValue().equals(request.getOptionValue())) {
@@ -322,6 +383,12 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         boolean updated = postTemplateFieldOptionDao.updateById(entity);
         AssertUtil.isTrue(updated, ResultCode.TEMPLATE_OPTION_UPDATE_ERROR);
 
+        // 删除模板缓存（删除旧的和新的 optionGroup 对应的模板缓存）
+        deleteTemplateCacheByFieldCode(oldOptionGroup);
+        if (!oldOptionGroup.equals(request.getOptionGroup())) {
+            deleteTemplateCacheByFieldCode(request.getOptionGroup());
+        }
+
         // 记录日志
         log.info("更新选项成功：id={}, optionValue={}", id, option.getOptionValue());
     }
@@ -333,9 +400,15 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         PostTemplateFieldOptionEntity option = postTemplateFieldOptionDao.getById(id);
         AssertUtil.notNull(option, ResultCode.TEMPLATE_OPTION_NOT_FOUND);
 
+        // 保存 optionGroup，用于删除缓存
+        String optionGroup = option.getOptionGroup();
+
         // 删除选项
         boolean removed = postTemplateFieldOptionDao.removeById(id);
         AssertUtil.isTrue(removed, ResultCode.TEMPLATE_OPTION_DELETE_ERROR);
+
+        // 删除模板缓存
+        deleteTemplateCacheByFieldCode(optionGroup);
 
         // 记录日志
         log.info("删除选项成功：id={}, optionValue={}", id, option.getOptionValue());
@@ -348,16 +421,36 @@ public class PostTemplateServiceImpl implements PostTemplateService {
         PostTemplateFieldOptionEntity option = postTemplateFieldOptionDao.getById(id);
         AssertUtil.notNull(option, ResultCode.TEMPLATE_OPTION_NOT_FOUND);
 
+        // 保存 optionGroup，用于删除缓存
+        String optionGroup = option.getOptionGroup();
+
         // 更新启用状态
         option.setIsEnabled(enabled);
         boolean updated = postTemplateFieldOptionDao.updateById(option);
         AssertUtil.isTrue(updated, ResultCode.TEMPLATE_OPTION_STATUS_UPDATE_ERROR);
+
+        // 删除模板缓存
+        deleteTemplateCacheByFieldCode(optionGroup);
 
         // 记录日志
         log.info("选项状态变更成功：id={}, optionValue={}, enabled={}", id, option.getOptionValue(), enabled);
     }
 
     // ================== 私有方法 ==================
+
+    /**
+     * 通过字段编码删除模板缓存
+     * 因为字段编码可能在不同模板中重复（不是全局唯一），
+     * 所以这里采用删除所有模板详情缓存的策略
+     * 
+     * @param fieldCode 字段编码（对应 optionGroup）
+     */
+    private void deleteTemplateCacheByFieldCode(String fieldCode) {
+        // 由于字段编码可能在不同模板中重复，无法精确定位到具体模板
+        // 考虑到选项修改频率不高，这里删除所有模板详情缓存
+        Long deletedCount = redisClient.deleteByPrefix(CacheConstants.TEMPLATE_DETAIL_PREFIX);
+        log.info("字段选项修改，已删除所有模板详情缓存：fieldCode={}, deletedCount={}", fieldCode, deletedCount);
+    }
 
     /**
      * 批量加载选项（避免N+1查询）
