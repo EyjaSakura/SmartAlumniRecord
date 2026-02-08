@@ -38,6 +38,7 @@ import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,6 +62,7 @@ public class PostServiceImpl implements PostService {
     private final PostLikeDao postLikeDao;
     private final RedisClient redisClient;
     private final PostTemplateClient postTemplateClient;
+    @Lazy
     private final PostExecutorContext postExecutorContext;
     private final PostModerationService postModerationService;
     private final PostStateMachineHandler postStateMachineHandler;
@@ -131,8 +133,8 @@ public class PostServiceImpl implements PostService {
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
 
-        // 获取执行器中获取帖子详情
-        PostDetailResponse postDetail = postExecutorContext.getPostDetail(postId, userId);
+        // 获取执行器中获取帖子详情，传递扩展字段转换函数
+        PostDetailResponse postDetail = postExecutorContext.getPostDetail(postId, userId, this::convertExtendedFields);
 
         // 判断是不是作者
         boolean isAuthor = Objects.equals(postDetail.getUserId(), userId);
@@ -385,6 +387,72 @@ public class PostServiceImpl implements PostService {
         });
     }
 
+    /**
+     * 将请求的扩展字段转为数据库存储格式
+     * 从 Map<String, TemplateFieldInfo> 提取 value 转为 Map<String, String>
+     */
+    private Map<String, String> convertRequestExtendedFieldsToMap(Map<String, TemplateFieldInfo> extendedFields) {
+        if (extendedFields == null || extendedFields.isEmpty()) {
+            return null;
+        }
+        
+        Map<String, String> result = new HashMap<>();
+        extendedFields.forEach((fieldCode, fieldInfo) -> {
+            if (StringUtils.isNotBlank(fieldInfo.getValue())) {
+                result.put(fieldCode, fieldInfo.getValue());
+            }
+        });
+        
+        return result.isEmpty() ? null : result;
+    }
+
+    /**
+     * 将数据库存储的扩展字段转为响应格式
+     * 结合模板信息，将 Map<String, String> 转为 Map<String, TemplateFieldInfo>
+     * 
+     * @param templateCode 模板编码
+     * @param extendedFieldsMap 数据库存储的扩展字段 Map
+     * @return 响应格式的扩展字段 Map
+     */
+    private Map<String, TemplateFieldInfo> convertExtendedFields(String templateCode, Map<String, String> extendedFieldsMap) {
+        // 如果扩展字段为空，直接返回空
+        if (extendedFieldsMap == null || extendedFieldsMap.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        // 获取模板详情（包含字段定义）
+        TemplateConfigInfo templateDetail = getTemplateDetail(templateCode);
+        if (templateDetail == null || templateDetail.getFields() == null) {
+            log.warn("模板不存在或字段为空: templateCode={}", templateCode);
+            return new HashMap<>();
+        }
+
+        // 获取字段定义 Map
+        Map<String, TemplateFieldInfo> fieldDefMap = templateDetail.getFields();
+
+        // 组装结果：将数据库的值填充到字段定义中
+        Map<String, TemplateFieldInfo> result = new HashMap<>();
+        extendedFieldsMap.forEach((fieldCode, value) -> {
+            TemplateFieldInfo fieldDef = fieldDefMap.get(fieldCode);
+            if (fieldDef != null) {
+                // 复制字段定义并设置用户填写的值
+                TemplateFieldInfo fieldInfo = TemplateFieldInfo.builder()
+                        .fieldCode(fieldDef.getFieldCode())
+                        .fieldName(fieldDef.getFieldName())
+                        .fieldType(fieldDef.getFieldType())
+                        .isRequired(fieldDef.getIsRequired())
+                        .placeholder(fieldDef.getPlaceholder())
+                        .options(fieldDef.getOptions())
+                        .value(value)
+                        .build();
+                result.put(fieldCode, fieldInfo);
+            } else {
+                log.warn("字段定义不存在: fieldCode={}, templateCode={}", fieldCode, templateCode);
+            }
+        });
+
+        return result;
+    }
 
     /**
      * 构建帖子数据库实体
@@ -420,16 +488,26 @@ public class PostServiceImpl implements PostService {
                     .orElse(null);
         }
 
-        // 构建帖子实体
-        PostEntity post = BeanUtil.copyProperties(request, PostEntity.class);
+        // 转换扩展字段：将 Map<String, TemplateFieldInfo> 转为 Map<String, String>
+        Map<String, String> extendedFieldsMap = convertRequestExtendedFieldsToMap(request.getExtendedFields());
 
-        // 显式设置postType，确保不会被默认值覆盖
-        PostEntity result = post.setUserId(userId)
-                .setCover(previewImage)
-                .setContent(plainText)
-                .setImageCount(imageCount)
-                .setVideoCount(videoCount)
-                .setPostType(request.getPostType()); // 显式设置postType
+        // 构建帖子实体（不使用 BeanUtil.copyProperties，因为 extendedFields 类型不同）
+        PostEntity result = PostEntity.builder()
+                .userId(userId)
+                .classId(request.getClassId())
+                .title(request.getTitle())
+                .cover(previewImage)
+                .content(plainText)
+                .contentBlocks(request.getContentBlocks())
+                .location(request.getLocation())
+                .longitude(request.getLongitude())
+                .latitude(request.getLatitude())
+                .tags(request.getTags())
+                .postType(request.getPostType())
+                .extendedFieldMap(extendedFieldsMap)
+                .imageCount(imageCount)
+                .videoCount(videoCount)
+                .build();
         
         log.info("buildPostEntity - 最终构建的postType: {}", result.getPostType());
         return result;
