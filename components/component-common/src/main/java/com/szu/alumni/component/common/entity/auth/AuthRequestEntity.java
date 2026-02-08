@@ -2,7 +2,7 @@ package com.szu.alumni.component.common.entity.auth;
 
 import com.baomidou.mybatisplus.annotation.*;
 import com.szu.alumni.component.common.entity.BaseEntity;
-import com.szu.alumni.framework.mybatis.handler.StringListTypeHandler;
+import com.szu.alumni.component.common.handler.StringListTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -14,7 +14,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@TableName("tb_auth_request")
+@TableName(value = "tb_auth_request", autoResultMap = true)
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Schema(description = "认证请求明细实体")
