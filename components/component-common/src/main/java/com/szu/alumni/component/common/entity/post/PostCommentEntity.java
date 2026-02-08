@@ -3,7 +3,7 @@ package com.szu.alumni.component.common.entity.post;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.szu.alumni.component.common.entity.BaseEntity;
-import com.szu.alumni.framework.mybatis.handler.StringListTypeHandler;
+import com.szu.alumni.component.common.handler.StringListTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;

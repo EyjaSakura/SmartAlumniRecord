@@ -1,7 +1,5 @@
 package com.szu.alumni.component.common.dto.auth.response;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.szu.alumni.framework.mybatis.handler.StringListTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
