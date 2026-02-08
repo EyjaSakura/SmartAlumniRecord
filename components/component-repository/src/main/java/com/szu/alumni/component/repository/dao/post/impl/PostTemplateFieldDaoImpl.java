@@ -66,4 +66,12 @@ public class PostTemplateFieldDaoImpl extends ServiceImpl<PostTemplateFieldMappe
                 .map(PostTemplateFieldEntity::getFieldCode)
                 .toList();
     }
+
+    @Override
+    public PostTemplateFieldEntity getOneByFieldCode(String fieldCode) {
+        return lambdaQuery()
+                .eq(PostTemplateFieldEntity::getFieldCode, fieldCode)
+                .eq(PostTemplateFieldEntity::getDeleted, 0)
+                .one();
+    }
 }

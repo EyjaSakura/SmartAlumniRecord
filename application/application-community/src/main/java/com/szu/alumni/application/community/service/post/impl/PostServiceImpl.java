@@ -340,16 +340,31 @@ public class PostServiceImpl implements PostService {
 
     @Override
     public TemplateConfigInfo getTemplateDetail(String templateCode) {
-        // 通过Feign客户端调用manager服务的模板接口
+        // 1. 先查缓存
+        String cacheKey = CacheConstants.getTemplateDetailCacheKey(templateCode);
+        TemplateConfigInfo cachedInfo = redisClient.get(cacheKey, TemplateConfigInfo.class);
+        if (cachedInfo != null) {
+            log.debug("模板详情缓存命中: templateCode={}", templateCode);
+            return cachedInfo;
+        }
+
+        // 2. 缓存未命中，走远程调用
+        log.debug("模板详情缓存未命中，调用远程服务: templateCode={}", templateCode);
         Result<TemplateConfigResponse> result = postTemplateClient.getTemplateDetail(templateCode);
         AssertUtil.isTrue(result.isSuccess(), result.getMessage());
 
-        // 获取模板详情
+        // 3. 获取模板详情
         TemplateConfigResponse data = result.getData();
         AssertUtil.isTrue(data != null && data.getIsEnabled(), ResultCode.POST_PUBLISH_FAIL);
 
-        // 转换为简化版响应
-        return TemplateConfigInfo.from(data);
+        // 4. 转换为简化版响应
+        TemplateConfigInfo templateInfo = TemplateConfigInfo.from(data);
+
+        // 5. 回写缓存
+        redisClient.set(cacheKey, templateInfo, CacheConstants.ExpireTime.TEMPLATE_DETAIL_EXPIRE);
+        log.debug("模板详情已缓存: templateCode={}", templateCode);
+
+        return templateInfo;
     }
 
     // ================================ 私有方法 ================================
