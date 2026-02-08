@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szu.alumni.component.repository.mapper.PostMapper">
+
+    <!-- 帖子实体ResultMap，处理JSON字段的TypeHandler -->
+    <resultMap id="postResultMap" type="com.szu.alumni.component.common.entity.post.PostEntity">
+        <id column="id" property="id" javaType="java.lang.Long"/>
+        <result column="user_id" property="userId" javaType="java.lang.Long"/>
+        <result column="class_id" property="classId" javaType="java.lang.Long"/>
+        <result column="title" property="title" javaType="java.lang.String"/>
+        <result column="cover" property="cover" javaType="java.lang.String"/>
+        <result column="content" property="content" javaType="java.lang.String"/>
+        <result column="content_blocks" property="contentBlocks" 
+                javaType="java.util.List"
+                typeHandler="com.szu.alumni.component.common.handler.ContentBlockListTypeHandler"/>
+        <result column="location" property="location" javaType="java.lang.String"/>
+        <result column="longitude" property="longitude" javaType="java.math.BigDecimal"/>
+        <result column="latitude" property="latitude" javaType="java.math.BigDecimal"/>
+        <result column="tags" property="tags" 
+                javaType="java.util.List"
+                typeHandler="com.szu.alumni.component.common.handler.StringListTypeHandler"/>
+        <result column="post_type" property="postType" javaType="java.lang.String"/>
+        <result column="extended_field_map" property="extendedFieldMap" 
+                javaType="java.util.Map"
+                typeHandler="com.szu.alumni.component.common.handler.StringMapTypeHandler"/>
+        <result column="is_top" property="isTop" javaType="java.lang.Integer"/>
+        <result column="top_time" property="topTime" javaType="java.time.LocalDateTime"/>
+        <result column="view_count" property="viewCount" javaType="java.lang.Long"/>
+        <result column="like_count" property="likeCount" javaType="java.lang.Integer"/>
+        <result column="comment_count" property="commentCount" javaType="java.lang.Integer"/>
+        <result column="share_count" property="shareCount" javaType="java.lang.Integer"/>
+        <result column="image_count" property="imageCount" javaType="java.lang.Integer"/>
+        <result column="video_count" property="videoCount" javaType="java.lang.Integer"/>
+        <result column="status" property="status" javaType="com.szu.alumni.component.common.enums.PostStatusEnum"/>
+        <result column="create_time" property="createTime" javaType="java.time.LocalDateTime"/>
+        <result column="update_time" property="updateTime" javaType="java.time.LocalDateTime"/>
+        <result column="deleted" property="deleted" javaType="java.lang.Integer"/>
+    </resultMap>
+
+    <!-- 分页查询帖子列表（支持与用户表连表查询） -->
+    <select id="pagePostsWithUser" resultMap="postResultMap">
+        SELECT DISTINCT 
+            p.id, p.user_id, p.class_id, p.title, p.cover, p.content, 
+            p.content_blocks, p.location, p.longitude, p.latitude, 
+            p.tags, p.post_type, p.extended_field_map, p.is_top, p.top_time,
+            p.view_count, p.like_count, p.comment_count, p.share_count, 
+            p.image_count, p.video_count, p.status, 
+            p.create_time, p.update_time, p.deleted
+        FROM tb_post p
+        <if test="request.collegeIds != null and request.collegeIds.size() > 0">
+            INNER JOIN tb_user u ON p.user_id = u.id
+        </if>
+        <where>
+            <!-- 状态筛选 -->
+            <if test="statusList != null and statusList.size() > 0">
+                AND p.status IN
+                <foreach collection="statusList" item="status" open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+
+            <!-- 班级ID筛选 -->
+            <if test="request.classId != null">
+                AND p.class_id = #{request.classId}
+            </if>
+
+            <!-- 用户ID筛选 -->
+            <if test="request.userId != null">
+                AND p.user_id = #{request.userId}
+            </if>
+
+            <!-- 帖子类型筛选 -->
+            <if test="request.postType != null and request.postType != ''">
+                AND p.post_type = #{request.postType}
+            </if>
+
+            <!-- 标签筛选（包含任一标签即可） -->
+            <if test="request.tags != null and request.tags.size() > 0">
+                AND (
+                <foreach collection="request.tags" item="tag" separator=" OR ">
+                    JSON_CONTAINS(p.tags, CONCAT('"', #{tag}, '"'))
+                </foreach>
+                )
+            </if>
+
+            <!-- 关键字搜索（标题或内容） -->
+            <if test="request.keyword != null and request.keyword != ''">
+                AND (
+                    p.title LIKE CONCAT('%', #{request.keyword}, '%')
+                    OR p.content LIKE CONCAT('%', #{request.keyword}, '%')
+                )
+            </if>
+
+            <!-- 公司名称筛选（在帖子内容中模糊匹配） -->
+            <if test="request.company != null and request.company != ''">
+                AND p.content LIKE CONCAT('%', #{request.company}, '%')
+            </if>
+
+            <!-- 学院ID交集筛选（用户的college_ids与给定的collegeIds有交集） -->
+            <if test="request.collegeIds != null and request.collegeIds.size() > 0">
+                AND (
+                <foreach collection="request.collegeIds" item="collegeId" separator=" OR ">
+                    JSON_CONTAINS(u.college_ids, CAST(#{collegeId} AS JSON))
+                </foreach>
+                )
+            </if>
+        </where>
+
+        <!-- 排序规则 -->
+        <choose>
+            <!-- 热度排序：综合权重: 点赞数(2)、评论数(3)、分享数(5) -->
+            <when test="request.sortBy != null and request.sortBy.name() == 'HOT'">
+                ORDER BY (p.like_count * 2 + p.comment_count * 3 + p.share_count * 5) DESC
+            </when>
+            <!-- 关注排序（暂时按时间排序，待实现） -->
+            <when test="request.sortBy != null and request.sortBy.name() == 'FOLLOW'">
+                ORDER BY p.create_time DESC
+            </when>
+            <!-- 时间排序（置顶帖子优先） -->
+            <otherwise>
+                ORDER BY p.is_top DESC, p.create_time DESC
+            </otherwise>
+        </choose>
+    </select>
+
+</mapper>

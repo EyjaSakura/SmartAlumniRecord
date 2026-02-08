@@ -37,10 +37,12 @@ import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import lombok.val;
 import org.redisson.api.RBloomFilter;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.stringtemplate.v4.ST;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -62,7 +64,6 @@ public class PostServiceImpl implements PostService {
     private final PostLikeDao postLikeDao;
     private final RedisClient redisClient;
     private final PostTemplateClient postTemplateClient;
-    @Lazy
     private final PostExecutorContext postExecutorContext;
     private final PostModerationService postModerationService;
     private final PostStateMachineHandler postStateMachineHandler;
@@ -459,7 +460,7 @@ public class PostServiceImpl implements PostService {
      */
     private PostEntity buildPostEntity(PostPublishRequest request, Long userId) {
         // 提取纯文本内容（用于搜索和摘要）
-        String plainText = extractPlainText(request.getContentBlocks());
+        String plainText = extractPlainText(request.getContentBlocks(), request.getExtendedFields());
 
         // 统计图片和视频数量
         Integer imageCount = (int) request.getContentBlocks().stream()
@@ -517,11 +518,24 @@ public class PostServiceImpl implements PostService {
     /**
      * 提取纯文本内容（用于搜索和摘要）
      */
-    private String extractPlainText(List<ContentBlock> contentBlocks) {
-        return contentBlocks.stream()
+    private String extractPlainText(List<ContentBlock> contentBlocks, Map<String, TemplateFieldInfo> extendedFields) {
+        String plainText = contentBlocks.stream()
                 .filter(block -> ContentBlockTypeEnum.TEXT.equals(block.getType()))
                 .map(ContentBlock::getContent)
                 .collect(Collectors.joining("\n"));
+        // 将扩展字段的值也加入到纯文本中（用于搜索和摘要）
+        if (extendedFields != null && !extendedFields.isEmpty()) {
+            String extendedFieldsText = extendedFields.values().stream()
+                    .map(TemplateFieldInfo::getValue)
+                    .filter(StringUtils::isNotBlank)
+                    .collect(Collectors.joining("\n"));
+            if (StringUtils.isNotBlank(extendedFieldsText)) {
+                plainText = StringUtils.isNotBlank(plainText)
+                        ? plainText + "\n" + extendedFieldsText
+                        : extendedFieldsText;
+            }
+        }
+        return plainText;
     }
 
     /**
