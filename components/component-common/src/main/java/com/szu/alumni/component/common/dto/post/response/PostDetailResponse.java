@@ -15,7 +15,6 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 帖子详情视图对象
@@ -60,8 +59,8 @@ public class PostDetailResponse implements Serializable {
     @Schema(description = "帖子类型/模板编码（如：NORMAL-普通动态，MARKET-闲置集市，ACTIVITY-活动招募等）", example = "NORMAL")
     private String postType;
 
-    @Schema(description = "扩展字段，key为字段编码，value为字段信息（包含用户填写的值）")
-    private Map<String, TemplateFieldInfo> extendedFields;
+    @Schema(description = "扩展字段信息")
+    private List<TemplateFieldInfo> extendedFields;
 
     @Schema(description = "是否置顶")
     private Boolean isTop;

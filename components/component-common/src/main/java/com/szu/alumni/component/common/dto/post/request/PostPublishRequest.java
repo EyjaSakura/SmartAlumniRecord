@@ -16,7 +16,6 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 发布帖子请求
@@ -55,8 +54,8 @@ public class PostPublishRequest implements Serializable {
     @NotNull(message = "帖子类型不能为空")
     private String postType;
 
-    @Schema(description = "扩展字段，key为字段编码，value为字段信息（包含用户填写的值）")
-    private Map<String, TemplateFieldInfo> extendedFields;
+    @Schema(description = "扩展字段，TemplateFieldInfo为字段信息，TemplateFieldInfo.value是值")
+    private List<TemplateFieldInfo> extendedFields;
 
     @Schema(description = "发帖地点", example = "深圳大学图书馆")
     private String location;

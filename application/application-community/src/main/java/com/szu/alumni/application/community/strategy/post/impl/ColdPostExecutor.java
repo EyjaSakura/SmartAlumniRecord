@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
@@ -43,7 +44,7 @@ public class ColdPostExecutor implements PostExecutor {
 
     @Override
     public PostDetailResponse getPostDetail(Long postId, Long userId,
-                                           BiFunction<String, Map<String, String>, Map<String, TemplateFieldInfo>> extendedFieldsConverter) {
+                                           BiFunction<String, Map<String, String>, List<TemplateFieldInfo>> extendedFieldsConverter) {
         // 直接从数据库查询帖子详情
         PostEntity post = postDao.getById(postId);
         AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
