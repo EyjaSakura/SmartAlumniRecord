@@ -4,6 +4,7 @@ import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.enums.PostHeadEnum;
 
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
@@ -31,7 +32,7 @@ public interface PostExecutor {
      * @return 帖子详情
      */
     PostDetailResponse getPostDetail(Long postId, Long userId, 
-                                     BiFunction<String, Map<String, String>, Map<String, TemplateFieldInfo>> extendedFieldsConverter);
+                                     BiFunction<String, Map<String, String>, List<TemplateFieldInfo>> extendedFieldsConverter);
 
     /**
      * 点赞帖子

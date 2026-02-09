@@ -54,7 +54,7 @@ public class HotPostExecutor implements PostExecutor {
 
     @Override
     public PostDetailResponse getPostDetail(Long postId, Long userId, 
-                                           BiFunction<String, Map<String, String>, Map<String, TemplateFieldInfo>> extendedFieldsConverter) {
+                                           BiFunction<String, Map<String, String>, List<TemplateFieldInfo>> extendedFieldsConverter) {
         // 构建缓存Key
         String cacheKey = CacheConstants.getPostDetailCacheKey(postId);
         String likeKey = CacheConstants.getPostLikeCountKey(postId);
@@ -145,7 +145,7 @@ public class HotPostExecutor implements PostExecutor {
      * @return 帖子详情
      */
     private PostDetailResponse rebuildPostDetailFromDb(String cacheKey, Long postId,
-                                                       BiFunction<String, Map<String, String>, Map<String, TemplateFieldInfo>> extendedFieldsConverter) {
+                                                       BiFunction<String, Map<String, String>, List<TemplateFieldInfo>> extendedFieldsConverter) {
         // 从数据库查询
         PostEntity post = postDao.getById(postId);
         AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);

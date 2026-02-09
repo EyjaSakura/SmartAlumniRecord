@@ -12,12 +12,12 @@ import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
-import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.dto.post.response.TemplateConfigResponse;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
@@ -37,12 +37,9 @@ import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import lombok.val;
 import org.redisson.api.RBloomFilter;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.stringtemplate.v4.ST;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -376,11 +373,11 @@ public class PostServiceImpl implements PostService {
      * 校验请求参数
      */
     private void validateRequest(PostPublishRequest request) {
-        Map<String, TemplateFieldInfo> extendedFields = request.getExtendedFields();
+        List<TemplateFieldInfo> extendedFields = request.getExtendedFields();
         if (extendedFields == null) {
             return;
         }
-        extendedFields.values().forEach(field -> {
+        extendedFields.forEach(field -> {
             if (field.getIsRequired()) {
                 AssertUtil.isTrue(StringUtils.isNotBlank(field.getValue()),
                         ResultCode.POST_PUBLISH_FAIL, String.format("需要填写【%s】", field.getFieldName()));
@@ -392,19 +389,12 @@ public class PostServiceImpl implements PostService {
      * 将请求的扩展字段转为数据库存储格式
      * 从 Map<String, TemplateFieldInfo> 提取 value 转为 Map<String, String>
      */
-    private Map<String, String> convertRequestExtendedFieldsToMap(Map<String, TemplateFieldInfo> extendedFields) {
-        if (extendedFields == null || extendedFields.isEmpty()) {
-            return null;
-        }
-        
-        Map<String, String> result = new HashMap<>();
-        extendedFields.forEach((fieldCode, fieldInfo) -> {
-            if (StringUtils.isNotBlank(fieldInfo.getValue())) {
-                result.put(fieldCode, fieldInfo.getValue());
-            }
-        });
-        
-        return result.isEmpty() ? null : result;
+    private Map<String, String> convertRequestExtendedFieldsToMap(List<TemplateFieldInfo> extendedFields) {
+        return Optional.ofNullable(extendedFields)
+                .map(fields -> fields.stream()
+                        .filter(field -> field.getValue() != null)
+                        .collect(Collectors.toMap(TemplateFieldInfo::getFieldCode, TemplateFieldInfo::getValue)))
+                .orElse(null);
     }
 
     /**
@@ -415,44 +405,24 @@ public class PostServiceImpl implements PostService {
      * @param extendedFieldsMap 数据库存储的扩展字段 Map
      * @return 响应格式的扩展字段 Map
      */
-    private Map<String, TemplateFieldInfo> convertExtendedFields(String templateCode, Map<String, String> extendedFieldsMap) {
+    private List<TemplateFieldInfo> convertExtendedFields(String templateCode, Map<String, String> extendedFieldsMap) {
         // 如果扩展字段为空，直接返回空
         if (extendedFieldsMap == null || extendedFieldsMap.isEmpty()) {
-            return new HashMap<>();
+            return List.of();
         }
 
-        // 获取模板详情（包含字段定义）
+        // 获取模板详情
         TemplateConfigInfo templateDetail = getTemplateDetail(templateCode);
         if (templateDetail == null || templateDetail.getFields() == null) {
-            log.warn("模板不存在或字段为空: templateCode={}", templateCode);
-            return new HashMap<>();
+            return List.of();
         }
 
-        // 获取字段定义 Map
-        Map<String, TemplateFieldInfo> fieldDefMap = templateDetail.getFields();
-
-        // 组装结果：将数据库的值填充到字段定义中
-        Map<String, TemplateFieldInfo> result = new HashMap<>();
-        extendedFieldsMap.forEach((fieldCode, value) -> {
-            TemplateFieldInfo fieldDef = fieldDefMap.get(fieldCode);
-            if (fieldDef != null) {
-                // 复制字段定义并设置用户填写的值
-                TemplateFieldInfo fieldInfo = TemplateFieldInfo.builder()
-                        .fieldCode(fieldDef.getFieldCode())
-                        .fieldName(fieldDef.getFieldName())
-                        .fieldType(fieldDef.getFieldType())
-                        .isRequired(fieldDef.getIsRequired())
-                        .placeholder(fieldDef.getPlaceholder())
-                        .options(fieldDef.getOptions())
-                        .value(value)
-                        .build();
-                result.put(fieldCode, fieldInfo);
-            } else {
-                log.warn("字段定义不存在: fieldCode={}, templateCode={}", fieldCode, templateCode);
-            }
-        });
-
-        return result;
+        // 遍历字段，设置值
+        List<TemplateFieldInfo> fields = templateDetail.getFields();
+        for (TemplateFieldInfo field : fields) {
+            field.setValue(extendedFieldsMap.get(field.getFieldCode()));
+        }
+        return fields;
     }
 
     /**
@@ -518,14 +488,14 @@ public class PostServiceImpl implements PostService {
     /**
      * 提取纯文本内容（用于搜索和摘要）
      */
-    private String extractPlainText(List<ContentBlock> contentBlocks, Map<String, TemplateFieldInfo> extendedFields) {
+    private String extractPlainText(List<ContentBlock> contentBlocks, List<TemplateFieldInfo> extendedFields) {
         String plainText = contentBlocks.stream()
                 .filter(block -> ContentBlockTypeEnum.TEXT.equals(block.getType()))
                 .map(ContentBlock::getContent)
                 .collect(Collectors.joining("\n"));
         // 将扩展字段的值也加入到纯文本中（用于搜索和摘要）
         if (extendedFields != null && !extendedFields.isEmpty()) {
-            String extendedFieldsText = extendedFields.values().stream()
+            String extendedFieldsText = extendedFields.stream()
                     .map(TemplateFieldInfo::getValue)
                     .filter(StringUtils::isNotBlank)
                     .collect(Collectors.joining("\n"));
