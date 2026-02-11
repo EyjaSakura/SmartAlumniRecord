@@ -233,10 +233,7 @@ public class VectorStoreService {
             hash.put("active_days".getBytes(), "0".getBytes()); // 活跃天数，后续可从用户画像获取
 
             // 执行Redis HSET命令
-            Boolean success = redisTemplate.execute((RedisCallback<Boolean>) connection -> {
-                connection.hMSet(key.getBytes(), hash);
-                return true;
-            });
+            Boolean success = redisClient.hmsetBytes(key, hash);
 
             log.debug("更新用户向量: userId={}, success={}", userId, success);
             return Boolean.TRUE.equals(success);

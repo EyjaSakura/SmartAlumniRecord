@@ -427,13 +427,16 @@ public class RecallService {
             
             LambdaQueryWrapper<PostEntity> wrapper = new LambdaQueryWrapper<>();
             wrapper.eq(PostEntity::getStatus, PostStatusEnum.NORMAL.getValue())
-                   .ge(PostEntity::getCreateTime, startTime)
-                   .orderByDesc(post -> calculateHotScore(post))
-                   .last("LIMIT " + size);
+                   .ge(PostEntity::getCreateTime, startTime);
 
+            // 先查询所有符合条件的帖子
             List<PostEntity> posts = postDao.list(wrapper);
-            
+
+            // 在内存中按热度分降序排序，取前size条
+            // 原因：calculateHotScore是Java方法，不能作为LambdaQueryWrapper的orderByDesc参数
             return posts.stream()
+                .sorted((a, b) -> Double.compare(calculateHotScore(b), calculateHotScore(a)))
+                .limit(size)
                 .map(PostEntity::getId)
                 .collect(Collectors.toList());
 

@@ -113,5 +113,14 @@ public interface PostService {
     void sharePost(Long postId);
 
     TemplateConfigInfo getTemplateDetail(String templateCode);
+
+    /**
+     * 推荐帖子
+     *
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 推荐的帖子列表
+     */
+    PageResult<PostResponse> recommendPosts(Integer pageNum, Integer pageSize);
 }
 

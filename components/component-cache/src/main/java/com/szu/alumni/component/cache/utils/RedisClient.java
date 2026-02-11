@@ -1277,9 +1277,11 @@ public class RedisClient {
      * @param end   结束位置
      * @return 元素列表
      */
-    public List<Object> range(String key, long start, long end) {
+    @SuppressWarnings("unchecked")
+    public <T> List<T> range(String key, long start, long end) {
         try {
-            return redisUtil.lget(key, start, end);
+            List<Object> lget = redisUtil.lget(key, start, end);
+            return lget.stream().map(item -> (T) item).toList();
         } catch (Exception e) {
             log.error("Redis range失败, key: {}, start: {}, end: {}", key, start, end, e);
             return new ArrayList<>();

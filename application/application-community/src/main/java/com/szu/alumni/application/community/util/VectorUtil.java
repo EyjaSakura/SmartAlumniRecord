@@ -4,7 +4,6 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.Arrays;
 
 /**
  * 向量工具类
@@ -252,35 +251,5 @@ public class VectorUtil {
         }
 
         return true;
-    }
-
-    /**
-     * 向量转为字符串（用于调试）
-     * 
-     * @param vector 向量
-     * @param maxElements 最多显示的元素数量
-     * @return 字符串表示
-     */
-    public static String toString(float[] vector, int maxElements) {
-        if (vector == null) {
-            return "null";
-        }
-        if (vector.length == 0) {
-            return "[]";
-        }
-
-        int displayCount = Math.min(vector.length, maxElements);
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < displayCount; i++) {
-            sb.append(String.format("%.4f", vector[i]));
-            if (i < displayCount - 1) {
-                sb.append(", ");
-            }
-        }
-        if (vector.length > maxElements) {
-            sb.append(", ... (total: ").append(vector.length).append(")");
-        }
-        sb.append("]");
-        return sb.toString();
     }
 }

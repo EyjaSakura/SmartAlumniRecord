@@ -6,18 +6,19 @@ import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.community.service.post.PostModerationService;
 import com.szu.alumni.application.community.service.post.PostService;
+import com.szu.alumni.application.community.service.recommend.RecommendationService;
 import com.szu.alumni.application.community.statemachine.PostStateMachineHandler;
 import com.szu.alumni.application.community.strategy.post.PostExecutorContext;
 import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
-import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.dto.post.response.TemplateConfigResponse;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
@@ -62,6 +63,7 @@ public class PostServiceImpl implements PostService {
     private final RedisClient redisClient;
     private final PostTemplateClient postTemplateClient;
     private final PostExecutorContext postExecutorContext;
+    private final RecommendationService recommendationService;
     private final PostModerationService postModerationService;
     private final PostStateMachineHandler postStateMachineHandler;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
@@ -82,12 +84,12 @@ public class PostServiceImpl implements PostService {
         // 构建帖子实体，状态设置为 REVIEWING（审核中）
         PostEntity postEntity = buildPostEntity(request, userId);
         postEntity.setStatus(PostStatusEnum.REVIEWING);
-        
+
         log.info("publishPost - 保存前的postType: {}", postEntity.getPostType());
 
         // 保存到数据库
         boolean saved = postDao.save(postEntity);
-        
+
         log.info("publishPost - 保存后的postType: {}", postEntity.getPostType());
         AssertUtil.isTrue(saved, ResultCode.POST_SAVE_ERROR);
 
@@ -352,6 +354,16 @@ public class PostServiceImpl implements PostService {
         return TemplateConfigInfo.from(data);
     }
 
+    @Override
+    public PageResult<PostResponse> recommendPosts(Integer pageNum, Integer pageSize) {
+        // 获取推荐结果
+        List<PostEntity> postEntities = recommendationService.recommendPosts(pageNum, pageSize);
+        // 转化为响应对象
+        List<PostResponse> voList = convertToResponse(postEntities);
+        // 构建分页结果
+        return new PageResult<>(voList, (long) voList.size(), (long) pageNum, (long) pageSize);
+    }
+
     // ================================ 私有方法 ================================
 
     /**
@@ -415,7 +427,7 @@ public class PostServiceImpl implements PostService {
                 .setImageCount(imageCount)
                 .setVideoCount(videoCount)
                 .setPostType(request.getPostType()); // 显式设置postType
-        
+
         log.info("buildPostEntity - 最终构建的postType: {}", result.getPostType());
         return result;
     }

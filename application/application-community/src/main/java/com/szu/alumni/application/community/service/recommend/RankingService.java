@@ -272,37 +272,35 @@ public class RankingService {
 
         try {
             List<RankedPost> result = new ArrayList<>();
-            Set<Long> recentAuthors = new HashSet<>();
-            Set<String> recentPostTypes = new HashSet<>();
 
             for (RankedPost rankedPost : rankedPosts) {
                 PostEntity post = rankedPost.getPost();
                 Long authorId = post.getUserId();
                 String postType = post.getPostType();
 
-                // 检查最近3个帖子中是否已经有该作者
+                // 检查最近3个帖子的作者和类型多样性
                 if (result.size() >= 3) {
-                    recentAuthors.clear();
-                    recentPostTypes.clear();
-                    
-                    // 获取最近3个帖子的作者和类型
-                    for (int i = result.size() - 3; i < result.size(); i++) {
-                        PostEntity recentPost = result.get(i).getPost();
-                        recentAuthors.add(recentPost.getUserId());
-                        recentPostTypes.add(recentPost.getPostType());
-                    }
+                    // 获取最近3个帖子（直接从列表取子列表）
+                    List<RankedPost> recent3 = result.subList(result.size() - 3, result.size());
 
-                    // 如果最近3个帖子中已经有2个来自同一作者，跳过
-                    long sameAuthorCount = recentAuthors.stream()
-                        .filter(id -> id.equals(authorId))
+                    // 统计最近3个帖子中与当前帖子同一作者的数量
+                    // 注意：不能用Set统计，因为Set会去重导致无法正确计数
+                    long sameAuthorCount = recent3.stream()
+                        .filter(p -> p.getPost().getUserId().equals(authorId))
                         .count();
-                    
+
+                    // 如果最近3个帖子中已经有2个来自同一作者，跳过当前帖子
                     if (sameAuthorCount >= 2) {
                         continue; // 跳过，保证作者多样性
                     }
 
+                    // 收集最近3个帖子的类型（用Set去重，仅判断是否全部为同一类型）
+                    Set<String> recentTypes = recent3.stream()
+                        .map(p -> p.getPost().getPostType())
+                        .collect(Collectors.toSet());
+
                     // 如果最近3个帖子都是同一类型，且当前帖子也是该类型，跳过
-                    if (recentPostTypes.size() == 1 && recentPostTypes.contains(postType)) {
+                    if (recentTypes.size() == 1 && recentTypes.contains(postType)) {
                         continue; // 跳过，保证类型多样性
                     }
                 }

@@ -1437,7 +1437,7 @@ public class RedisUtil {
             }
             // 执行原生Redis命令
             return redisTemplate.execute((org.springframework.data.redis.core.RedisCallback<Boolean>) connection -> {
-                connection.hMSet(key.getBytes(), hash);
+                connection.hashCommands().hMSet(key.getBytes(), hash);
                 return true;
             });
         } catch (Exception e) {
@@ -1460,8 +1460,8 @@ public class RedisUtil {
                 return null;
             }
             // 执行原生Redis命令
-            return redisTemplate.execute((org.springframework.data.redis.core.RedisCallback<byte[]>) connection -> 
-                connection.hGet(key.getBytes(), field.getBytes())
+            return redisTemplate.execute((RedisCallback<byte[]>) connection ->
+                connection.hashCommands().hGet(key.getBytes(), field.getBytes())
             );
         } catch (Exception e) {
             log.error("获取Hash字段失败(byte[]), key: {}, field: {}", key, field, e);

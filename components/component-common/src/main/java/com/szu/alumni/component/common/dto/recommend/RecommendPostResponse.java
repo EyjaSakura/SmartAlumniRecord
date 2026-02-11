@@ -14,7 +14,6 @@ import java.io.Serial;
  * @author SmartAlumniRecord
  */
 @Data
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
@@ -75,8 +74,6 @@ public class RecommendPostResponse extends PostResponse {
         response.setStatus(postResponse.getStatus());
         response.setTags(postResponse.getTags());
         response.setCreateTime(postResponse.getCreateTime());
-        response.setUpdateTime(postResponse.getUpdateTime());
-        response.setUserInfo(postResponse.getUserInfo());
         
         // 设置推荐相关字段
         response.setRecallType(recallType);
