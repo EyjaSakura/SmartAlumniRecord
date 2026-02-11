@@ -61,4 +61,74 @@ public class UserBehaviorDaoImpl extends ServiceImpl<UserBehaviorMapper, UserBeh
         UserBehaviorEntity behavior = UserBehaviorEntity.of(userId, actionType, targetId, targetType);
         return save(behavior);
     }
+
+    @Override
+    public List<UserBehaviorEntity> listByUserIdAndActionTypes(Long userId, List<String> actionTypes, java.time.LocalDateTime startTime) {
+        // 查询用户指定类型的行为记录（支持多种行为类型）
+        if (actionTypes == null || actionTypes.isEmpty()) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .eq(UserBehaviorEntity::getUserId, userId)
+                .in(UserBehaviorEntity::getActionType, actionTypes)
+                .ge(UserBehaviorEntity::getCreateTime, startTime)
+                .orderByDesc(UserBehaviorEntity::getCreateTime)
+                .list();
+    }
+
+    @Override
+    public boolean existsByUserIdAndTarget(Long userId, Long targetId, String targetType) {
+        // 判断用户是否对指定目标有过行为
+        return lambdaQuery()
+                .eq(UserBehaviorEntity::getUserId, userId)
+                .eq(UserBehaviorEntity::getTargetId, targetId)
+                .eq(UserBehaviorEntity::getTargetType, targetType)
+                .exists();
+    }
+
+    @Override
+    public List<Long> listReadPostIds(Long userId, int days) {
+        // 查询用户已读的帖子ID列表（VIEW、LIKE、COMMENT 都算已读）
+        java.time.LocalDateTime startTime = java.time.LocalDateTime.now().minusDays(days);
+        
+        List<UserBehaviorEntity> behaviors = lambdaQuery()
+                .eq(UserBehaviorEntity::getUserId, userId)
+                .ge(UserBehaviorEntity::getCreateTime, startTime)
+                .eq(UserBehaviorEntity::getTargetType, UserBehaviorEntity.TargetType.POST)
+                .in(UserBehaviorEntity::getActionType,
+                        UserBehaviorEntity.ActionType.VIEW,
+                        UserBehaviorEntity.ActionType.LIKE,
+                        UserBehaviorEntity.ActionType.COMMENT)
+                .select(UserBehaviorEntity::getTargetId)
+                .list();
+
+        return behaviors.stream()
+                .map(UserBehaviorEntity::getTargetId)
+                .distinct()
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    public long countByUserIdAndActionType(Long userId, String actionType, java.time.LocalDateTime startTime) {
+        // 统计用户某类型行为的数量
+        return lambdaQuery()
+                .eq(UserBehaviorEntity::getUserId, userId)
+                .eq(UserBehaviorEntity::getActionType, actionType)
+                .ge(UserBehaviorEntity::getCreateTime, startTime)
+                .count();
+    }
+
+    @Override
+    public List<Long> listActiveUserIds(java.time.LocalDateTime startTime) {
+        // 查询最近活跃的用户ID列表（去重）
+        List<UserBehaviorEntity> behaviors = lambdaQuery()
+                .ge(UserBehaviorEntity::getCreateTime, startTime)
+                .select(UserBehaviorEntity::getUserId)
+                .list();
+
+        return behaviors.stream()
+                .map(UserBehaviorEntity::getUserId)
+                .distinct()
+                .collect(java.util.stream.Collectors.toList());
+    }
 }
