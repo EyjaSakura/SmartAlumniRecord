@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
 
 /**
@@ -62,7 +61,7 @@ public class RedisVectorConfig {
      *   - hot_score: 热度分（数值类型，用于过滤）
      */
     private void createPostVectorIndex() {
-        redisTemplate.execute((RedisCallback<Object>) connection -> {
+        /*redisTemplate.execute((RedisCallback<Object>) connection -> {
             try {
                 // 先尝试删除旧索引（如果存在）
                 try {
@@ -73,7 +72,7 @@ public class RedisVectorConfig {
                 }
 
                 // 创建新索引
-                connection.execute("FT.CREATE", 
+                connection.execute("FT.CREATE",
                     POST_VECTOR_INDEX.getBytes(),
                     "ON".getBytes(), "HASH".getBytes(),
                     "PREFIX".getBytes(), "1".getBytes(), "post:vector:".getBytes(),
@@ -95,14 +94,14 @@ public class RedisVectorConfig {
                         "hot_score".getBytes(), "NUMERIC".getBytes()
                 );
 
-                log.info("成功创建帖子向量索引: {}, 维度: {}, 距离度量: {}", 
+                log.info("成功创建帖子向量索引: {}, 维度: {}, 距离度量: {}",
                     POST_VECTOR_INDEX, VECTOR_DIM, DISTANCE_METRIC);
                 return null;
             } catch (Exception e) {
                 log.error("创建帖子向量索引失败", e);
                 throw e;
             }
-        });
+        });*/
     }
 
     /**
@@ -114,7 +113,7 @@ public class RedisVectorConfig {
      *   - active_days: 活跃天数（数值类型，用于过滤）
      */
     private void createUserVectorIndex() {
-        redisTemplate.execute((RedisCallback<Object>) connection -> {
+        /*redisTemplate.execute((RedisCallback<Object>) connection -> {
             try {
                 // 先尝试删除旧索引（如果存在）
                 try {
@@ -152,7 +151,7 @@ public class RedisVectorConfig {
                 log.error("创建用户向量索引失败", e);
                 throw e;
             }
-        });
+        });*/
     }
 
     /**

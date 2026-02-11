@@ -6,6 +6,7 @@ import com.szu.alumni.component.cache.utils.RedisClient;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -19,6 +20,7 @@ import java.util.*;
  */
 @Slf4j
 @Service
+@DependsOn("jsonUtilConfig")
 @RequiredArgsConstructor
 public class TagVectorService {
 
