@@ -40,6 +40,9 @@ public class TemplateFieldInfo implements Serializable {
     @Schema(description = "是否必填", example = "true")
     private Boolean isRequired;
 
+    @Schema(description = "排序号", example = "1")
+    private Integer sortOrder;
+
     @Schema(description = "占位提示文本", example = "请输入价格")
     private String placeholder;
 
@@ -47,7 +50,6 @@ public class TemplateFieldInfo implements Serializable {
     private List<FieldOptionInfo> options;
 
     @Schema(description = "输入值（用户填写的值）")
-//    @Builder.Default
     private String value;
 
     /**
@@ -70,6 +72,7 @@ public class TemplateFieldInfo implements Serializable {
                 .fieldName(field.getFieldName())
                 .fieldType(field.getFieldType())
                 .isRequired(field.getIsRequired())
+                .sortOrder(field.getSortOrder())
                 .placeholder(field.getPlaceholder())
                 .options(options)
                 .build();

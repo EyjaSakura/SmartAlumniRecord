@@ -133,8 +133,8 @@ public class PostServiceImpl implements PostService {
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
 
-        // 获取执行器中获取帖子详情
-        PostDetailResponse postDetail = postExecutorContext.getPostDetail(postId, userId);
+        // 获取执行器中获取帖子详情，传递扩展字段转换函数
+        PostDetailResponse postDetail = postExecutorContext.getPostDetail(postId, userId, this::convertExtendedFields);
 
         // 判断是不是作者
         boolean isAuthor = Objects.equals(postDetail.getUserId(), userId);
@@ -342,16 +342,31 @@ public class PostServiceImpl implements PostService {
 
     @Override
     public TemplateConfigInfo getTemplateDetail(String templateCode) {
-        // 通过Feign客户端调用manager服务的模板接口
+        // 1. 先查缓存
+        String cacheKey = CacheConstants.getTemplateDetailCacheKey(templateCode);
+        TemplateConfigInfo cachedInfo = redisClient.get(cacheKey, TemplateConfigInfo.class);
+        if (cachedInfo != null) {
+            log.debug("模板详情缓存命中: templateCode={}", templateCode);
+            return cachedInfo;
+        }
+
+        // 2. 缓存未命中，走远程调用
+        log.debug("模板详情缓存未命中，调用远程服务: templateCode={}", templateCode);
         Result<TemplateConfigResponse> result = postTemplateClient.getTemplateDetail(templateCode);
         AssertUtil.isTrue(result.isSuccess(), result.getMessage());
 
-        // 获取模板详情
+        // 3. 获取模板详情
         TemplateConfigResponse data = result.getData();
         AssertUtil.isTrue(data != null && data.getIsEnabled(), ResultCode.POST_PUBLISH_FAIL);
 
-        // 转换为简化版响应
-        return TemplateConfigInfo.from(data);
+        // 4. 转换为简化版响应
+        TemplateConfigInfo templateInfo = TemplateConfigInfo.from(data);
+
+        // 5. 回写缓存
+        redisClient.set(cacheKey, templateInfo, CacheConstants.ExpireTime.TEMPLATE_DETAIL_EXPIRE);
+        log.debug("模板详情已缓存: templateCode={}", templateCode);
+
+        return templateInfo;
     }
 
     @Override
@@ -370,11 +385,11 @@ public class PostServiceImpl implements PostService {
      * 校验请求参数
      */
     private void validateRequest(PostPublishRequest request) {
-        Map<String, TemplateFieldInfo> extendedFields = request.getExtendedFields();
+        List<TemplateFieldInfo> extendedFields = request.getExtendedFields();
         if (extendedFields == null) {
             return;
         }
-        extendedFields.values().forEach(field -> {
+        extendedFields.forEach(field -> {
             if (field.getIsRequired()) {
                 AssertUtil.isTrue(StringUtils.isNotBlank(field.getValue()),
                         ResultCode.POST_PUBLISH_FAIL, String.format("需要填写【%s】", field.getFieldName()));
@@ -382,13 +397,52 @@ public class PostServiceImpl implements PostService {
         });
     }
 
+    /**
+     * 将请求的扩展字段转为数据库存储格式
+     * 从 Map<String, TemplateFieldInfo> 提取 value 转为 Map<String, String>
+     */
+    private Map<String, String> convertRequestExtendedFieldsToMap(List<TemplateFieldInfo> extendedFields) {
+        return Optional.ofNullable(extendedFields)
+                .map(fields -> fields.stream()
+                        .filter(field -> field.getValue() != null)
+                        .collect(Collectors.toMap(TemplateFieldInfo::getFieldCode, TemplateFieldInfo::getValue)))
+                .orElse(null);
+    }
+
+    /**
+     * 将数据库存储的扩展字段转为响应格式
+     * 结合模板信息，将 Map<String, String> 转为 Map<String, TemplateFieldInfo>
+     *
+     * @param templateCode 模板编码
+     * @param extendedFieldsMap 数据库存储的扩展字段 Map
+     * @return 响应格式的扩展字段 Map
+     */
+    private List<TemplateFieldInfo> convertExtendedFields(String templateCode, Map<String, String> extendedFieldsMap) {
+        // 如果扩展字段为空，直接返回空
+        if (extendedFieldsMap == null || extendedFieldsMap.isEmpty()) {
+            return List.of();
+        }
+
+        // 获取模板详情
+        TemplateConfigInfo templateDetail = getTemplateDetail(templateCode);
+        if (templateDetail == null || templateDetail.getFields() == null) {
+            return List.of();
+        }
+
+        // 遍历字段，设置值
+        List<TemplateFieldInfo> fields = templateDetail.getFields();
+        for (TemplateFieldInfo field : fields) {
+            field.setValue(extendedFieldsMap.get(field.getFieldCode()));
+        }
+        return fields;
+    }
 
     /**
      * 构建帖子数据库实体
      */
     private PostEntity buildPostEntity(PostPublishRequest request, Long userId) {
         // 提取纯文本内容（用于搜索和摘要）
-        String plainText = extractPlainText(request.getContentBlocks());
+        String plainText = extractPlainText(request.getContentBlocks(), request.getExtendedFields());
 
         // 统计图片和视频数量
         Integer imageCount = (int) request.getContentBlocks().stream()
@@ -417,17 +471,27 @@ public class PostServiceImpl implements PostService {
                     .orElse(null);
         }
 
-        // 构建帖子实体
-        PostEntity post = BeanUtil.copyProperties(request, PostEntity.class);
+        // 转换扩展字段：将 Map<String, TemplateFieldInfo> 转为 Map<String, String>
+        Map<String, String> extendedFieldsMap = convertRequestExtendedFieldsToMap(request.getExtendedFields());
 
-        // 显式设置postType，确保不会被默认值覆盖
-        PostEntity result = post.setUserId(userId)
-                .setCover(previewImage)
-                .setContent(plainText)
-                .setImageCount(imageCount)
-                .setVideoCount(videoCount)
-                .setPostType(request.getPostType()); // 显式设置postType
-
+        // 构建帖子实体（不使用 BeanUtil.copyProperties，因为 extendedFields 类型不同）
+        PostEntity result = PostEntity.builder()
+                .userId(userId)
+                .classId(request.getClassId())
+                .title(request.getTitle())
+                .cover(previewImage)
+                .content(plainText)
+                .contentBlocks(request.getContentBlocks())
+                .location(request.getLocation())
+                .longitude(request.getLongitude())
+                .latitude(request.getLatitude())
+                .tags(request.getTags())
+                .postType(request.getPostType())
+                .extendedFieldMap(extendedFieldsMap)
+                .imageCount(imageCount)
+                .videoCount(videoCount)
+                .build();
+        
         log.info("buildPostEntity - 最终构建的postType: {}", result.getPostType());
         return result;
     }
@@ -436,11 +500,24 @@ public class PostServiceImpl implements PostService {
     /**
      * 提取纯文本内容（用于搜索和摘要）
      */
-    private String extractPlainText(List<ContentBlock> contentBlocks) {
-        return contentBlocks.stream()
+    private String extractPlainText(List<ContentBlock> contentBlocks, List<TemplateFieldInfo> extendedFields) {
+        String plainText = contentBlocks.stream()
                 .filter(block -> ContentBlockTypeEnum.TEXT.equals(block.getType()))
                 .map(ContentBlock::getContent)
                 .collect(Collectors.joining("\n"));
+        // 将扩展字段的值也加入到纯文本中（用于搜索和摘要）
+        if (extendedFields != null && !extendedFields.isEmpty()) {
+            String extendedFieldsText = extendedFields.stream()
+                    .map(TemplateFieldInfo::getValue)
+                    .filter(StringUtils::isNotBlank)
+                    .collect(Collectors.joining("\n"));
+            if (StringUtils.isNotBlank(extendedFieldsText)) {
+                plainText = StringUtils.isNotBlank(plainText)
+                        ? plainText + "\n" + extendedFieldsText
+                        : extendedFieldsText;
+            }
+        }
+        return plainText;
     }
 
     /**

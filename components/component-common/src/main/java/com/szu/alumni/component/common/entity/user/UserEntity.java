@@ -17,7 +17,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@TableName("tb_user")
+@TableName(value = "tb_user", autoResultMap = true)
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Schema(description = "用户实体")
