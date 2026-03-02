@@ -7,7 +7,6 @@ import com.szu.alumni.component.feign.client.agent.EmbeddingClient;
 import com.szu.alumni.framework.base.response.Result;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.embedding.EmbeddingResponse;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -78,27 +77,22 @@ public class PostEmbeddingGenerator {
                 return null;
             }
 
-            // 调用 EmbeddingClient（Feign → application-agent → DashScope API）
-            Result<EmbeddingResponse> result = embeddingClient.embedding(text);
+            // 调用 EmbeddingClient.embeddingVector()（Feign → application-agent → DashScope API）
+            // 使用专用 float[] 端点，避免跨服务反序列化 EmbeddingResponse 复杂结构失败
+            Result<float[]> result = embeddingClient.embeddingVector(text);
 
             if (!result.isSuccess() || result.getData() == null) {
                 log.warn("EmbeddingClient 返回失败: postId={}, msg={}", post.getId(), result.getMessage());
                 return null;
             }
 
-            EmbeddingResponse response = result.getData();
-            if (response.getResults() == null || response.getResults().isEmpty()) {
-                log.warn("EmbeddingResponse 结果为空: postId={}", post.getId());
+            float[] rawVector = result.getData();
+            if (rawVector.length == 0) {
+                log.warn("EmbeddingClient 返回空向量: postId={}", post.getId());
                 return null;
             }
 
-            // 提取原始向量（DashScope text-embedding-v3 默认1024维）
-            float[] rawVector = response.getResults().get(0).getOutput();
-            if (rawVector == null || rawVector.length == 0) {
-                return null;
-            }
-
-            // 将原始向量缩放到系统目标维度（512维），使用平均池化保留最多信息
+            // 将原始向量缩放到系统目标维度（1024维），使用平均池化保留最多信息
             return resizeVector(rawVector, RedisVectorConfig.getVectorDim());
 
         } catch (Exception e) {

@@ -16,6 +16,7 @@ import org.redisson.api.RedissonClient;
 import org.redisson.api.search.query.QueryOptions;
 import org.redisson.api.search.query.ReturnAttribute;
 import org.redisson.api.search.query.SearchResult;
+import org.redisson.client.codec.StringCodec;
 import org.springframework.stereotype.Service;
 
 import java.time.ZoneOffset;
@@ -165,8 +166,9 @@ public class VectorStoreService {
             // 序列化查询向量为小端序FLOAT32字节数组（RedisStack要求）
             byte[] vectorBytes = VectorUtil.serializeVector(userVector);
 
-            // 使用Redisson RSearch API执行KNN向量检索
-            RSearch search = redissonClient.getSearch();
+            // 使用 StringCodec 初始化 RSearch，避免默认 Kryo5 编解码器解析 FT.SEARCH 返回值时
+            // 遇到未注册类型抛出 KryoException: unregistered class ID
+            RSearch search = redissonClient.getSearch(StringCodec.INSTANCE);
             SearchResult result = search.search(
                     RedisVectorConfig.getPostVectorIndex(),
                     // KNN查询语法：返回topK个最近邻，相似度分数别名为score

@@ -33,6 +33,16 @@ public interface EmbeddingClient {
     Result<EmbeddingResponse> embedding(@RequestBody @NotBlank(message = "数据不能为空") String data);
 
     /**
+     * 文本转向量（float[]）
+     * 返回纯 float[]，专供推荐系统使用，避免跨服务反序列化 EmbeddingResponse 复杂结构失败
+     *
+     * @param text 待向量化的文本
+     * @return float[] 向量
+     */
+    @PostMapping("/vector")
+    Result<float[]> embeddingVector(@RequestBody @NotBlank(message = "文本不能为空") String text);
+
+    /**
      * 添加向量
      * 将数据向量化并存储到向量数据库
      * 
