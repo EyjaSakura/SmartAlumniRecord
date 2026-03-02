@@ -157,25 +157,41 @@ public class RankingService {
 
     /**
      * 计算社交关系得分
-     * 好友发布的帖子获得更高分数
-     * 
-     * @param post 帖子
-     * @param friendIds 好友ID集合
+     * 直接好友发布得满分1.0，有共同好友则按共同好友数线性衰减，无关系则为0
+     *
+     * @param post      帖子
+     * @param friendIds 当前用户的好友ID集合
      * @return 社交得分 [0, 1]
      */
     private double calculateSocialScore(PostEntity post, Set<Long> friendIds) {
         try {
             Long authorId = post.getUserId();
-            
-            // 好友发布的帖子
+
+            // 直接好友发布，得分最高
             if (friendIds.contains(authorId)) {
                 return 1.0;
             }
 
-            // 共同好友数量（这里简化处理，实际可以查询共同好友）
-            // TODO: 实现共同好友计算
-            
-            return 0.0;
+            // 计算与帖子作者的共同好友数：
+            // 获取帖子作者的好友列表，与当前用户好友列表取交集
+            List<FriendshipEntity> authorFriendships = friendshipDao.getFriendList(authorId);
+            if (authorFriendships == null || authorFriendships.isEmpty()) {
+                return 0.0;
+            }
+
+            // 统计共同好友数量（交集大小）
+            long commonFriendCount = authorFriendships.stream()
+                    .map(FriendshipEntity::getFriendId)
+                    .filter(friendIds::contains)
+                    .count();
+
+            if (commonFriendCount == 0) {
+                return 0.0;
+            }
+
+            // 共同好友越多得分越高，上限0.8（留0.2与直接好友区分）
+            // 公式：min(commonCount / 10, 0.8)，即10个共同好友时达到上限
+            return Math.min(commonFriendCount / 10.0, 0.8);
 
         } catch (Exception e) {
             log.error("计算社交得分失败: postId={}", post.getId(), e);

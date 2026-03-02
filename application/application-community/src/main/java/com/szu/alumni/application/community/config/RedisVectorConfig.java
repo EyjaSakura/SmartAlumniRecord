@@ -61,36 +61,36 @@ public class RedisVectorConfig {
      *   - hot_score: 热度分（数值类型，用于过滤）
      */
     private void createPostVectorIndex() {
-        /*redisTemplate.execute((RedisCallback<Object>) connection -> {
+        redisTemplate.execute((RedisCallback<Object>) connection -> {
             try {
-                // 先尝试删除旧索引（如果存在）
+                // 先尝试删除旧索引，若不存在则忽略异常（保证幂等）
                 try {
                     connection.execute("FT.DROPINDEX", POST_VECTOR_INDEX.getBytes());
                     log.info("删除旧的帖子向量索引: {}", POST_VECTOR_INDEX);
-                } catch (Exception e) {
-                    // 索引不存在，忽略异常
+                } catch (Exception ignored) {
+                    // 索引不存在时正常忽略
                 }
 
-                // 创建新索引
+                // 创建帖子向量索引（HNSW算法，余弦距离，512维）
                 connection.execute("FT.CREATE",
                     POST_VECTOR_INDEX.getBytes(),
                     "ON".getBytes(), "HASH".getBytes(),
-                    "PREFIX".getBytes(), "1".getBytes(), "post:vector:".getBytes(),
+                    "PREFIX".getBytes(), "1".getBytes(), "alumni:recommend:post:vector:".getBytes(),
                     "SCHEMA".getBytes(),
-                        // 向量字段
+                        // 512维float32向量字段，使用HNSW近似近邻算法
                         "vector".getBytes(), "VECTOR".getBytes(), "HNSW".getBytes(), "8".getBytes(),
                             "TYPE".getBytes(), "FLOAT32".getBytes(),
                             "DIM".getBytes(), String.valueOf(VECTOR_DIM).getBytes(),
                             "DISTANCE_METRIC".getBytes(), DISTANCE_METRIC.getBytes(),
                             "M".getBytes(), String.valueOf(M).getBytes(),
                             "EF_CONSTRUCTION".getBytes(), String.valueOf(EF_CONSTRUCTION).getBytes(),
-                        // 帖子ID字段
+                        // 帖子ID（数值型，供过滤使用）
                         "post_id".getBytes(), "NUMERIC".getBytes(),
-                        // 用户ID字段
+                        // 用户ID（数值型）
                         "user_id".getBytes(), "NUMERIC".getBytes(),
-                        // 创建时间字段（时间戳）
+                        // 创建时间戳（数值型，供时效性过滤）
                         "create_time".getBytes(), "NUMERIC".getBytes(),
-                        // 热度分字段
+                        // 热度分（数值型，供热度过滤）
                         "hot_score".getBytes(), "NUMERIC".getBytes()
                 );
 
@@ -101,7 +101,7 @@ public class RedisVectorConfig {
                 log.error("创建帖子向量索引失败", e);
                 throw e;
             }
-        });*/
+        });
     }
 
     /**
@@ -113,45 +113,45 @@ public class RedisVectorConfig {
      *   - active_days: 活跃天数（数值类型，用于过滤）
      */
     private void createUserVectorIndex() {
-        /*redisTemplate.execute((RedisCallback<Object>) connection -> {
+        redisTemplate.execute((RedisCallback<Object>) connection -> {
             try {
-                // 先尝试删除旧索引（如果存在）
+                // 先尝试删除旧索引，若不存在则忽略异常（保证幂等）
                 try {
                     connection.execute("FT.DROPINDEX", USER_VECTOR_INDEX.getBytes());
                     log.info("删除旧的用户向量索引: {}", USER_VECTOR_INDEX);
-                } catch (Exception e) {
-                    // 索引不存在，忽略异常
+                } catch (Exception ignored) {
+                    // 索引不存在时正常忽略
                 }
 
-                // 创建新索引
-                connection.execute("FT.CREATE", 
+                // 创建用户向量索引（HNSW算法，余弦距离，512维）
+                connection.execute("FT.CREATE",
                     USER_VECTOR_INDEX.getBytes(),
                     "ON".getBytes(), "HASH".getBytes(),
-                    "PREFIX".getBytes(), "1".getBytes(), "user:vector:".getBytes(),
+                    "PREFIX".getBytes(), "1".getBytes(), "alumni:recommend:user:vector:".getBytes(),
                     "SCHEMA".getBytes(),
-                        // 向量字段
+                        // 512维float32向量字段
                         "vector".getBytes(), "VECTOR".getBytes(), "HNSW".getBytes(), "8".getBytes(),
                             "TYPE".getBytes(), "FLOAT32".getBytes(),
                             "DIM".getBytes(), String.valueOf(VECTOR_DIM).getBytes(),
                             "DISTANCE_METRIC".getBytes(), DISTANCE_METRIC.getBytes(),
                             "M".getBytes(), String.valueOf(M).getBytes(),
                             "EF_CONSTRUCTION".getBytes(), String.valueOf(EF_CONSTRUCTION).getBytes(),
-                        // 用户ID字段
+                        // 用户ID（数值型）
                         "user_id".getBytes(), "NUMERIC".getBytes(),
-                        // 更新时间字段（时间戳）
+                        // 更新时间戳（数值型）
                         "update_time".getBytes(), "NUMERIC".getBytes(),
-                        // 活跃天数字段
+                        // 活跃天数（数值型，供筛选活跃用户）
                         "active_days".getBytes(), "NUMERIC".getBytes()
                 );
 
-                log.info("成功创建用户向量索引: {}, 维度: {}, 距离度量: {}", 
+                log.info("成功创建用户向量索引: {}, 维度: {}, 距离度量: {}",
                     USER_VECTOR_INDEX, VECTOR_DIM, DISTANCE_METRIC);
                 return null;
             } catch (Exception e) {
                 log.error("创建用户向量索引失败", e);
                 throw e;
             }
-        });*/
+        });
     }
 
     /**

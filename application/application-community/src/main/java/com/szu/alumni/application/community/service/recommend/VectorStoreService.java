@@ -8,6 +8,7 @@ import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.repository.dao.recommend.PostVectorMetaDao;
 import com.szu.alumni.component.common.entity.recommend.PostVectorMetaEntity;
+import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisCallback;
@@ -45,10 +46,10 @@ public class VectorStoreService {
      * @return 是否成功
      */
     public boolean storePostVector(Long postId, float[] vector, PostEntity post) {
-        if (postId == null || vector == null || post == null) {
-            log.warn("参数为空，无法存储向量");
-            return false;
-        }
+        // 使用AssertUtil校验必填参数
+        AssertUtil.notNull(postId, "帖子ID不能为空");
+        AssertUtil.notNull(vector, "向量不能为空");
+        AssertUtil.notNull(post, "帖子实体不能为空");
 
         // 验证向量维度
         if (!VectorUtil.isValid(vector, RedisVectorConfig.getVectorDim())) {
@@ -106,9 +107,8 @@ public class VectorStoreService {
      * @return 向量（512维），如果不存在返回null
      */
     public float[] getPostVector(Long postId) {
-        if (postId == null) {
-            return null;
-        }
+        // 使用AssertUtil校验参数
+        AssertUtil.notNull(postId, "帖子ID不能为空");
 
         try {
             // 使用CacheConstants生成缓存键
@@ -208,9 +208,9 @@ public class VectorStoreService {
      * @return 是否成功
      */
     public boolean updateUserVector(Long userId, float[] vector) {
-        if (userId == null || vector == null) {
-            return false;
-        }
+        // 使用AssertUtil校验必填参数
+        AssertUtil.notNull(userId, "用户ID不能为空");
+        AssertUtil.notNull(vector, "向量不能为空");
 
         // 验证向量
         if (!VectorUtil.isValid(vector, RedisVectorConfig.getVectorDim())) {

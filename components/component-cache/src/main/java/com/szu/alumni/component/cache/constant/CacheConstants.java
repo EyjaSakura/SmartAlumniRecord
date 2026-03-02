@@ -156,6 +156,21 @@ public class CacheConstants {
     public static final String USER_VECTOR_PREFIX = RECOMMEND_CACHE_PREFIX + "user:vector:";
 
     /**
+     * 用户画像兴趣向量缓存键前缀（JSON格式，用于召回/精排读取，区别于RedisStack二进制向量）
+     */
+    public static final String USER_PROFILE_VECTOR_PREFIX = RECOMMEND_CACHE_PREFIX + "user:profile:vector:";
+
+    /**
+     * 用户标签偏好缓存键前缀
+     */
+    public static final String USER_PROFILE_TAGS_PREFIX = RECOMMEND_CACHE_PREFIX + "user:profile:tags:";
+
+    /**
+     * 用户帖子类型偏好缓存键前缀
+     */
+    public static final String USER_PROFILE_POST_TYPE_PREFIX = RECOMMEND_CACHE_PREFIX + "user:profile:post:type:";
+
+    /**
      * 模板详情缓存键前缀
      * 例如：alumni:template:detail:ACTIVITY
      */
@@ -256,6 +271,11 @@ public class CacheConstants {
          * 用户向量缓存过期时间：7天
          */
         public static final long USER_VECTOR_EXPIRE = 7 * 24 * 60 * 60;
+
+        /**
+         * 用户画像（兴趣向量、标签偏好、类型偏好）缓存过期时间：1小时
+         */
+        public static final long USER_PROFILE_EXPIRE = 60 * 60;
     }
 
     /**
@@ -488,6 +508,36 @@ public class CacheConstants {
      */
     public static String getUserVectorKey(Long userId) {
         return USER_VECTOR_PREFIX + userId;
+    }
+
+    /**
+     * 生成用户画像兴趣向量缓存键（JSON格式，1小时有效）
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getUserProfileVectorKey(Long userId) {
+        return USER_PROFILE_VECTOR_PREFIX + userId;
+    }
+
+    /**
+     * 生成用户标签偏好缓存键（1小时有效）
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getUserProfileTagsKey(Long userId) {
+        return USER_PROFILE_TAGS_PREFIX + userId;
+    }
+
+    /**
+     * 生成用户帖子类型偏好缓存键（1小时有效）
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getUserProfilePostTypeKey(Long userId) {
+        return USER_PROFILE_POST_TYPE_PREFIX + userId;
     }
 }
 
