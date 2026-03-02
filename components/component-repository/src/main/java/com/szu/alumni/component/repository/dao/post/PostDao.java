@@ -141,7 +141,7 @@ public interface PostDao extends IService<PostEntity> {
      * @param status 帖子状态
      * @return 帖子列表
      */
-    List<PostEntity> listByIdsAndStatus(List<Long> postIds, Integer status);
+    List<PostEntity> listByIdsAndStatus(List<Long> postIds, PostStatusEnum status);
 
     /**
      * 查询指定用户列表最近发布的帖子

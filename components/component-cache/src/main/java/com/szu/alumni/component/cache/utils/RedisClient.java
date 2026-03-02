@@ -7,6 +7,7 @@ import com.szu.alumni.framework.base.util.JsonUtil;
 import com.szu.alumni.framework.redis.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -1347,7 +1348,7 @@ public class RedisClient {
      * @param <T>      返回值类型
      * @return 执行结果
      */
-    public <T> T executeRaw(org.springframework.data.redis.core.RedisCallback<T> callback) {
+    public <T> T executeRaw(RedisCallback<T> callback) {
         try {
             return redisUtil.executeRaw(callback);
         } catch (Exception e) {

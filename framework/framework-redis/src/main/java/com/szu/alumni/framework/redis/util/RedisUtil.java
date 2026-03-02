@@ -1413,7 +1413,7 @@ public class RedisUtil {
      * @param <T>      返回值类型
      * @return 执行结果
      */
-    public <T> T executeRaw(org.springframework.data.redis.core.RedisCallback<T> callback) {
+    public <T> T executeRaw(RedisCallback<T> callback) {
         try {
             return redisTemplate.execute(callback);
         } catch (Exception e) {

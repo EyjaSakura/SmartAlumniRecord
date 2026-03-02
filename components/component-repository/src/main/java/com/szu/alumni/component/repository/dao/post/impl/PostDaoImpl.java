@@ -187,7 +187,7 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
     // ==================== 推荐系统专用方法实现 ====================
 
     @Override
-    public List<PostEntity> listByIdsAndStatus(List<Long> postIds, Integer status) {
+    public List<PostEntity> listByIdsAndStatus(List<Long> postIds, PostStatusEnum status) {
         // 根据ID列表和状态批量查询帖子
         if (postIds == null || postIds.isEmpty()) {
             return List.of();

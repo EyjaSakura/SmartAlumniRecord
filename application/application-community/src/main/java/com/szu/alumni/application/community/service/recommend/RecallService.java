@@ -148,7 +148,7 @@ public class RecallService {
             }
 
             // 调用PostDao推荐专用方法：按ID批量查询且过滤正常状态
-            List<PostEntity> posts = postDao.listByIdsAndStatus(postIds, PostStatusEnum.NORMAL.getValue());
+            List<PostEntity> posts = postDao.listByIdsAndStatus(postIds, PostStatusEnum.NORMAL);
 
             return posts.stream()
                     .map(post -> PostCandidate.builder()
@@ -238,7 +238,7 @@ public class RecallService {
             }
 
             // 调用PostDao推荐专用方法：按ID批量查询且过滤正常状态
-            List<PostEntity> posts = postDao.listByIdsAndStatus(hotPostIds, PostStatusEnum.NORMAL.getValue());
+            List<PostEntity> posts = postDao.listByIdsAndStatus(hotPostIds, PostStatusEnum.NORMAL);
 
             return posts.stream()
                     .map(post -> PostCandidate.builder()
