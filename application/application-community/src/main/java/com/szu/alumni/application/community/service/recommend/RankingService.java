@@ -64,12 +64,13 @@ public class RankingService {
             // 2. 获取好友ID集合
             Set<Long> friendIds = getFriendIds(userId);
 
-            // 3. 获取用户已读帖子ID（用于过滤）
+            // 3. 获取用户已读帖子ID（只过滤VIEW行为，不过滤LIKE/COMMENT，保留正向信号）
             Set<Long> readPostIds = new HashSet<>(userBehaviorService.getUserReadPostIds(userId, 7));
 
             // 4. 并行计算每个候选的综合得分
             List<RankedPost> rankedPosts = candidates.parallelStream()
-                .filter(candidate -> !readPostIds.contains(candidate.getPostId())) // 过滤已读
+                .filter(candidate -> !readPostIds.contains(candidate.getPostId())) // 过滤已浏览
+                .filter(candidate -> !userId.equals(candidate.getPost().getUserId())) // 过滤用户自己发布的帖子
                 .map(candidate -> {
                     PostEntity post = candidate.getPost();
                     

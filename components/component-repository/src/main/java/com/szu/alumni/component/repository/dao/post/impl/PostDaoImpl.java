@@ -237,15 +237,16 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
 
     @Override
     public List<Long> listHotPostIds(java.time.LocalDateTime startTime, int limit) {
-        // 查询热门帖子ID列表，按热度分排序（在数据库层计算避免内存排序）
+        // 查询热门帖子ID列表，按热度分排序（数据库层计算，避免内存排序）
         // 热度分 = like_count + comment_count * 2 + share_count * 3
+        // 注意：不使用 .select(PostEntity::getId) 以避免 MyBatisPlus 中 select() + last("ORDER BY") 组合
+        // 可能导致 ORDER BY 中的列不在 SELECT 列表中而引发异常的问题
         List<PostEntity> posts = lambdaQuery()
                 .eq(PostEntity::getStatus, PostStatusEnum.NORMAL.getValue())
                 .ge(PostEntity::getCreateTime, startTime)
-                .select(PostEntity::getId)
                 .last("ORDER BY (like_count + comment_count * 2 + share_count * 3) DESC LIMIT " + limit)
                 .list();
-        
+
         return posts.stream()
                 .map(PostEntity::getId)
                 .collect(java.util.stream.Collectors.toList());

@@ -88,9 +88,11 @@ public class UserBehaviorDaoImpl extends ServiceImpl<UserBehaviorMapper, UserBeh
 
     @Override
     public List<Long> listReadPostIds(Long userId, int days) {
-        // 查询用户已读的帖子ID列表（VIEW、LIKE、COMMENT 都算已读）
+        // 查询用户已读的帖子ID列表
+        // VIEW（浏览详情）和 LIKE（点赞）都视为"已读"，不再重复推送
+        // COMMENT 同理，评论过说明用户已深度互动
         java.time.LocalDateTime startTime = java.time.LocalDateTime.now().minusDays(days);
-        
+
         List<UserBehaviorEntity> behaviors = lambdaQuery()
                 .eq(UserBehaviorEntity::getUserId, userId)
                 .ge(UserBehaviorEntity::getCreateTime, startTime)
