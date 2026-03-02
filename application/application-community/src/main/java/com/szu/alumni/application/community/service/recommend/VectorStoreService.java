@@ -11,14 +11,16 @@ import com.szu.alumni.component.common.entity.recommend.PostVectorMetaEntity;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.RedisCallback;
+import org.redisson.api.RSearch;
+import org.redisson.api.RedissonClient;
+import org.redisson.api.search.query.QueryOptions;
+import org.redisson.api.search.query.ReturnAttribute;
+import org.redisson.api.search.query.SearchResult;
 import org.springframework.stereotype.Service;
 
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 向量存储服务
@@ -32,10 +34,14 @@ import java.util.Map;
 public class VectorStoreService {
 
     private final PostEmbeddingGenerator embeddingGenerator;
-    
+
     private final PostVectorMetaDao postVectorMetaDao;
-    
+
     private final RedisClient redisClient;
+
+    // 使用RedissonClient.getSearch()执行FT.SEARCH向量检索
+    // 原因：Redisson的RedissonConnection.execute()不支持原生命令，必须通过RSearch API
+    private final RedissonClient redissonClient;
 
     /**
      * 存储帖子向量到RedisStack
@@ -133,66 +139,76 @@ public class VectorStoreService {
 
     /**
      * KNN向量检索
-     * 查找与目标向量最相似的帖子
-     * 
-     * @param userVector 用户兴趣向量
-     * @param topK 返回Top K个最相似的帖子
-     * @return 帖子ID列表（按相似度降序）
+     * 使用Redisson RSearch API执行 FT.SEARCH，查找与用户兴趣向量最相似的帖子
+     * 注意：不能使用 redisClient.executeRaw() + connection.execute()，
+     *       因为 RedissonConnection.execute() 不支持原生命令（抛出UnsupportedOperationException）
+     *
+     * @param userVector 用户兴趣向量（512维）
+     * @param topK       返回Top K个最相似的帖子
+     * @return 帖子ID列表（按相似度升序，余弦距离越小越相似）
      */
     public List<Long> searchSimilarPosts(float[] userVector, int topK) {
-        if (userVector == null || topK <= 0) {
+        AssertUtil.notNull(userVector, "用户向量不能为空");
+
+        if (topK <= 0) {
             return new ArrayList<>();
         }
 
-        // 验证向量
         if (!VectorUtil.isValid(userVector, RedisVectorConfig.getVectorDim())) {
             log.error("用户向量无效: vectorDim={}", userVector.length);
             return new ArrayList<>();
         }
 
         try {
-            // 序列化查询向量
+            // 序列化查询向量为小端序FLOAT32字节数组（RedisStack要求）
             byte[] vectorBytes = VectorUtil.serializeVector(userVector);
 
-            // 构建KNN查询
-            // FT.SEARCH idx:post:vector "*=>[KNN {topK} @vector $vec AS score]" 
-            //   PARAMS 2 vec {vectorBytes} 
-            //   SORTBY score 
-            //   RETURN 1 post_id
-            //   DIALECT 2
-            
-            // 调用RedisClient执行原生Redis命令（向量搜索是RedisStack特有命令）
-            List<Long> postIds = redisClient.executeRaw((RedisCallback<List<Long>>) connection -> {
-                try {
-                    // 执行向量搜索命令
-                    Object result = connection.execute(
-                        "FT.SEARCH",
-                        RedisVectorConfig.getPostVectorIndex().getBytes(),
-                        String.format("*=>[KNN %d @vector $vec AS score]", topK).getBytes(),
-                        "PARAMS".getBytes(),
-                        "2".getBytes(),
-                        "vec".getBytes(),
-                        vectorBytes,
-                        "SORTBY".getBytes(),
-                        "score".getBytes(),
-                        "RETURN".getBytes(),
-                        "1".getBytes(),
-                        "post_id".getBytes(),
-                        "DIALECT".getBytes(),
-                        "2".getBytes()
-                    );
+            // 使用Redisson RSearch API执行KNN向量检索
+            RSearch search = redissonClient.getSearch();
+            SearchResult result = search.search(
+                    RedisVectorConfig.getPostVectorIndex(),
+                    // KNN查询语法：返回topK个最近邻，相似度分数别名为score
+                    String.format("*=>[KNN %d @vector $vec AS score]", topK),
+                    QueryOptions.defaults()
+                            // 传入查询向量字节数组（$vec参数）
+                            .params(Map.of("vec", vectorBytes))
+                            // 按score升序排序（余弦距离，值越小越相似）
+                            .sortBy("score")
+                            // 只返回post_id字段，减少网络传输量
+                            .returnAttributes(new ReturnAttribute("post_id"))
+                            // 分页：从0开始取topK条
+                            .limit(0, topK)
+                            // dialect=2是向量搜索必须的参数
+                            .dialect(2)
+            );
 
-                    // 解析搜索结果
-                    return parseSearchResult(result);
+            if (result == null || result.getDocuments() == null || result.getDocuments().isEmpty()) {
+                log.debug("向量搜索无结果: topK={}", topK);
+                return new ArrayList<>();
+            }
 
-                } catch (Exception e) {
-                    log.error("执行向量搜索失败", e);
-                    return new ArrayList<>();
-                }
-            });
+            // 从Document的attributes中提取post_id字段值
+            List<Long> postIds = result.getDocuments().stream()
+                    .map(doc -> {
+                        if (doc.getAttributes() == null) {
+                            return null;
+                        }
+                        Object postIdObj = doc.getAttributes().get("post_id");
+                        if (postIdObj == null) {
+                            return null;
+                        }
+                        try {
+                            return Long.parseLong(postIdObj.toString());
+                        } catch (NumberFormatException e) {
+                            log.warn("解析post_id失败: {}", postIdObj);
+                            return null;
+                        }
+                    })
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
 
-            log.info("向量搜索完成: topK={}, resultCount={}", topK, postIds != null ? postIds.size() : 0);
-            return postIds != null ? postIds : new ArrayList<>();
+            log.info("向量搜索完成: topK={}, resultCount={}", topK, postIds.size());
+            return postIds;
 
         } catch (Exception e) {
             log.error("向量搜索失败: topK={}", topK, e);
@@ -334,59 +350,6 @@ public class VectorStoreService {
         }
     }
 
-    /**
-     * 解析Redis搜索结果
-     * FT.SEARCH返回格式: [总数, key1, [field1, value1, ...], key2, [field2, value2, ...], ...]
-     * 
-     * @param result 搜索结果
-     * @return 帖子ID列表
-     */
-    private List<Long> parseSearchResult(Object result) {
-        List<Long> postIds = new ArrayList<>();
-        
-        if (!(result instanceof List)) {
-            return postIds;
-        }
-
-        try {
-            List<?> resultList = (List<?>) result;
-            if (resultList.isEmpty()) {
-                return postIds;
-            }
-
-            // 第一个元素是结果总数
-            // 从第二个元素开始，每两个元素为一组：[key, [field, value, ...]]
-            for (int i = 1; i < resultList.size(); i += 2) {
-                if (i + 1 >= resultList.size()) {
-                    break;
-                }
-
-                // 获取文档内容
-                Object docData = resultList.get(i + 1);
-                if (docData instanceof List) {
-                    List<?> fields = (List<?>) docData;
-                    // 查找post_id字段
-                    for (int j = 0; j < fields.size(); j += 2) {
-                        if (j + 1 >= fields.size()) {
-                            break;
-                        }
-                        
-                        String fieldName = new String((byte[]) fields.get(j));
-                        if ("post_id".equals(fieldName)) {
-                            String postIdStr = new String((byte[]) fields.get(j + 1));
-                            postIds.add(Long.parseLong(postIdStr));
-                            break;
-                        }
-                    }
-                }
-            }
-
-        } catch (Exception e) {
-            log.error("解析搜索结果失败", e);
-        }
-
-        return postIds;
-    }
 
     /**
      * 检查帖子向量是否存在

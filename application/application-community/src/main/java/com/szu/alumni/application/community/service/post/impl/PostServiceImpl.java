@@ -397,6 +397,12 @@ public class PostServiceImpl implements PostService {
     public PageResult<PostResponse> recommendPosts(Integer pageNum, Integer pageSize) {
         // 获取推荐结果
         List<PostEntity> postEntities = recommendationService.recommendPosts(pageNum, pageSize);
+
+        // 召回为空时直接返回，避免下游 convertToResponse 用空集合执行 WHERE id IN () 产生SQL语法错误
+        if (postEntities == null || postEntities.isEmpty()) {
+            return new PageResult<>(Collections.emptyList(), 0L, (long) pageNum, (long) pageSize);
+        }
+
         // 转化为响应对象
         List<PostResponse> voList = convertToResponse(postEntities);
         // 构建分页结果

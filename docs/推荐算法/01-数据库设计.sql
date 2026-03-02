@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS `tb_user_profile` (
     `last_active_time` DATETIME DEFAULT NULL COMMENT '最后活跃时间',
     `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `deleted` INT NOT NULL DEFAULT 0 COMMENT '逻辑删除标志（0-未删除，1-已删除），与BaseEntity对应',
     UNIQUE KEY `uk_user_id` (`user_id`),
     KEY `idx_update_time` (`update_time`),
     KEY `idx_active_time` (`last_active_time`)
@@ -70,6 +71,7 @@ CREATE TABLE IF NOT EXISTS `tb_recommend_cache` (
     `recall_info` JSON DEFAULT NULL COMMENT '召回信息 (各路召回占比、得分等，用于分析)',
     `expire_time` DATETIME NOT NULL COMMENT '过期时间',
     `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `deleted` INT NOT NULL DEFAULT 0 COMMENT '逻辑删除标志（0-未删除，1-已删除），与BaseEntity对应',
     UNIQUE KEY `uk_user_type` (`user_id`, `recommend_type`),
     KEY `idx_expire_time` (`expire_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='推荐缓存表';
