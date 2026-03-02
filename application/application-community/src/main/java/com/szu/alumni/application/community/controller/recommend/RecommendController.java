@@ -10,14 +10,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 推荐控制器
- * 提供个性化推荐接口
+ * 推荐系统控制器
+ * 提供用户画像刷新和推荐系统初始化接口
  *
  * @author SmartAlumniRecord
  */
@@ -30,20 +29,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class RecommendController {
 
     private final RecommendationService recommendationService;
-    // 定时任务，用于手动触发向量生成（开发/测试阶段使用，生产可通过定时任务自动执行）
     private final RecommendScheduleTask recommendScheduleTask;
     private final CacheAsyncHelper cacheAsyncHelper;
 
     /**
-     * 刷新用户画像
-     * 手动触发用户画像重建，清除推荐缓存
+     * 刷新当前用户的画像与推荐缓存
+     * 触发后会异步完成：重建兴趣向量、标签偏好，并清除旧推荐缓存
+     * 下次调用推荐接口时即可获得基于最新行为的推荐结果
+     * 注：clearRecommendCache 已合并到此接口内部，不再单独暴露
      *
      * @return 操作结果
      */
     @PostMapping("/profile/refresh")
     @Operation(
             summary = "刷新用户画像",
-            description = "手动触发用户画像重新计算，用于用户兴趣发生变化后更新推荐"
+            description = "重新计算当前用户的兴趣向量和标签偏好，并清除推荐缓存。" +
+                    "每次点赞/评论/浏览等行为后调用即可获得最新推荐。"
     )
     public Result<Void> refreshUserProfile() {
         Long userId = UserContextHolder.getUserId();
@@ -53,54 +54,59 @@ public class RecommendController {
             return Result.fail("用户未登录");
         }
 
-        // 异步刷新画像
+        // 异步刷新画像（内部包含：清除画像缓存 → 重建画像 → 清除推荐缓存）
         recommendationService.refreshUserProfileAsync(userId);
 
-        return Result.success();
+        return Result.success("画像刷新任务已提交，稍后重新获取推荐即可", null);
     }
 
     /**
-     * 清除推荐缓存
-     * 用于调试或用户主动刷新推荐
+     * 一键初始化推荐系统（管理接口）
+     * 按顺序异步执行全部定时任务，适用于：
+     *   - 系统首次上线，历史帖子没有向量
+     *   - 大批量导入测试数据后需要立即生效
+     *   - 手动触发全量数据同步
      *
-     * @return 操作结果
-     */
-    @DeleteMapping("/cache")
-    @Operation(
-            summary = "清除推荐缓存",
-            description = "清除当前用户的推荐缓存，下次请求将重新计算推荐"
-    )
-    public Result<Void> clearRecommendCache() {
-        Long userId = UserContextHolder.getUserId();
-        log.info("清除推荐缓存请求: userId={}", userId);
-
-        if (userId == null) {
-            return Result.fail("用户未登录");
-        }
-
-        recommendationService.clearRecommendCache(userId);
-
-        return Result.success();
-    }
-
-    /**
-     * 手动触发帖子向量生成（开发/测试接口）
-     * 正常情况下向量生成由凌晨2点定时任务完成，此接口用于立即触发以便测试向量召回效果
-     * 生成完成后需调用 /profile/refresh 和 DELETE /cache 才能看到最新推荐结果
+     * 执行顺序（串行，保证依赖关系）：
+     *   1. 更新热门帖子缓存（供热门召回使用）
+     *   2. 生成所有帖子向量（DashScope Embedding，供向量召回使用）
+     *   3. 重建所有活跃用户画像（依赖帖子向量）
+     *   4. 预热活跃用户的推荐缓存（依赖用户画像）
      *
-     * @return 操作结果
+     * 注意：DashScope API 调用有费用，数据量大时谨慎使用
+     *
+     * @return 操作结果（任务已异步启动）
      */
-    @PostMapping("/admin/vectors/generate")
+    @PostMapping("/admin/init")
     @Operation(
-            summary = "手动触发帖子向量生成",
-            description = "异步生成最近30天帖子的512维特征向量，生成后向量召回才能生效。" +
-                    "完成后请依次调用：刷新画像 → 清除缓存 → 重新获取推荐"
+            summary = "一键初始化推荐系统",
+            description = "异步串行执行：更新热门缓存 → 生成帖子向量 → 重建用户画像 → 预热推荐缓存。" +
+                    "任务在后台运行，可通过日志观察进度。完成后直接调用推荐接口即可获得结果。"
     )
-    public Result<Void> triggerPostVectorGeneration() {
-        log.info("手动触发帖子向量生成");
-        // 异步执行，避免阻塞请求
-        cacheAsyncHelper.execute(recommendScheduleTask::updatePostVectors);
-        return Result.success();
+    public Result<Void> initRecommendSystem() {
+        log.info("一键初始化推荐系统请求");
+
+        // 串行执行保证依赖顺序：帖子向量 → 用户画像 → 推荐缓存
+        cacheAsyncHelper.execute(() -> {
+            log.info("======= 推荐系统一键初始化开始 =======");
+            long total = System.currentTimeMillis();
+
+            // 第1步：更新热门帖子缓存（供热门召回使用，与其他步骤无依赖）
+            recommendScheduleTask.updateHotPostsCache();
+
+            // 第2步：生成帖子向量（调用DashScope Embedding，耗时较长）
+            recommendScheduleTask.updatePostVectors();
+
+            // 第3步：重建活跃用户画像（依赖第2步的帖子向量）
+            recommendScheduleTask.updateUserProfiles();
+
+            // 第4步：预热推荐缓存（依赖第3步的用户画像）
+            recommendScheduleTask.warmupRecommendCache();
+
+            log.info("======= 推荐系统一键初始化完成，总耗时={}ms =======",
+                    System.currentTimeMillis() - total);
+        });
+
+        return Result.success("推荐系统初始化任务已异步启动，请通过日志观察进度", null);
     }
 }
-

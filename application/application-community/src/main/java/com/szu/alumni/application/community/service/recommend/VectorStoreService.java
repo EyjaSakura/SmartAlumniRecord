@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import java.time.ZoneOffset;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.List;
 
 /**
  * 向量存储服务
@@ -92,8 +93,9 @@ public class VectorStoreService {
             Boolean success = redisClient.hmsetBytes(key, hash);
 
             if (Boolean.TRUE.equals(success)) {
-                // 同步更新MySQL元数据表
-                updatePostVectorMeta(postId, key);
+                // 同步更新MySQL元数据表，保存内容指纹（标题+标签+正文摘要的hash）
+                String fingerprint = computeContentFingerprint(post);
+                updatePostVectorMeta(postId, key, fingerprint);
                 log.debug("成功存储帖子向量: postId={}, vectorDim={}", postId, vector.length);
                 return true;
             }
@@ -321,33 +323,76 @@ public class VectorStoreService {
     }
 
     /**
-     * 更新帖子向量元数据到MySQL
-     * 
-     * @param postId 帖子ID
-     * @param vectorKey Redis中的向量key
+     * 判断帖子是否需要（重新）向量化
+     * 判断依据：
+     *   - tb_post_vector_meta 中无记录 → 从未向量化，需要
+     *   - 内容指纹变化 → 标题/标签/正文有修改，需要重新向量化
+     *   - 内容指纹相同 → 已向量化且内容未变，跳过
+     *
+     * @param post 帖子实体
+     * @return true=需要向量化，false=可跳过
      */
-    private void updatePostVectorMeta(Long postId, String vectorKey) {
+    public boolean needsVectorUpdate(PostEntity post) {
         try {
-            // 查询帖子向量元数据
-            PostVectorMetaEntity meta = postVectorMetaDao.getById(postId);
-            if (meta == null) {
-                // 新增帖子向量元数据记录
-                meta = PostVectorMetaEntity.builder()
-                    .postId(postId)
-                    .vectorKey(vectorKey)
-                    .vectorDim(RedisVectorConfig.getVectorDim())
-                    .vectorVersion(1)
-                    .build();
-                postVectorMetaDao.save(meta);
-            } else {
-                // 更新向量版本号和键
-                meta.setVectorVersion(meta.getVectorVersion() + 1);
-                meta.setVectorKey(vectorKey);
-                postVectorMetaDao.updateById(meta);
-            }
+            // 计算当前内容指纹（覆盖所有参与向量化的字段）
+            String currentFingerprint = computeContentFingerprint(post);
+            return postVectorMetaDao.needUpdate(post.getId(), currentFingerprint);
+        } catch (Exception e) {
+            log.error("检查向量是否需要更新失败: postId={}", post.getId(), e);
+            // 检查失败时保守地认为需要更新
+            return true;
+        }
+    }
+
+    /**
+     * 更新帖子向量元数据到MySQL（含内容指纹）
+     * 使用 DAO 的 saveOrUpdateMeta 方法，保证内容指纹正确持久化
+     *
+     * @param postId      帖子ID
+     * @param vectorKey   Redis中的向量key
+     * @param fingerprint 当前内容指纹（用于后续判断是否需要重新向量化）
+     */
+    private void updatePostVectorMeta(Long postId, String vectorKey, String fingerprint) {
+        try {
+            // 使用DAO的saveOrUpdateMeta统一处理新增/更新逻辑，同时持久化内容指纹
+            postVectorMetaDao.saveOrUpdateMeta(postId, vectorKey, fingerprint);
         } catch (Exception e) {
             log.error("更新帖子向量元数据失败: postId={}", postId, e);
         }
+    }
+
+    /**
+     * 计算帖子内容指纹（存储在 tags_hash 列）
+     * 覆盖所有参与向量化的字段：标题 + 标签 + 正文摘要
+     * 任意字段变化都会导致指纹变化，从而触发重新向量化
+     *
+     * 格式："{标题}|{排序后标签,拼接}|{正文前200字}"
+     *
+     * @param post 帖子实体
+     * @return 哈希字符串
+     */
+    private String computeContentFingerprint(PostEntity post) {
+        StringBuilder sb = new StringBuilder();
+
+        // 1. 标题（权重最高，变化最频繁）
+        if (post.getTitle() != null && !post.getTitle().isBlank()) {
+            sb.append(post.getTitle().trim());
+        }
+
+        // 2. 标签（排序后拼接，保证顺序无关性）
+        if (post.getTags() != null && !post.getTags().isEmpty()) {
+            sb.append("|");
+            sb.append(post.getTags().stream().sorted().collect(Collectors.joining(",")));
+        }
+
+        // 3. 正文摘要（前200字，与 buildPostText 的截取范围一致）
+        if (post.getContent() != null && !post.getContent().isBlank()) {
+            sb.append("|");
+            String content = post.getContent().trim();
+            sb.append(content.length() > 200 ? content.substring(0, 200) : content);
+        }
+
+        return String.valueOf(sb.toString().hashCode());
     }
 
 

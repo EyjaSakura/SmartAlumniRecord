@@ -93,13 +93,21 @@ public class RecommendScheduleTask {
             }
 
             int successCount = 0;
+            int skippedCount = 0;
             int totalCount = posts.size();
 
             for (PostEntity post : posts) {
                 try {
-                    // 生成帖子特征向量
+                    // 检查是否需要（重新）向量化：已有向量且标签未变则跳过，避免重复调用 DashScope API
+                    if (!vectorStoreService.needsVectorUpdate(post)) {
+                        skippedCount++;
+                        log.debug("帖子向量已是最新，跳过: postId={}", post.getId());
+                        continue;
+                    }
+
+                    // 生成帖子特征向量（调用 DashScope Embedding）
                     float[] vector = embeddingGenerator.generatePostVector(post);
-                    // 存储到RedisStack
+                    // 存储到 RedisStack，同时更新 tb_post_vector_meta 的 tagsHash
                     if (vectorStoreService.storePostVector(post.getId(), vector, post)) {
                         successCount++;
                     }
@@ -114,8 +122,8 @@ public class RecommendScheduleTask {
             }
 
             long costTime = System.currentTimeMillis() - startTime;
-            log.info("帖子向量更新完成: total={}, success={}, costTime={}ms",
-                    totalCount, successCount, costTime);
+            log.info("帖子向量更新完成: total={}, updated={}, skipped={}, costTime={}ms",
+                    totalCount, successCount, skippedCount, costTime);
 
         } catch (Exception e) {
             log.error("批量更新帖子向量失败", e);
