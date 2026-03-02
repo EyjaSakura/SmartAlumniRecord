@@ -1,0 +1,77 @@
+---
+description: MyBatisPlus查询语句必须封装在DAO层，Service层禁止构建LambdaQueryWrapper
+globs: **/*.java
+alwaysApply: false
+---
+
+# DAO 层查询封装规范
+
+所有 MyBatisPlus 查询语句（`LambdaQueryWrapper`、`LambdaUpdateWrapper`）**必须写在 DAO 层**，Service 层只能调用 DAO 接口方法。
+
+## 分层规则
+
+- **DAO 接口**（`*Dao.java`）：定义业务语义清晰的查询方法
+- **DAO 实现**（`*DaoImpl.java`）：继承 `ServiceImpl`，在此处编写 `lambdaQuery()` / `lambdaUpdate()`
+- **Service 层**：只调用 DAO 方法，不构建任何 Wrapper
+
+## 正确用法
+
+```java
+// ✅ DAO实现层编写查询
+@Service
+public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements PostDao {
+
+    @Override
+    public List<PostEntity> listRecentByUserIds(List<Long> userIds, LocalDateTime start, int limit) {
+        // Wrapper只出现在DAO实现中
+        return lambdaQuery()
+            .in(PostEntity::getUserId, userIds)
+            .eq(PostEntity::getStatus, PostStatusEnum.NORMAL.getValue())
+            .ge(PostEntity::getCreateTime, start)
+            .orderByDesc(PostEntity::getCreateTime)
+            .last("LIMIT " + limit)
+            .list();
+    }
+}
+
+// ✅ Service层只调用DAO方法
+@Service
+public class RecallService {
+    private final PostDao postDao;
+
+    private List<PostCandidate> recallByFriends(List<Long> friendIds, int size) {
+        List<PostEntity> posts = postDao.listRecentByUserIds(friendIds, startTime, size);
+        // ...
+    }
+}
+```
+
+## 错误用法
+
+```java
+// ❌ 禁止在Service层构建LambdaQueryWrapper
+@Service
+public class RecallService {
+    private final PostDao postDao;
+
+    private List<PostCandidate> recallByFriends(List<Long> friendIds, int size) {
+        LambdaQueryWrapper<PostEntity> wrapper = new LambdaQueryWrapper<>();
+        wrapper.in(PostEntity::getUserId, friendIds)
+               .eq(PostEntity::getStatus, PostStatusEnum.NORMAL.getValue())
+               .last("LIMIT " + size);
+        List<PostEntity> posts = postDao.list(wrapper); // ❌
+    }
+}
+
+// ❌ 禁止在定时任务/Controller中构建Wrapper
+LambdaQueryWrapper<UserBehaviorEntity> wrapper = new LambdaQueryWrapper<>();
+wrapper.ge(UserBehaviorEntity::getCreateTime, startTime);
+userBehaviorDao.list(wrapper); // ❌
+```
+
+## 命名建议
+
+DAO 方法名应体现业务语义，而不是技术细节：
+- `listRecentByUserIds(userIds, startTime, limit)` ✅
+- `listHotPostIds(startTime, limit)` ✅
+- `list(new LambdaQueryWrapper<>().in(...))` ❌

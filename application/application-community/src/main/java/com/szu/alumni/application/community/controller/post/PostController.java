@@ -9,6 +9,7 @@ import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
+import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -316,6 +317,39 @@ public class PostController {
         
         // 返回成功响应
         return Result.success();
+    }
+
+    /**
+     * 获取推荐帖子列表
+     * 基于用户画像的个性化推荐
+     *
+     * @param pageNum  页码
+     * @param pageSize 每页大小
+     * @return 推荐帖子列表
+     */
+    @GetMapping("/posts")
+    @Operation(
+            summary = "获取推荐帖子",
+            description = "基于用户兴趣、好友动态、热门内容等多维度推荐帖子"
+    )
+    public Result<PageResult<PostResponse>> getRecommendedPosts(
+            @Parameter(description = "页码，从1开始", example = "1")
+            @RequestParam(defaultValue = "1") Integer pageNum,
+
+            @Parameter(description = "每页大小", example = "20")
+            @RequestParam(defaultValue = "20") Integer pageSize
+    ) {
+        // 记录请求日志
+        Long userId = UserContextHolder.getUserId();
+        log.info("获取推荐帖子: userId={}, pageNum={}, pageSize={}", userId, pageNum, pageSize);
+
+        pageNum = pageNum <= 0 ? 1 : pageNum;
+        pageSize = pageSize <= 0 || pageSize > 100 ? 20 : pageSize;
+
+        // 调用推荐服务
+        PageResult<PostResponse> result = postService.recommendPosts(pageNum, pageSize);
+
+        return Result.success(result);
     }
 
 

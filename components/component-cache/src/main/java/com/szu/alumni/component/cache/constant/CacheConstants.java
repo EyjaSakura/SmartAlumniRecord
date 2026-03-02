@@ -123,6 +123,53 @@ public class CacheConstants {
      */
     public static final String INDUSTRY_TREE_PREFIX = INDUSTRY_CACHE_PREFIX + "tree:";
 
+    // =====================================推荐系统缓存键=========================================
+
+    /**
+     * 推荐系统缓存键前缀
+     */
+    public static final String RECOMMEND_CACHE_PREFIX = CACHE_PREFIX + "recommend:";
+
+    /**
+     * 推荐帖子缓存键前缀
+     */
+    public static final String RECOMMEND_POSTS_PREFIX = RECOMMEND_CACHE_PREFIX + "posts:";
+
+    /**
+     * 热门帖子缓存键
+     */
+    public static final String HOT_POSTS_CACHE_KEY = RECOMMEND_CACHE_PREFIX + "hot:posts:recent";
+
+    /**
+     * 标签向量缓存键前缀
+     */
+    public static final String TAG_VECTOR_PREFIX = RECOMMEND_CACHE_PREFIX + "tag:vector:";
+
+    /**
+     * 帖子向量缓存键前缀
+     */
+    public static final String POST_VECTOR_PREFIX = RECOMMEND_CACHE_PREFIX + "post:vector:";
+
+    /**
+     * 用户向量缓存键前缀
+     */
+    public static final String USER_VECTOR_PREFIX = RECOMMEND_CACHE_PREFIX + "user:vector:";
+
+    /**
+     * 用户画像兴趣向量缓存键前缀（JSON格式，用于召回/精排读取，区别于RedisStack二进制向量）
+     */
+    public static final String USER_PROFILE_VECTOR_PREFIX = RECOMMEND_CACHE_PREFIX + "user:profile:vector:";
+
+    /**
+     * 用户标签偏好缓存键前缀
+     */
+    public static final String USER_PROFILE_TAGS_PREFIX = RECOMMEND_CACHE_PREFIX + "user:profile:tags:";
+
+    /**
+     * 用户帖子类型偏好缓存键前缀
+     */
+    public static final String USER_PROFILE_POST_TYPE_PREFIX = RECOMMEND_CACHE_PREFIX + "user:profile:post:type:";
+
     /**
      * 模板详情缓存键前缀
      * 例如：alumni:template:detail:ACTIVITY
@@ -199,6 +246,36 @@ public class CacheConstants {
          * 热帖位图过期时间：永不过期（持久化存储）
          */
         public static final long HOT_POST_BITMAP_EXPIRE = -1;
+
+        /**
+         * 推荐帖子缓存过期时间：30分钟
+         */
+        public static final long RECOMMEND_POSTS_EXPIRE = 30 * 60;
+
+        /**
+         * 热门帖子缓存过期时间：1小时
+         */
+        public static final long HOT_POSTS_EXPIRE = 60 * 60;
+
+        /**
+         * 标签向量缓存过期时间：永不过期
+         */
+        public static final long TAG_VECTOR_EXPIRE = -1;
+
+        /**
+         * 帖子向量缓存过期时间：7天
+         */
+        public static final long POST_VECTOR_EXPIRE = 7 * 24 * 60 * 60;
+
+        /**
+         * 用户向量缓存过期时间：7天
+         */
+        public static final long USER_VECTOR_EXPIRE = 7 * 24 * 60 * 60;
+
+        /**
+         * 用户画像（兴趣向量、标签偏好、类型偏好）缓存过期时间：1小时
+         */
+        public static final long USER_PROFILE_EXPIRE = 60 * 60;
     }
 
     /**
@@ -385,12 +462,82 @@ public class CacheConstants {
 
     /**
      * 生成模板详情缓存键
-     * 
+     *
      * @param templateCode 模板编码
      * @return 缓存键
      */
     public static String getTemplateDetailCacheKey(String templateCode) {
         return TEMPLATE_DETAIL_PREFIX + templateCode;
+    }
+
+    /**
+     * 生成推荐帖子缓存键
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getRecommendPostsKey(Long userId) {
+        return RECOMMEND_POSTS_PREFIX + userId;
+    }
+
+    /**
+     * 生成标签向量缓存键
+     *
+     * @param tag 标签名称
+     * @return 缓存键
+     */
+    public static String getTagVectorKey(String tag) {
+        return TAG_VECTOR_PREFIX + tag;
+    }
+
+    /**
+     * 生成帖子向量缓存键
+     *
+     * @param postId 帖子ID
+     * @return 缓存键
+     */
+    public static String getPostVectorKey(Long postId) {
+        return POST_VECTOR_PREFIX + postId;
+    }
+
+    /**
+     * 生成用户向量缓存键
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getUserVectorKey(Long userId) {
+        return USER_VECTOR_PREFIX + userId;
+    }
+
+    /**
+     * 生成用户画像兴趣向量缓存键（JSON格式，1小时有效）
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getUserProfileVectorKey(Long userId) {
+        return USER_PROFILE_VECTOR_PREFIX + userId;
+    }
+
+    /**
+     * 生成用户标签偏好缓存键（1小时有效）
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getUserProfileTagsKey(Long userId) {
+        return USER_PROFILE_TAGS_PREFIX + userId;
+    }
+
+    /**
+     * 生成用户帖子类型偏好缓存键（1小时有效）
+     *
+     * @param userId 用户ID
+     * @return 缓存键
+     */
+    public static String getUserProfilePostTypeKey(Long userId) {
+        return USER_PROFILE_POST_TYPE_PREFIX + userId;
     }
 }
 

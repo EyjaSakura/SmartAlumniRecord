@@ -3,7 +3,9 @@ package com.szu.alumni.application.community.service.post.impl;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.community.service.post.PostCommentService;
+import com.szu.alumni.application.community.service.recommend.UserBehaviorService;
 import com.szu.alumni.application.community.util.HotScoreUtil;
+import com.szu.alumni.component.common.entity.recommend.UserBehaviorEntity;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.*;
@@ -49,8 +51,9 @@ public class PostCommentServiceImpl implements PostCommentService {
     private final RedisClient redisClient;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
     private final CommentKafkaProducer commentKafkaProducer;
-
     private final HotScoreUtil hotScoreUtil;
+    // 行为埋点服务：评论是用户对帖子强兴趣的信号，记录后用于优化推荐画像
+    private final UserBehaviorService userBehaviorService;
 
     private static final Double TopHotScore = Double.MAX_VALUE;
 
@@ -190,6 +193,8 @@ public class PostCommentServiceImpl implements PostCommentService {
         // 更新帖子的评论数（如果是顶级评论）
         postDao.increaseCommentCount(postId);
 
+        // 异步埋点：评论是比点赞更强的兴趣信号（权重3.0），记录后用于推荐画像构建
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.COMMENT, postId);
 
         // 记录日志
         log.info("评论发布成功：commentId={}, postId={}, userId={}",
@@ -272,6 +277,9 @@ public class PostCommentServiceImpl implements PostCommentService {
             Double hotScore = hotScoreUtil.calculateHotScore(rootComment.getLikeCount(), rootComment.getReplyCount(), rootComment.getCreateTime());
             commentKafkaProducer.sendCommentHotScoreMessage(rootId,hotScore);
         }
+
+        // 异步埋点：回复评论同样是强兴趣信号，针对帖子（非评论）记录COMMENT行为
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.COMMENT, postId);
 
         // 记录日志
         log.info("评论发布成功：commentId={}, postId={}, userId={}, parentId={}",

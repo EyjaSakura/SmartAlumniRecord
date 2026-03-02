@@ -183,5 +183,73 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
                 .select(PostEntity::getId, PostEntity::getLikeCount, PostEntity::getCommentCount, PostEntity::getViewCount)
                 .page(page);
     }
+
+    // ==================== 推荐系统专用方法实现 ====================
+
+    @Override
+    public List<PostEntity> listByIdsAndStatus(List<Long> postIds, PostStatusEnum status) {
+        // 根据ID列表和状态批量查询帖子
+        if (postIds == null || postIds.isEmpty()) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(PostEntity::getId, postIds)
+                .eq(PostEntity::getStatus, status)
+                .list();
+    }
+
+    @Override
+    public List<PostEntity> listRecentByUserIds(List<Long> userIds, java.time.LocalDateTime startTime, int limit) {
+        // 查询指定用户列表最近发布的帖子，用于好友动态召回
+        if (userIds == null || userIds.isEmpty()) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(PostEntity::getUserId, userIds)
+                .eq(PostEntity::getStatus, PostStatusEnum.NORMAL.getValue())
+                .ge(PostEntity::getCreateTime, startTime)
+                .orderByDesc(PostEntity::getCreateTime)
+                .last("LIMIT " + limit)
+                .list();
+    }
+
+    @Override
+    public List<PostEntity> listByTagAndStatus(String tag, java.time.LocalDateTime startTime, int limit) {
+        // 查询包含指定标签的最近帖子，用于标签召回
+        // 使用JSON_CONTAINS查询tags字段
+        return lambdaQuery()
+                .eq(PostEntity::getStatus, PostStatusEnum.NORMAL.getValue())
+                .ge(PostEntity::getCreateTime, startTime)
+                .apply("JSON_CONTAINS(tags, JSON_QUOTE({0}))", tag)
+                .orderByDesc(PostEntity::getCreateTime)
+                .last("LIMIT " + limit)
+                .list();
+    }
+
+    @Override
+    public List<PostEntity> listRecentByStatus(java.time.LocalDateTime startTime) {
+        // 查询最近的正常状态帖子，用于推荐系统定时任务和向量生成
+        return lambdaQuery()
+                .eq(PostEntity::getStatus, PostStatusEnum.NORMAL.getValue())
+                .ge(PostEntity::getCreateTime, startTime)
+                .list();
+    }
+
+    @Override
+    public List<Long> listHotPostIds(java.time.LocalDateTime startTime, int limit) {
+        // 查询热门帖子ID列表，按热度分排序（数据库层计算，避免内存排序）
+        // 热度分 = like_count + comment_count * 2 + share_count * 3
+        // 注意：不使用 .select(PostEntity::getId) 以避免 MyBatisPlus 中 select() + last("ORDER BY") 组合
+        // 可能导致 ORDER BY 中的列不在 SELECT 列表中而引发异常的问题
+        List<PostEntity> posts = lambdaQuery()
+                .eq(PostEntity::getStatus, PostStatusEnum.NORMAL.getValue())
+                .ge(PostEntity::getCreateTime, startTime)
+                .last("ORDER BY (like_count + comment_count * 2 + share_count * 3) DESC LIMIT " + limit)
+                .list();
+
+        return posts.stream()
+                .map(PostEntity::getId)
+                .collect(java.util.stream.Collectors.toList());
+    }
 }
 

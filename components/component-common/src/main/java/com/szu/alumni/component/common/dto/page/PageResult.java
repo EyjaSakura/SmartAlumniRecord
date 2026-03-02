@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -39,6 +40,16 @@ public class PageResult<T> implements Serializable {
         this.current = current;
         this.size = size;
         this.pages = (total + size - 1) / size;
+    }
+
+    /**
+     * 创建空的分页结果
+     * 
+     * @param <T> 数据类型
+     * @return 空的分页结果
+     */
+    public static <T> PageResult<T> empty() {
+        return new PageResult<>(new ArrayList<>(), 0L, 1L, 10L);
     }
 }
 

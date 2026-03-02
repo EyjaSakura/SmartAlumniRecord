@@ -1,0 +1,56 @@
+---
+description: 异步操作必须使用CacheAsyncHelper，禁止在Service方法上直接标注@Async
+globs: **/*.java
+alwaysApply: false
+---
+
+# 异步操作规范
+
+所有异步任务必须通过 `CacheAsyncHelper` 提交，**禁止在业务 Service 方法上直接使用 `@Async` 注解**。
+
+## 原因
+
+`@Async` 依赖 Spring AOP 代理，在同一个 Bean 内自调用时代理失效，导致方法同步执行。
+`CacheAsyncHelper` 是独立的 Bean，通过它提交任务可以保证代理始终生效，并强制使用项目指定的线程池。
+
+## 可用方法
+
+```java
+// 无延迟异步执行（使用 cacheAsyncExecutor 线程池）
+cacheAsyncHelper.execute(Runnable task);
+
+// 延迟执行（用于缓存双删等场景）
+cacheAsyncHelper.delayExecute(Runnable task, long delayMillis);
+
+// 异步保存日志（使用 logExecutor 线程池）
+cacheAsyncHelper.saveLog(Runnable logTask);
+```
+
+## 正确用法
+
+```java
+// ✅ 注入CacheAsyncHelper，用execute提交异步任务
+@RequiredArgsConstructor
+public class SomeService {
+    private final CacheAsyncHelper cacheAsyncHelper;
+
+    public void doSomethingAsync(Long id) {
+        cacheAsyncHelper.execute(() -> heavyOperation(id));
+    }
+
+    private void heavyOperation(Long id) { ... }
+}
+```
+
+## 错误用法
+
+```java
+// ❌ 禁止在Service方法上直接标注@Async
+@Async
+public void doSomethingAsync(Long id) { ... }
+
+// ❌ 禁止同一Bean内自调用@Async方法（代理失效）
+public void entry() {
+    this.asyncMethod(); // @Async不生效
+}
+```

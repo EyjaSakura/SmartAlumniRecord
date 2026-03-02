@@ -6,6 +6,9 @@ import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.community.service.post.PostModerationService;
 import com.szu.alumni.application.community.service.post.PostService;
+import com.szu.alumni.application.community.service.recommend.RecommendationService;
+import com.szu.alumni.application.community.service.recommend.UserBehaviorService;
+import com.szu.alumni.component.common.entity.recommend.UserBehaviorEntity;
 import com.szu.alumni.application.community.statemachine.PostStateMachineHandler;
 import com.szu.alumni.application.community.strategy.post.PostExecutorContext;
 import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
@@ -62,6 +65,9 @@ public class PostServiceImpl implements PostService {
     private final RedisClient redisClient;
     private final PostTemplateClient postTemplateClient;
     private final PostExecutorContext postExecutorContext;
+    private final RecommendationService recommendationService;
+    // 行为埋点服务：记录用户与帖子的交互行为，用于推荐算法构建用户画像
+    private final UserBehaviorService userBehaviorService;
     private final PostModerationService postModerationService;
     private final PostStateMachineHandler postStateMachineHandler;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
@@ -82,12 +88,12 @@ public class PostServiceImpl implements PostService {
         // 构建帖子实体，状态设置为 REVIEWING（审核中）
         PostEntity postEntity = buildPostEntity(request, userId);
         postEntity.setStatus(PostStatusEnum.REVIEWING);
-        
+
         log.info("publishPost - 保存前的postType: {}", postEntity.getPostType());
 
         // 保存到数据库
         boolean saved = postDao.save(postEntity);
-        
+
         log.info("publishPost - 保存后的postType: {}", postEntity.getPostType());
         AssertUtil.isTrue(saved, ResultCode.POST_SAVE_ERROR);
 
@@ -97,6 +103,9 @@ public class PostServiceImpl implements PostService {
 
         // 记录成功日志
         log.info("帖子发布成功：postId={}，进入审核状态", postEntity.getId());
+
+        // 异步埋点：记录用户发布行为，用于推荐算法更新用户画像
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.PUBLISH, postEntity.getId());
 
         // 触发异步审核（使用状态机）
         postModerationService.moderatePostAsync(postEntity);
@@ -150,6 +159,9 @@ public class PostServiceImpl implements PostService {
 
         // 增加浏览量
         Long viewCount = postExecutorContext.increaseViewCount(postId, userId);
+
+        // 异步埋点：记录用户浏览行为，用于推荐算法更新用户画像
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.VIEW, postId);
 
         // 填充浏览数、操作权限信息
         return postDetail.setIsAuthor(isAuthor)
@@ -248,6 +260,9 @@ public class PostServiceImpl implements PostService {
 
         // 加到用户点赞的帖子集合
         redisClient.sset(CacheConstants.getUserLikePostsKey(userId), List.of(postId));
+
+        // 异步埋点：记录用户点赞行为，用于推荐算法更新用户画像
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.LIKE, postId);
     }
 
     @Override
@@ -261,6 +276,9 @@ public class PostServiceImpl implements PostService {
 
         // 从用户点赞的帖子集合中删除
         redisClient.srem(CacheConstants.getUserLikePostsKey(userId), postId);
+
+        // 异步埋点：记录取消点赞行为（UNLIKE会降低该帖子对用户画像的权重影响）
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.UNLIKE, postId);
     }
 
     @Override
@@ -335,7 +353,15 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void sharePost(Long postId) {
-        // TODO
+        // 获取当前用户ID
+        Long userId = UserContextHolder.getUserId();
+        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+        AssertUtil.notNull(postId, "帖子ID不能为空");
+
+        // 异步埋点：记录用户分享行为，分享是强烈兴趣信号
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.SHARE, postId);
+
+        log.info("帖子分享埋点成功: userId={}, postId={}", userId, postId);
     }
 
     @Override
@@ -365,6 +391,22 @@ public class PostServiceImpl implements PostService {
         log.debug("模板详情已缓存: templateCode={}", templateCode);
 
         return templateInfo;
+    }
+
+    @Override
+    public PageResult<PostResponse> recommendPosts(Integer pageNum, Integer pageSize) {
+        // 获取推荐结果
+        List<PostEntity> postEntities = recommendationService.recommendPosts(pageNum, pageSize);
+
+        // 召回为空时直接返回，避免下游 convertToResponse 用空集合执行 WHERE id IN () 产生SQL语法错误
+        if (postEntities == null || postEntities.isEmpty()) {
+            return new PageResult<>(Collections.emptyList(), 0L, (long) pageNum, (long) pageSize);
+        }
+
+        // 转化为响应对象
+        List<PostResponse> voList = convertToResponse(postEntities);
+        // 构建分页结果
+        return new PageResult<>(voList, (long) voList.size(), (long) pageNum, (long) pageSize);
     }
 
     // ================================ 私有方法 ================================
@@ -400,7 +442,7 @@ public class PostServiceImpl implements PostService {
     /**
      * 将数据库存储的扩展字段转为响应格式
      * 结合模板信息，将 Map<String, String> 转为 Map<String, TemplateFieldInfo>
-     * 
+     *
      * @param templateCode 模板编码
      * @param extendedFieldsMap 数据库存储的扩展字段 Map
      * @return 响应格式的扩展字段 Map

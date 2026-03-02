@@ -90,6 +90,31 @@ public class EmbeddingController {
     }
 
     /**
+     * 文本转向量（float[]）
+     * 专供推荐系统使用，返回纯 float[] 避免 EmbeddingResponse 复杂结构的跨服务反序列化问题
+     *
+     * @param text 待向量化的文本
+     * @return float[] 向量
+     */
+    @PostMapping("/vector")
+    @Operation(summary = "文本转向量", description = "[agent:embedding:vector] 返回 float[] 向量，供推荐系统直接使用")
+    public Result<float[]> embeddingToVector(
+            @Parameter(description = "待向量化的文本", required = true)
+            @RequestBody @NotBlank(message = "文本不能为空") String text) {
+        log.info("文本转向量请求（推荐系统）：text length={}", text.length());
+        EmbeddingResponse response = embeddingService.embedding(text);
+
+        if (response == null || response.getResults() == null || response.getResults().isEmpty()) {
+            log.error("向量化返回结果为空");
+            return Result.fail("向量化失败");
+        }
+
+        // 直接返回 float[]，跨服务反序列化简单可靠
+        float[] vector = response.getResults().get(0).getOutput();
+        return Result.success(vector);
+    }
+
+    /**
      * 删除向量
      * 清空向量数据库中的数据
      *
