@@ -35,7 +35,9 @@ public class RedisVectorConfig {
     private static final String USER_VECTOR_INDEX = "idx:user:vector";
 
     // 向量配置参数
-    private static final int    VECTOR_DIM      = 512;       // 向量维度（512维）
+    // 与 application-agent 的 DashScope text-embedding-v3 默认输出维度保持一致（1024维）
+    // 若 agent 中配置了 spring.ai.dashscope.embedding.options.dimensions，需同步修改此值
+    private static final int    VECTOR_DIM      = 1024;      // 向量维度（1024维，与text-embedding-v3对齐）
     private static final int    M               = 32;        // HNSW每层最大邻居数（16-48，越大召回越准但内存越大）
     private static final int    EF_CONSTRUCTION = 150;       // 构建索引时的候选列表大小（影响索引质量）
     private static final int    EF_RUNTIME      = 50;        // 查询时的候选列表大小（影响查询精度）
