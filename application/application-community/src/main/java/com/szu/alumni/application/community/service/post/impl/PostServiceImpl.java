@@ -423,13 +423,8 @@ public class PostServiceImpl implements PostService {
     public List<Long> robotBatchPublishPosts(List<PostPublishRequest> requests) {
         AssertUtil.notEmpty(requests, "帖子列表不能为空");
 
-        // 第一步：查询所有已认证用户，提取 userId 集合（去重）
-        List<UserAlumniEntity> allUserAlumni = userAlumniDao.list();
-        AssertUtil.notEmpty(allUserAlumni, "暂无已认证用户，无法执行机器人发帖");
-        List<Long> userIds = allUserAlumni.stream()
-                .map(UserAlumniEntity::getUserId)
-                .distinct()
-                .collect(Collectors.toList());
+        // 第一步：查询虚拟账户
+        List<Long> userIds = userDao.getIdsByUserType(6);
 
         // 第二步：查询各认证用户的发帖数量，返回 Map<userId, 发帖数>
         // 对于从未发过帖的用户，map 中不存在该 key，默认发帖量为 0

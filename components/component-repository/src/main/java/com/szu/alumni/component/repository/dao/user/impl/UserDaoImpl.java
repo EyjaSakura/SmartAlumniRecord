@@ -8,6 +8,7 @@ import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.component.repository.mapper.UserMapper;
+import lombok.val;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -77,5 +78,13 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
                 .select(UserEntity::getId, UserEntity::getUserType, UserEntity::getRealName,UserEntity::getNickname, UserEntity::getAvatar)
                 .in(UserEntity::getId, ids)
                 .list();
+    }
+
+    @Override
+    public List<Long> getIdsByUserType(Integer userType) {
+        List<UserEntity> users = lambdaQuery()
+                .eq(UserEntity::getUserType, userType)
+                .list();
+        return users.stream().map(UserEntity::getId).toList();
     }
 }
