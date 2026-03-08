@@ -37,7 +37,11 @@ public enum UserTypeConstant {
     /**
      *  管理员
      */
-    ADMIN(5);
+    ADMIN(5),
+    /**
+     *  虚拟用户
+     */
+    VIRTUAL_USER(6);
 
 
     private Integer value;
