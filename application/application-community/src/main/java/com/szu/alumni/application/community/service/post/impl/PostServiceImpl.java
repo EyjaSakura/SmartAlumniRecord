@@ -32,7 +32,10 @@ import com.szu.alumni.component.common.utils.FindUtils;
 import com.szu.alumni.component.feign.client.manager.PostTemplateClient;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
+import com.szu.alumni.component.repository.dao.relation.UserAlumniDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
+import com.szu.alumni.component.common.entity.relation.UserAlumniEntity;
+import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.exception.BusinessException;
 import com.szu.alumni.framework.base.response.Result;
@@ -41,6 +44,8 @@ import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,6 +76,11 @@ public class PostServiceImpl implements PostService {
     private final PostModerationService postModerationService;
     private final PostStateMachineHandler postStateMachineHandler;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
+    // 认证用户关联DAO：用于查询所有已完成认证的用户（tb_user_alumni）
+    private final UserAlumniDao userAlumniDao;
+    @Lazy
+    @Autowired
+    private PostServiceImpl postService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -407,6 +417,68 @@ public class PostServiceImpl implements PostService {
         List<PostResponse> voList = convertToResponse(postEntities);
         // 构建分页结果
         return new PageResult<>(voList, (long) voList.size(), (long) pageNum, (long) pageSize);
+    }
+
+    @Override
+    public List<Long> robotBatchPublishPosts(List<PostPublishRequest> requests) {
+        AssertUtil.notEmpty(requests, "帖子列表不能为空");
+
+        // 第一步：查询所有已认证用户，提取 userId 集合（去重）
+        List<UserAlumniEntity> allUserAlumni = userAlumniDao.list();
+        AssertUtil.notEmpty(allUserAlumni, "暂无已认证用户，无法执行机器人发帖");
+        List<Long> userIds = allUserAlumni.stream()
+                .map(UserAlumniEntity::getUserId)
+                .distinct()
+                .collect(Collectors.toList());
+
+        // 第二步：查询各认证用户的发帖数量，返回 Map<userId, 发帖数>
+        // 对于从未发过帖的用户，map 中不存在该 key，默认发帖量为 0
+        Map<Long, Integer> postCountMap = postDao.countPostsByUserIds(userIds);
+
+        // 第三步：将 userIds 按发帖量从少到多排序，发帖少的用户优先被分配任务
+        // getOrDefault(userId, 0) 保证从未发帖的用户排在最前面
+        userIds.sort(Comparator.comparingInt(uid -> postCountMap.getOrDefault(uid, 0)));
+
+        log.info("机器人批量发帖 - 认证用户数：{}，待发布帖子数：{}", userIds.size(), requests.size());
+
+        List<Long> publishedPostIds = new ArrayList<>();
+
+        for (int i = 0; i < requests.size(); i++) {
+            // 第四步：轮询分配，将帖子分发给当前发帖量最少的用户
+            // 取余保证多帖子时循环分配，始终从最少的用户开始
+            Long targetUserId = userIds.get(i % userIds.size());
+            PostPublishRequest request = requests.get(i);
+
+            try {
+                // 第五步：手动向 ThreadLocal 设置目标用户上下文，模拟该用户发帖
+                // 使用 username = userId 字符串作为占位，实际业务只依赖 userId
+                UserContextHolder.setContext(UserContext.builder()
+                        .userId(targetUserId)
+                        .username(String.valueOf(targetUserId))
+                        .build());
+
+                // 调用现有发帖逻辑（publishPost 内部会从 UserContextHolder 读取 userId）
+                Long postId = postService.publishPost(request);
+                publishedPostIds.add(postId);
+
+                log.info("机器人发帖成功 - userId={}, postId={}, title={}", targetUserId, postId, request.getTitle());
+            } catch (Exception e) {
+                // 单条失败不中断整体流程，记录日志后继续
+                log.error("机器人发帖失败 - userId={}, title={}, 原因：{}", targetUserId, request.getTitle(), e.getMessage(), e);
+            } finally {
+                // 第六步：每次发帖完成后立即清除当前线程的用户上下文
+                // 防止用户信息泄漏到下一次迭代或其他请求
+                UserContextHolder.clear();
+            }
+
+            // 同步更新内存中的排序依据（已发帖量+1），保证下一轮分配仍按最少优先
+            postCountMap.merge(targetUserId, 1, Integer::sum);
+            // 重新对 userIds 排序，维护最少发帖量在前的顺序
+            userIds.sort(Comparator.comparingInt(uid -> postCountMap.getOrDefault(uid, 0)));
+        }
+
+        log.info("机器人批量发帖完成 - 成功：{} 条，失败：{} 条", publishedPostIds.size(), requests.size() - publishedPostIds.size());
+        return publishedPostIds;
     }
 
     // ================================ 私有方法 ================================
