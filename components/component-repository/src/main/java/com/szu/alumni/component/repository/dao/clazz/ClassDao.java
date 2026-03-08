@@ -53,5 +53,12 @@ public interface ClassDao extends IService<ClassEntity> {
      * @return 班级列表
      */
     List<ClassEntity> listByQueryRequest(ClassQueryRequest request);
+
+    /**
+     * 根据班级ID列表查询班级列表
+     * @param classIds 班级ID列表
+     * @return 班级列表
+     */
+    List<ClassEntity> getClassListByIds(List<Long> classIds);
 }
 

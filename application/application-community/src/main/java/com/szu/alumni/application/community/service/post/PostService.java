@@ -1,6 +1,7 @@
 package com.szu.alumni.application.community.service.post;
 
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
@@ -110,5 +111,31 @@ public interface PostService {
      * @param postId 帖子ID
      */
     void sharePost(Long postId);
+
+    /**
+     * 获取模板详情
+     * 
+     * @param templateCode 模板编码
+     * @return 模板详情
+     */
+    TemplateConfigInfo getTemplateDetail(String templateCode);
+
+    /**
+     * 推荐帖子
+     *
+     * @param pageNum 页码
+     * @param pageSize 每页大小
+     * @return 推荐的帖子列表
+     */
+    PageResult<PostResponse> recommendPosts(Integer pageNum, Integer pageSize);
+
+    /**
+     * 机器人批量发帖
+     * 查询所有已认证用户，按发帖量少的优先分配帖子，模拟用户发帖行为
+     *
+     * @param requests 帖子请求列表（机器人提供的帖子内容）
+     * @return 成功发布的帖子ID列表
+     */
+    List<Long> robotBatchPublishPosts(List<PostPublishRequest> requests);
 }
 

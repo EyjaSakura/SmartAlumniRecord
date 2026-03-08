@@ -7,6 +7,7 @@ import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 帖子表的数据库访问接口
@@ -14,6 +15,15 @@ import java.util.List;
  * @author SmartAlumniRecord
  */
 public interface PostDao extends IService<PostEntity> {
+
+    /**
+     * 按userId分组统计各用户的发帖数量
+     * 传入userIds列表，返回 Map<userId, 发帖数量>
+     *
+     * @param userIds 用户ID列表
+     * @return 各用户的发帖数量映射
+     */
+    Map<Long, Integer> countPostsByUserIds(List<Long> userIds);
     
     /**
      * 根据用户ID查询帖子列表（只查正常状态的帖子）
@@ -130,6 +140,60 @@ public interface PostDao extends IService<PostEntity> {
      * @return 分页结果
      */
     Page<PostEntity> pageNormalPostsForHeatCheck(Page<PostEntity> page);
+
+    // ==================== 推荐系统专用方法 ====================
+
+    /**
+     * 根据ID列表和状态批量查询帖子
+     * 用于向量召回后批量加载帖子信息
+     * 
+     * @param postIds 帖子ID列表
+     * @param status 帖子状态
+     * @return 帖子列表
+     */
+    List<PostEntity> listByIdsAndStatus(List<Long> postIds, PostStatusEnum status);
+
+    /**
+     * 查询指定用户列表最近发布的帖子
+     * 用于好友动态召回
+     * 
+     * @param userIds 用户ID列表
+     * @param startTime 开始时间
+     * @param limit 限制数量
+     * @return 帖子列表
+     */
+    List<PostEntity> listRecentByUserIds(List<Long> userIds, java.time.LocalDateTime startTime, int limit);
+
+    /**
+     * 查询包含指定标签的最近帖子
+     * 用于标签召回
+     * 
+     * @param tag 标签
+     * @param startTime 开始时间
+     * @param limit 限制数量
+     * @return 帖子列表
+     */
+    List<PostEntity> listByTagAndStatus(String tag, java.time.LocalDateTime startTime, int limit);
+
+    /**
+     * 查询最近的正常状态帖子
+     * 用于推荐系统定时任务和向量生成
+     * 
+     * @param startTime 开始时间
+     * @return 帖子列表
+     */
+    List<PostEntity> listRecentByStatus(java.time.LocalDateTime startTime);
+
+    /**
+     * 查询热门帖子ID列表（按热度分排序）
+     * 热度分 = like_count + comment_count * 2 + share_count * 3
+     * 用于热门召回，在数据库层计算热度避免内存排序
+     * 
+     * @param startTime 开始时间
+     * @param limit 限制数量
+     * @return 帖子ID列表
+     */
+    List<Long> listHotPostIds(java.time.LocalDateTime startTime, int limit);
     
 }
 

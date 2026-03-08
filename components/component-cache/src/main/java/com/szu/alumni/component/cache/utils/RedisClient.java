@@ -7,6 +7,7 @@ import com.szu.alumni.framework.base.util.JsonUtil;
 import com.szu.alumni.framework.redis.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -643,14 +644,14 @@ public class RedisClient {
      * @param key    Set键
      * @param values 要移除的元素
      */
-    public void srem(String key, String... values) {
+    public <T> void srem(String key, T... values) {
         try {
             if (values == null || values.length == 0) {
                 return;
             }
             // 序列化要删除的元素（与sset存储时保持一致）
             List<String> jsonValues = new ArrayList<>();
-            for (String value : values) {
+            for (T value : values) {
                 String jsonValue = JsonUtil.toJson(value);
                 if (jsonValue != null) {
                     jsonValues.add(jsonValue);
@@ -1214,6 +1215,145 @@ public class RedisClient {
         } catch (Exception e) {
             log.error("删除地理位置成员失败, key: {}, members: {}", key, Arrays.toString(members), e);
             return 0L;
+        }
+    }
+
+    // ============================List 操作=============================
+
+    /**
+     * 向List右侧插入元素
+     *
+     * @param key   键
+     * @param value 值
+     * @return 是否成功
+     */
+    public Boolean rightPush(String key, Object value) {
+        try {
+            return redisUtil.lset(key, value);
+        } catch (Exception e) {
+            log.error("Redis rightPush失败, key: {}", key, e);
+            return false;
+        }
+    }
+
+    /**
+     * 批量向List右侧插入元素
+     *
+     * @param key    键
+     * @param values 值列表
+     * @return 是否成功
+     */
+    public Boolean rightPushAll(String key, List<Object> values) {
+        try {
+            return redisUtil.lset(key, values);
+        } catch (Exception e) {
+            log.error("Redis rightPushAll失败, key: {}, size: {}", key, values != null ? values.size() : 0, e);
+            return false;
+        }
+    }
+
+    /**
+     * 批量向List右侧插入元素并设置过期时间
+     *
+     * @param key    键
+     * @param values 值列表
+     * @param time   过期时间（秒）
+     * @return 是否成功
+     */
+    public Boolean rightPushAll(String key, List<Object> values, long time) {
+        try {
+            return redisUtil.lset(key, values, time);
+        } catch (Exception e) {
+            log.error("Redis rightPushAll失败(带过期), key: {}, size: {}, time: {}", 
+                    key, values != null ? values.size() : 0, time, e);
+            return false;
+        }
+    }
+
+    /**
+     * 获取List指定范围的元素
+     *
+     * @param key   键
+     * @param start 开始位置
+     * @param end   结束位置
+     * @return 元素列表
+     */
+    @SuppressWarnings("unchecked")
+    public <T> List<T> range(String key, long start, long end) {
+        try {
+            List<Object> lget = redisUtil.lget(key, start, end);
+            return lget.stream().map(item -> (T) item).toList();
+        } catch (Exception e) {
+            log.error("Redis range失败, key: {}, start: {}, end: {}", key, start, end, e);
+            return new ArrayList<>();
+        }
+    }
+
+    /**
+     * 获取List的长度
+     *
+     * @param key 键
+     * @return 长度
+     */
+    public Long lsize(String key) {
+        try {
+            return redisUtil.lsize(key);
+        } catch (Exception e) {
+            log.error("Redis lsize失败, key: {}", key, e);
+            return 0L;
+        }
+    }
+
+    // ============================向量存储操作（特殊场景）=============================
+
+    /**
+     * 批量设置Hash字段（支持byte[]键值）
+     * 用于向量存储等特殊场景
+     *
+     * @param key  键
+     * @param hash 字段映射（byte[] -> byte[]）
+     * @return 是否成功
+     */
+    public Boolean hmsetBytes(String key, Map<byte[], byte[]> hash) {
+        try {
+            return redisUtil.hmsetBytes(key, hash);
+        } catch (Exception e) {
+            log.error("Redis hmsetBytes失败, key: {}", key, e);
+            return false;
+        }
+    }
+
+    /**
+     * 获取Hash字段值（支持byte[]）
+     * 用于向量存储等特殊场景
+     *
+     * @param key   键
+     * @param field 字段
+     * @return 字段值（byte[]）
+     */
+    public byte[] hgetBytes(String key, String field) {
+        try {
+            return redisUtil.hgetBytes(key, field);
+        } catch (Exception e) {
+            log.error("Redis hgetBytes失败, key: {}, field: {}", key, field, e);
+            return null;
+        }
+    }
+
+    /**
+     * 执行原生Redis命令（支持字节数组）
+     * 用于特殊场景，如向量搜索（FT.SEARCH）
+     *
+     * @param callback Redis回调
+     * @param <T>      返回值类型
+     * @return 执行结果
+     */
+    public <T> T executeRaw(RedisCallback<T> callback) {
+        try {
+            return redisUtil.executeRaw(callback);
+        } catch (Exception e) {
+            log.error("Redis executeRaw失败", e);
+            throw e;
         }
     }
 }

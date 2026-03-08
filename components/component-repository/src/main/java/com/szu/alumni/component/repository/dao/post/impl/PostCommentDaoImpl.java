@@ -32,13 +32,13 @@ public class PostCommentDaoImpl extends ServiceImpl<PostCommentMapper, PostComme
     
     @Override
     public Page<PostCommentEntity> pageByPostId(Long postId, Integer pageNum, Integer pageSize) {
-        // 分页查询帖子的顶级评论，按创建时间倒序
+        // 分页查询帖子的顶级评论，按热度分倒序
         Page<PostCommentEntity> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<PostCommentEntity> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(PostCommentEntity::getPostId, postId)
                 .eq(PostCommentEntity::getParentId, 0L)
                 .eq(PostCommentEntity::getStatus, 1)
-                .orderByDesc(PostCommentEntity::getCreateTime);
+                .orderByDesc(PostCommentEntity::getHotScore);
         return page(page, queryWrapper);
     }
     
@@ -80,6 +80,125 @@ public class PostCommentDaoImpl extends ServiceImpl<PostCommentMapper, PostComme
                 .eq(PostCommentEntity::getParentId, parentId)
                 .set(PostCommentEntity::getStatus, 0)
                 .update() ? 1 : 0;
+    }
+    
+    @Override
+    public List<PostCommentEntity> listByParentIds(List<Long> parentIds) {
+        // 批量查询多个父评论的子评论，按父评论ID和创建时间正序
+        if (parentIds == null || parentIds.isEmpty()) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(PostCommentEntity::getParentId, parentIds)
+                .eq(PostCommentEntity::getStatus, 1)
+                .orderByAsc(PostCommentEntity::getParentId)
+                .orderByAsc(PostCommentEntity::getCreateTime)
+                .list();
+    }
+    
+    @Override
+    public java.util.Map<Long, Long> countByParentIds(List<Long> parentIds) {
+        // 批量统计多个父评论的子评论数量
+        if (parentIds == null || parentIds.isEmpty()) {
+            return java.util.Collections.emptyMap();
+        }
+        
+        // 查询所有子评论
+        List<PostCommentEntity> replies = lambdaQuery()
+                .in(PostCommentEntity::getParentId, parentIds)
+                .eq(PostCommentEntity::getStatus, 1)
+                .select(PostCommentEntity::getParentId)
+                .list();
+        
+        // 按父评论ID分组统计
+        return replies.stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        PostCommentEntity::getParentId,
+                        java.util.stream.Collectors.counting()
+                ));
+    }
+    
+    @Override
+    public Page<PostCommentEntity> pageByRootId(Long postId,Long rootId, Integer pageNum, Integer pageSize) {
+        // 分页查询某个一级评论的子评论
+        // 按构造的树路径正序
+        Page<PostCommentEntity> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<PostCommentEntity> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper
+                .eq(PostCommentEntity::getPostId, postId)
+                .eq(PostCommentEntity::getRootId, rootId)
+                .eq(PostCommentEntity::getStatus, 1)
+                .orderByAsc(PostCommentEntity::getPath);
+        return page(page, queryWrapper);
+    }
+
+    /**
+     * 获取某个父评论的路径
+     *
+     * @param parentId 父评论ID
+     */
+    @Override
+    public PostCommentEntity getParentCommentPath(Long parentId) {
+        return lambdaQuery()
+                .select(PostCommentEntity::getId, PostCommentEntity::getPath)
+                .eq(PostCommentEntity::getId, parentId)
+                .one();
+    }
+
+    /**
+     * 评论回复数+1
+     *
+     * @param rootId 一级评论ID
+     */
+    @Override
+    public Boolean increaseReplyCount(Long rootId) {
+        return lambdaUpdate()
+                .eq(PostCommentEntity::getId, rootId)
+                .setSql("reply_count = reply_count + 1")
+                .update();
+    }
+
+    /**
+     * 获取某个帖子的置顶评论
+     *
+     * @param postId 帖子ID
+     * @return 置顶评论
+     */
+    @Override
+    public PostCommentEntity existsTopComment(Long postId) {
+        return lambdaQuery()
+                .eq(PostCommentEntity::getPostId, postId)
+                .eq(PostCommentEntity::getHotScore,Double.MAX_VALUE)
+                .one();
+    }
+
+    /**
+     * 更新评论回复数
+     *
+     * @param commentId 评论ID
+     * @param increment 回复数变化量
+     */
+    @Override
+    public Boolean updateReplyCount(Long commentId, Integer increment) {
+        return lambdaUpdate()
+                .eq(PostCommentEntity::getId, commentId)
+                .setSql("reply_count = reply_count + " + increment)
+                .update();
+    }
+
+    /**
+     * 更新评论热度
+     *
+     * @param commentId 评论ID
+     * @param hotScore  热度分
+     * @return
+     */
+    @Override
+    public Boolean updateHotScore(Long commentId, Double hotScore) {
+        return lambdaUpdate()
+                .eq(PostCommentEntity::getId, commentId)
+                .setSql("hot_score = " + hotScore)
+                .update();
     }
 }
 

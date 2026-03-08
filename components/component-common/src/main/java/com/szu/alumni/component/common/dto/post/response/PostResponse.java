@@ -1,7 +1,7 @@
 package com.szu.alumni.component.common.dto.post.response;
 
+import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
-import com.szu.alumni.component.common.enums.PostTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -12,6 +12,8 @@ import lombok.experimental.Accessors;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 帖子视图对象（列表用）
@@ -50,8 +52,11 @@ public class PostResponse implements Serializable {
     @Schema(description = "发帖地点")
     private String location;
 
-    @Schema(description = "帖子类型")
-    private PostTypeEnum postType;
+    @Schema(description = "帖子类型/模板编码（如：NORMAL-普通动态，MARKET-闲置集市，ACTIVITY-活动招募等）", example = "NORMAL")
+    private String postType;
+
+    @Schema(description = "扩展字段，key为字段编码，value为字段信息（包含用户填写的值）")
+    private Map<String, TemplateFieldInfo> extendedFields;
 
     @Schema(description = "是否置顶（0-否，1-是）")
     private Integer isTop;
@@ -71,9 +76,9 @@ public class PostResponse implements Serializable {
     @Schema(description = "当前用户是否已点赞")
     private Boolean isLiked;
 
-    @Schema(description = "状态（0-已删除，1-正常，2-已屏蔽）",
-            example = "1",
-            allowableValues = {"0", "1", "2", "3"})
+    @Schema(description = "状态（DELETED-已删除，NORMAL-正常，BLOCKED-已屏蔽，REVIEWING-审核中）",
+            example = "NORMAL",
+            allowableValues = {"DELETED", "NORMAL", "BLOCKED", "REVIEWING"})
     private PostStatusEnum status;
 
     @Schema(description = "创建时间")
@@ -87,5 +92,8 @@ public class PostResponse implements Serializable {
 
     @Schema(description = "用户类型（1-学生，2-教师，3-校友 4-游客 5-管理员）", example = "1", allowableValues = {"1", "2", "3", "4", "5"})
     private Integer userType;
+
+    @Schema(description = "标签列表，获取标签项在字典（post_tag）", example = "[\"校园生活\", \"学习分享\"]")
+    private List<String> tags;
 }
 

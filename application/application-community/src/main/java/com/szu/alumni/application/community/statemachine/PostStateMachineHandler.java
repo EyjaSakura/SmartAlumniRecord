@@ -1,11 +1,18 @@
 package com.szu.alumni.application.community.statemachine;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.RemovalCause;
+import com.szu.alumni.application.community.embedding.PostEmbeddingGenerator;
+import com.szu.alumni.application.community.service.recommend.VectorStoreService;
+import com.szu.alumni.component.cache.template.CacheAsyncHelper;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.entity.post.PostReviewEntity;
 import com.szu.alumni.component.common.enums.PostEventEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostReviewDao;
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.Message;
@@ -17,8 +24,7 @@ import org.springframework.statemachine.support.DefaultStateMachineContext;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 帖子状态机处理器
@@ -59,13 +65,51 @@ public class PostStateMachineHandler {
     @Resource
     private StateMachineFactory<PostStatusEnum, PostEventEnum> postStateMachineFactory;
 
+    // 帖子审核通过后，立即异步生成向量并存入 RedisStack，无需等待每日凌晨定时任务
+    @Resource
+    private PostEmbeddingGenerator postEmbeddingGenerator;
+
+    @Resource
+    private VectorStoreService vectorStoreService;
+
+    @Resource
+    private CacheAsyncHelper cacheAsyncHelper;
+
     /**
-     * 状态机缓存
+     * 状态机缓存（使用Caffeine，解决内存泄漏问题）
      * <p>
-     * 维护帖子ID与状态机实例的映射关系，使用 ConcurrentHashMap 确保线程安全
-     * 支持高并发场景下的状态机复用，避免频繁创建状态机实例
+     * 缓存策略：
+     * 1. 审核中的帖子：使用LRU淘汰，最多缓存10000个，30分钟未访问自动过期
+     * 2. 非审核中的帖子：使用后立即移除（在状态变更时主动淘汰）
+     * 
+     * 优势：
+     * - 防止内存无限增长
+     * - 审核中的帖子需要频繁状态流转，保留在缓存中
+     * - 非审核中的帖子状态稳定，不需要长期缓存
      */
-    private final ConcurrentMap<Long, StateMachine<PostStatusEnum, PostEventEnum>> stateMachineCache = new ConcurrentHashMap<>();
+    private Cache<Long, StateMachine<PostStatusEnum, PostEventEnum>> stateMachineCache;
+
+    @PostConstruct
+    public void initCache() {
+        // 初始化Caffeine缓存
+        stateMachineCache = Caffeine.newBuilder()
+                .maximumSize(10000)  // 最多缓存10000个状态机实例
+                .expireAfterAccess(30, TimeUnit.MINUTES)  // 30分钟未访问自动过期
+                .removalListener((Long key, StateMachine<PostStatusEnum, PostEventEnum> value, RemovalCause cause) -> {
+                    // 缓存移除时，停止状态机
+                    if (value != null) {
+                        try {
+                            value.stopReactively().block();
+                            log.debug("状态机缓存移除：postId={}, 原因={}", key, cause);
+                        } catch (Exception e) {
+                            log.warn("停止状态机失败：postId={}", key, e);
+                        }
+                    }
+                })
+                .build();
+        
+        log.info("状态机缓存初始化完成：maxSize=10000, expireAfterAccess=30min");
+    }
 
 
     /**
@@ -118,6 +162,18 @@ public class PostStateMachineHandler {
 
                 log.info("帖子状态持久化成功（人工操作）：帖子ID={}，新状态={}，操作员ID={}", 
                         postId, newStatus.getDescription(), operatorId);
+
+                // 5. 帖子审核通过（状态变为 NORMAL）时，立即异步生成帖子向量
+                // 原因：新帖子不应等到凌晨定时任务才能进入向量召回，审核通过即可推荐
+                if (newStatus == PostStatusEnum.NORMAL) {
+                    triggerVectorGenerationAsync(postId);
+                }
+
+                // 6. 状态变更后，如果不是审核中状态，立即从缓存中移除（节省内存）
+                if (newStatus != PostStatusEnum.REVIEWING) {
+                    stateMachineCache.invalidate(postId);
+                    log.debug("非审核中状态，移除状态机缓存：postId={}, newStatus={}", postId, newStatus.getDescription());
+                }
             }
         } else {
             log.error("帖子状态变更失败（人工操作）：帖子ID={}，当前状态={}，触发事件={}，操作员ID={}，原因={}",
@@ -131,8 +187,8 @@ public class PostStateMachineHandler {
      * 获取或创建帖子对应的状态机实例
      * <p>
      * 实现逻辑：
-     * 1. 使用 computeIfAbsent 确保原子性操作
-     * 2. 如果缓存中不存在，则创建新的状态机实例
+     * 1. 如果是非审核中状态，直接创建临时状态机（不缓存）
+     * 2. 如果是审核中状态，从缓存获取或创建（LRU淘汰）
      * 3. 重置状态机到数据库中的当前状态
      * 4. 启动状态机，使其处于活动状态
      *
@@ -141,31 +197,82 @@ public class PostStateMachineHandler {
      * @return 状态机实例
      */
     private StateMachine<PostStatusEnum, PostEventEnum> getOrCreateStateMachine(Long postId, PostStatusEnum status) {
-        // 使用 computeIfAbsent 确保原子性：不存在则创建，存在则直接返回
-        return stateMachineCache.computeIfAbsent(postId, k -> {
-            log.debug("创建新的状态机实例：帖子ID={}，初始状态={}", postId, status.getDescription());
-            
-            // 1. 从工厂创建具有唯一ID的状态机实例
-            StateMachine<PostStatusEnum, PostEventEnum> machine = postStateMachineFactory.getStateMachine(String.valueOf(postId));
+        // 如果不是审核中状态，直接创建临时状态机（不缓存，用完即弃）
+        if (status != PostStatusEnum.REVIEWING) {
+            log.debug("非审核中状态，创建临时状态机（不缓存）：postId={}, status={}", postId, status.getDescription());
+            return createStateMachine(postId, status);
+        }
+        
+        // 审核中状态，从缓存获取或创建
+        StateMachine<PostStatusEnum, PostEventEnum> machine = stateMachineCache.get(postId, k -> {
+            log.debug("缓存未命中，创建新的状态机实例：帖子ID={}，初始状态={}", postId, status.getDescription());
+            return createStateMachine(postId, status);
+        });
+        
+        return machine;
+    }
+    
+    /**
+     * 创建状态机实例
+     * 
+     * @param postId 帖子ID
+     * @param status 初始状态
+     * @return 状态机实例
+     */
+    private StateMachine<PostStatusEnum, PostEventEnum> createStateMachine(Long postId, PostStatusEnum status) {
+        // 1. 从工厂创建具有唯一ID的状态机实例
+        StateMachine<PostStatusEnum, PostEventEnum> machine = postStateMachineFactory.getStateMachine(String.valueOf(postId));
 
-            // 2. 重置状态机到指定状态（从数据库读取的当前状态）
-            // 先停止状态机以进入可配置状态
-            machine.stopReactively().block();
-            
-            // 使用状态访问器重置状态机上下文，确保与数据库状态一致
-            machine.getStateMachineAccessor()
-                    .doWithAllRegions(sma -> {
-                        sma.resetStateMachineReactively(
-                                new DefaultStateMachineContext<>(status, null, null, null)
-                        ).block();
-                    });
-            
-            // 3. 重新启动状态机，使其处于活动状态
-            machine.startReactively().block();
+        // 2. 重置状态机到指定状态（从数据库读取的当前状态）
+        // 先停止状态机以进入可配置状态
+        machine.stopReactively().block();
+        
+        // 使用状态访问器重置状态机上下文，确保与数据库状态一致
+        machine.getStateMachineAccessor()
+                .doWithAllRegions(sma -> {
+                    sma.resetStateMachineReactively(
+                            new DefaultStateMachineContext<>(status, null, null, null)
+                    ).block();
+                });
+        
+        // 3. 重新启动状态机，使其处于活动状态
+        machine.startReactively().block();
 
-            log.debug("状态机实例创建成功：帖子ID={}，当前状态={}", postId, status.getDescription());
-            
-            return machine;
+        log.debug("状态机实例创建成功：帖子ID={}，当前状态={}", postId, status.getDescription());
+        
+        return machine;
+    }
+
+    /**
+     * 帖子审核通过后，异步生成向量并存入 RedisStack
+     * 使用 CacheAsyncHelper 提交，避免阻塞状态机事务
+     *
+     * @param postId 帖子ID
+     */
+    private void triggerVectorGenerationAsync(Long postId) {
+        cacheAsyncHelper.execute(() -> {
+            try {
+                // 重新从 DB 读取完整帖子（状态机中的 postEntity 只有 id+status）
+                PostEntity fullPost = postDao.getById(postId);
+                if (fullPost == null) {
+                    log.warn("生成向量失败：帖子不存在，postId={}", postId);
+                    return;
+                }
+
+                // 调用 PostEmbeddingGenerator 生成1024维语义向量（DashScope Embedding）
+                float[] vector = postEmbeddingGenerator.generatePostVector(fullPost);
+
+                // 存储到 RedisStack，立即可被向量召回索引到
+                boolean success = vectorStoreService.storePostVector(postId, vector, fullPost);
+
+                if (success) {
+                    log.info("帖子审核通过后向量生成成功: postId={}", postId);
+                } else {
+                    log.warn("帖子审核通过后向量存储失败: postId={}", postId);
+                }
+            } catch (Exception e) {
+                log.error("帖子审核通过后向量生成异常: postId={}", postId, e);
+            }
         });
     }
 
@@ -177,11 +284,8 @@ public class PostStateMachineHandler {
      * @param postId 帖子ID
      */
     public void clearStateMachineCache(Long postId) {
-        StateMachine<PostStatusEnum, PostEventEnum> removed = stateMachineCache.remove(postId);
-        if (removed != null) {
-            removed.stopReactively().block();
-            log.info("清除状态机缓存：帖子ID={}", postId);
-        }
+        stateMachineCache.invalidate(postId);
+        log.info("清除状态机缓存：帖子ID={}", postId);
     }
 
     /**
@@ -190,9 +294,8 @@ public class PostStateMachineHandler {
      * 用于应用关闭或定时清理
      */
     public void clearAllStateMachineCache() {
-        Integer size = stateMachineCache.size();
-        stateMachineCache.values().forEach(sm -> sm.stopReactively().block());
-        stateMachineCache.clear();
+        long size = stateMachineCache.estimatedSize();
+        stateMachineCache.invalidateAll();
         log.info("清除所有状态机缓存，数量={}", size);
     }
 
@@ -201,8 +304,23 @@ public class PostStateMachineHandler {
      * 
      * @return 缓存数量
      */
-    public int getCacheSize() {
-        return stateMachineCache.size();
+    public long getCacheSize() {
+        return stateMachineCache.estimatedSize();
+    }
+    
+    /**
+     * 获取缓存统计信息（用于监控）
+     * 
+     * @return 缓存统计信息字符串
+     */
+    public String getCacheStats() {
+        var stats = stateMachineCache.stats();
+        return String.format("状态机缓存统计 - 命中率: %.2f%%, 缓存大小: %d, 命中次数: %d, 未命中次数: %d, 淘汰次数: %d",
+                stats.hitRate() * 100,
+                stateMachineCache.estimatedSize(),
+                stats.hitCount(),
+                stats.missCount(),
+                stats.evictionCount());
     }
 }
 

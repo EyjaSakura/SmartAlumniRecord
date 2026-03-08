@@ -16,34 +16,34 @@ import java.util.List;
  */
 @Getter
 @AllArgsConstructor
-public enum PostStatusEnum implements IEnum<Integer> {
+public enum PostStatusEnum implements IEnum<String> {
 
     /**
      * 已删除
      */
-    DELETED(0, "已删除"),
+    DELETED("DELETED", "已删除"),
 
     /**
      * 正常
      */
-    NORMAL(1, "正常"),
+    NORMAL("NORMAL", "正常"),
 
     /**
      * 已屏蔽
      */
-    BLOCKED(2, "已屏蔽"),
+    BLOCKED("BLOCKED", "已屏蔽"),
 
     /**
      * 审核中
      */
-    REVIEWING(3, "审核中");
+    REVIEWING("REVIEWING", "审核中");
 
     /**
      * 状态值（存储到数据库时使用）
      */
     @EnumValue
     @JsonValue
-    private final Integer value;
+    private final String value;
 
     /**
      * 状态描述
@@ -57,7 +57,7 @@ public enum PostStatusEnum implements IEnum<Integer> {
      * @return 对应的枚举，如果不存在则返回null
      */
     @JsonProperty
-    public static PostStatusEnum fromValue(Integer value) {
+    public static PostStatusEnum fromValue(String value) {
         if (value == null) {
             return null;
         }

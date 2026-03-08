@@ -75,7 +75,7 @@ public class ClassController {
      * @param request 查询条件
      * @return 班级列表
      */
-    @GetMapping("/list")
+    @PostMapping("/list")
     @Operation(summary = "根据自由组合的查询条件 获取班级列表")
     public Result<List<ClassEntity>> getClassList(@RequestBody ClassQueryRequest request) {
         return Result.success(classService.getClassList(request));

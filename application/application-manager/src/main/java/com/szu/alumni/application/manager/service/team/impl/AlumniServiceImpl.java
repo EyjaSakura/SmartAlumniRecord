@@ -235,9 +235,19 @@ public class AlumniServiceImpl implements AlumniService {
      * @return 校友信息相应列表
      */
     public List<AlumniPageResponse> buildAlumniPageResponseList(List<AlumniEntity> alumniEntities) {
+        //获取待查询的学院id
+        List<Long> collegeIds = alumniEntities.stream().map(AlumniEntity::getCollegeId).distinct().toList();
+        List<CollegeEntity> collegeEntities = collegeDao.getCollegeListByIds(collegeIds);
+        Map<Long, CollegeEntity> collegeNameIdMap = collegeEntities.stream().collect(Collectors.toMap(CollegeEntity::getId, collegeEntity -> collegeEntity));
+
+        //获取待查询的学班级id
+        List<Long> classIds = alumniEntities.stream().map(AlumniEntity::getClassId).distinct().toList();
+        List<ClassEntity> classEntities = classDao.getClassListByIds(classIds);
+        Map<Long, ClassEntity> classNameGradeIdMap = classEntities.stream().collect(Collectors.toMap(ClassEntity::getId, classEntity -> classEntity));
+
         return alumniEntities.stream().map(entity -> {
-            CollegeEntity collegeEntity = entity.getCollegeId() != null ? collegeDao.getById(entity.getCollegeId()) : null;
-            ClassEntity classEntity = entity.getClassId() != null ? classDao.getById(entity.getClassId()) : null;
+            CollegeEntity collegeEntity = entity.getCollegeId() != null ? collegeNameIdMap.get(entity.getCollegeId()) : null;
+            ClassEntity classEntity = entity.getClassId() != null ? classNameGradeIdMap.get(entity.getClassId()) : null;
 
             return AlumniPageResponse.builder()
                     .id(entity.getId())

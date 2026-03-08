@@ -1402,5 +1402,71 @@ public class RedisUtil {
             return Collections.emptyList();
         }
     }
+
+    // ============================原生命令操作（用于向量存储等特殊场景）=============================
+
+    /**
+     * 执行原生Redis命令（支持字节数组）
+     * 用于特殊场景，如向量存储
+     *
+     * @param callback Redis回调
+     * @param <T>      返回值类型
+     * @return 执行结果
+     */
+    public <T> T executeRaw(RedisCallback<T> callback) {
+        try {
+            return redisTemplate.execute(callback);
+        } catch (Exception e) {
+            log.error("执行原生Redis命令失败", e);
+            throw e;
+        }
+    }
+
+    /**
+     * 批量设置Hash字段（支持byte[]键值）
+     * 用于向量存储等特殊场景
+     *
+     * @param key  键
+     * @param hash 字段映射（byte[] -> byte[]）
+     * @return 是否成功
+     */
+    public Boolean hmsetBytes(String key, Map<byte[], byte[]> hash) {
+        try {
+            if (key == null || hash == null || hash.isEmpty()) {
+                return false;
+            }
+            // 执行原生Redis命令
+            return redisTemplate.execute((org.springframework.data.redis.core.RedisCallback<Boolean>) connection -> {
+                connection.hashCommands().hMSet(key.getBytes(), hash);
+                return true;
+            });
+        } catch (Exception e) {
+            log.error("批量设置Hash字段失败(byte[]), key: {}", key, e);
+            return false;
+        }
+    }
+
+    /**
+     * 获取Hash字段值（支持byte[]）
+     * 用于向量存储等特殊场景
+     *
+     * @param key   键
+     * @param field 字段
+     * @return 字段值（byte[]）
+     */
+    public byte[] hgetBytes(String key, String field) {
+        try {
+            if (key == null || field == null) {
+                return null;
+            }
+            // 执行原生Redis命令
+            return redisTemplate.execute((RedisCallback<byte[]>) connection ->
+                connection.hashCommands().hGet(key.getBytes(), field.getBytes())
+            );
+        } catch (Exception e) {
+            log.error("获取Hash字段失败(byte[]), key: {}, field: {}", key, field, e);
+            return null;
+        }
+    }
 }
 

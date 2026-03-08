@@ -1,6 +1,3 @@
-server:
-  port: 9002
-
 spring:
   application:
     name: alumni-community
@@ -12,18 +9,10 @@ spring:
         server-addr: 49.235.189.33:8848
       config:
         server-addr: 49.235.189.33:8848
-        # 共享配置
-        shared-configs:
-          # Retrofit 全局配置
-          - data-id: retrofit-config.yaml
-            group: DEFAULT_GROUP
-            refresh: true
-          # 社区服务地区配置
-          - data-id: alumni-community-location.yaml
-            group: DEFAULT_GROUP
-            refresh: true
   config:
     import:
       - nacos:application.yml
       - nacos:${spring.application.name}.yml
+      - nacos:retrofit-config.yml
+      - nacos:kafka-config.yml
 

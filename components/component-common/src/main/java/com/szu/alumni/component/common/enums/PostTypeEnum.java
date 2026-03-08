@@ -14,29 +14,29 @@ import lombok.Getter;
  */
 @Getter
 @AllArgsConstructor
-public enum PostTypeEnum implements IEnum<Integer> {
+public enum PostTypeEnum implements IEnum<String> {
 
     /**
      * 普通动态
      */
-    NORMAL(1, "普通动态"),
+    NORMAL("NORMAL", "普通动态"),
 
     /**
      * 班级动态
      */
-    CLASS(2, "班级动态"),
+    CLASS("CLASS", "班级动态"),
 
     /**
      * 通知公告
      */
-    NOTICE(3, "通知公告");
+    NOTICE("NOTICE", "通知公告");
 
     /**
      * 类型值（存储到数据库时使用）
      */
     @EnumValue
     @JsonValue
-    private final Integer value;
+    private final String value;
 
     /**
      * 类型描述
@@ -50,9 +50,9 @@ public enum PostTypeEnum implements IEnum<Integer> {
      * @return 对应的枚举，如果不存在则返回null
      */
     @JsonCreator
-    public static PostTypeEnum fromValue(Integer value) {
+    public static PostTypeEnum fromValue(String value) {
         if (value == null) {
-            return null;
+            return NORMAL;
         }
         for (PostTypeEnum type : PostTypeEnum.values()) {
             if (type.getValue().equals(value)) {
@@ -60,16 +60,6 @@ public enum PostTypeEnum implements IEnum<Integer> {
             }
         }
         return null;
-    }
-
-    /**
-     * 判断是否为有效的类型值
-     * 
-     * @param value 类型值
-     * @return 是否有效
-     */
-    public static boolean isValid(Integer value) {
-        return fromValue(value) != null;
     }
 }
 

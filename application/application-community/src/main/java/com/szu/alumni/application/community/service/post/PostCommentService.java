@@ -1,8 +1,9 @@
 package com.szu.alumni.application.community.service.post;
 
 import com.szu.alumni.component.common.dto.page.PageResult;
-import com.szu.alumni.component.common.dto.post.request.CommentPublishRequest;
-import com.szu.alumni.component.common.dto.post.response.CommentResponse;
+import com.szu.alumni.component.common.dto.post.request.*;
+import com.szu.alumni.component.common.dto.post.response.ReplyCommentResponse;
+import com.szu.alumni.component.common.dto.post.response.TopCommentResponse;
 
 /**
  * 帖子评论服务接口
@@ -13,43 +14,59 @@ import com.szu.alumni.component.common.dto.post.response.CommentResponse;
 public interface PostCommentService {
 
     /**
-     * 分页查询帖子的评论列表
-     * 
-     * @param postId 帖子ID
-     * @param pageNum 页码
-     * @param pageSize 每页大小
+     * 分页获取帖子一级评论
+     * @param request 分页请求
      * @return 评论列表（分页）
      */
-    PageResult<CommentResponse> getCommentList(Long postId, Integer pageNum, Integer pageSize);
+    PageResult<TopCommentResponse> getTopCommentPage(TopCommentPageRequest request);
 
     /**
-     * 发表评论或回复
-     * 
-     * @param postId 帖子ID
+     * 分页展开获取一级评论的回复评论
+     * @param request 分页请求
+     */
+    PageResult<ReplyCommentResponse> getReplyCommentPage(ReplyCommentPageRequest request);
+
+    /**
+     * 发表一级评论
      * @param request 评论请求
      * @return 评论ID
      */
-    Long publishComment(Long postId, CommentPublishRequest request);
+    Long publishTopComment(TopCommentPublishRequest request);
 
     /**
-     * 撤销评论（2分钟内）
-     * 
-     * @param commentId 评论ID
+     * 回复评论
+     * @param request 回复评论请求
+     * @return 新增的评论ID
      */
-    void deleteComment(Long commentId);
+    Long publishReplyComment(ReplyCommentPublishRequest request);
 
     /**
      * 点赞评论
-     * 
+     *
      * @param commentId 评论ID
      */
-    void likeComment(Long commentId);
+    Boolean likeComment(Long commentId);
 
     /**
      * 取消点赞
-     * 
+     *
      * @param commentId 评论ID
      */
-    void unlikeComment(Long commentId);
+    Boolean unlikeComment(Long commentId);
+
+    /**
+     * 置顶评论
+     * @param request   置顶请求
+     * @return 置顶结果
+     */
+    Boolean topComment(TopCommentActionRequest request);
+
+    /**
+     * 取消置顶评论
+     * @param request  取消置顶请求
+     * @return 取消置顶结果
+     */
+    Boolean cancelTopComment(TopCommentActionRequest  request);
+
 }
 

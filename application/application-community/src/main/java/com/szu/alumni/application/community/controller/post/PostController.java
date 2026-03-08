@@ -7,7 +7,9 @@ import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
+import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
+import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -34,6 +36,26 @@ import java.util.List;
 public class PostController {
 
     private final PostService postService;
+
+    /**
+     * 获取帖子模板详情（用于前端发帖）
+     * 
+     * @param templateCode 模板编码
+     * @return 模板配置详情（简化版）
+     */
+    @GetMapping("/templates/{templateCode}")
+    @Operation(summary = "获取帖子模板详情", description = "获取模板详情，用于前端发帖时展示扩展字段")
+    public Result<TemplateConfigInfo> getPostTemplate(
+            @Parameter(description = "模板编码", required = true)
+            @PathVariable String templateCode) {
+        // 记录日志
+        log.debug("查询帖子模板详情：templateCode={}", templateCode);
+
+        TemplateConfigInfo simpleResponse = postService.getTemplateDetail(templateCode);
+
+        // 返回成功响应
+        return Result.success(simpleResponse);
+    }
 
     /**
      * 发布帖子
@@ -296,5 +318,73 @@ public class PostController {
         // 返回成功响应
         return Result.success();
     }
+
+    /**
+     * 获取推荐帖子列表
+     * 基于用户画像的个性化推荐
+     *
+     * @param pageNum  页码
+     * @param pageSize 每页大小
+     * @return 推荐帖子列表
+     */
+    @GetMapping("/posts")
+    @Operation(
+            summary = "获取推荐帖子",
+            description = "基于用户兴趣、好友动态、热门内容等多维度推荐帖子"
+    )
+    public Result<PageResult<PostResponse>> getRecommendedPosts(
+            @Parameter(description = "页码，从1开始", example = "1")
+            @RequestParam(defaultValue = "1") Integer pageNum,
+
+            @Parameter(description = "每页大小", example = "20")
+            @RequestParam(defaultValue = "20") Integer pageSize
+    ) {
+        // 记录请求日志
+        Long userId = UserContextHolder.getUserId();
+        log.info("获取推荐帖子: userId={}, pageNum={}, pageSize={}", userId, pageNum, pageSize);
+
+        pageNum = pageNum <= 0 ? 1 : pageNum;
+        pageSize = pageSize <= 0 || pageSize > 100 ? 20 : pageSize;
+
+        // 调用推荐服务
+        PageResult<PostResponse> result = postService.recommendPosts(pageNum, pageSize);
+
+        return Result.success(result);
+    }
+
+
+    /**
+     * 机器人批量发帖接口
+     * 查询所有已认证用户，按发帖量少的用户优先分配帖子进行发布
+     *
+     * @param requests 帖子内容列表
+     * @return 成功发布的帖子ID列表
+     */
+    @PostMapping("/robot/batch")
+    @RequirePermission("post:robot:batch")
+    @Operation(summary = "机器人批量发帖", description = "按已认证用户发帖量最少优先策略，批量以用户身份发布帖子")
+    public Result<List<Long>> robotBatchPublishPosts(@Valid @RequestBody List<PostPublishRequest> requests) {
+        // 记录日志
+        log.info("机器人批量发帖请求：共 {} 条帖子", requests.size());
+
+        // 调用服务层执行批量发帖逻辑
+        List<Long> postIds = postService.robotBatchPublishPosts(requests);
+
+        // 返回成功响应
+        return Result.success("批量发帖成功", postIds);
+    }
+
+    /**
+     * 布隆过滤器异常失效补偿预留接口
+     */
+//    private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
+//    @GetMapping("/1")
+//    public Result<Void> test() {
+//        // 添加布隆过滤器
+//        boolean add = postDetailCachePenetrationBloomFilter.add(60L);
+//        AssertUtil.isTrue(add, ResultCode.POST_SAVE_ERROR);
+//        return Result.success();
+//    }
+
 }
 

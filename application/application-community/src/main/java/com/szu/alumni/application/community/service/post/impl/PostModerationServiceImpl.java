@@ -124,7 +124,7 @@ public class PostModerationServiceImpl implements PostModerationService {
      * 人工操作状态预校验
      */
     private void preCheck( PostStatusEnum currentStatus, PostEventEnum event) {
-        AssertUtil.isFalse(currentStatus == PostStatusEnum.REVIEWING &&
+        AssertUtil.isFalse(currentStatus != PostStatusEnum.REVIEWING &&
                         (event == PostEventEnum.MANUAL_APPROVE || event == PostEventEnum.MANUAL_BLOCK),
                 ResultCode.POST_STATUS_ERROR, "帖子非待审核状态，请勿操作！");
     }

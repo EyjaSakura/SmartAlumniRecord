@@ -4,8 +4,9 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.szu.alumni.component.common.entity.BaseEntity;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
-import com.szu.alumni.component.common.enums.PostTypeEnum;
 import com.szu.alumni.component.common.handler.ContentBlockListTypeHandler;
+import com.szu.alumni.component.common.handler.StringListTypeHandler;
+import com.szu.alumni.component.common.handler.StringMapTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -14,6 +15,7 @@ import java.io.Serial;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 帖子实体类
@@ -69,13 +71,21 @@ public class PostEntity extends BaseEntity {
     @Schema(description = "纬度", example = "22.534892")
     private BigDecimal latitude;
 
+    // ===== 标签信息 =====
+
+    @Schema(description = "标签列表（JSON格式），获取标签项在字典（post_tag）", example = "[\"校园生活\", \"学习分享\"]")
+    @TableField(value = "tags", typeHandler = StringListTypeHandler.class)
+    private List<String> tags;
+
     // ===== 帖子属性 =====
 
-    @Schema(description = "帖子类型（1-普通动态，2-班级动态，3-通知公告）", 
-            example = "1", 
-            allowableValues = {"1", "2", "3"})
-    @Builder.Default
-    private PostTypeEnum postType = PostTypeEnum.NORMAL;
+    @Schema(description = "帖子类型/模板编码（如：NORMAL-普通动态，MARKET-闲置集市，ACTIVITY-活动招募等）", 
+            example = "NORMAL")
+    private String postType;
+
+    @Schema(description = "扩展字段（JSON格式），key为字段编码，value为用户填写的值或选项")
+    @TableField(typeHandler = StringMapTypeHandler.class)
+    private Map<String, String> extendedFieldMap;
 
     @Schema(description = "是否置顶（0-否，1-是）", 
             example = "0", 
@@ -114,9 +124,9 @@ public class PostEntity extends BaseEntity {
 
     // ===== 状态管理 =====
 
-    @Schema(description = "状态（0-已删除，1-正常，2-已屏蔽）", 
-            example = "1", 
-            allowableValues = {"0", "1", "2"})
+    @Schema(description = "状态（DELETED-已删除，NORMAL-正常，BLOCKED-已屏蔽，REVIEWING-审核中）", 
+            example = "NORMAL", 
+            allowableValues = {"DELETED", "NORMAL", "BLOCKED", "REVIEWING"})
     @Builder.Default
     private PostStatusEnum status = PostStatusEnum.REVIEWING;
 }

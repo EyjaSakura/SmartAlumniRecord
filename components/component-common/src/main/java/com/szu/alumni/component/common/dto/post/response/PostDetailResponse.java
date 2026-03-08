@@ -1,8 +1,8 @@
 package com.szu.alumni.component.common.dto.post.response;
 
+import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
-import com.szu.alumni.component.common.enums.PostTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -56,8 +56,11 @@ public class PostDetailResponse implements Serializable {
     @Schema(description = "纬度")
     private BigDecimal latitude;
 
-    @Schema(description = "帖子类型")
-    private PostTypeEnum postType;
+    @Schema(description = "帖子类型/模板编码（如：NORMAL-普通动态，MARKET-闲置集市，ACTIVITY-活动招募等）", example = "NORMAL")
+    private String postType;
+
+    @Schema(description = "扩展字段信息")
+    private List<TemplateFieldInfo> extendedFields;
 
     @Schema(description = "是否置顶")
     private Boolean isTop;
@@ -83,7 +86,9 @@ public class PostDetailResponse implements Serializable {
     @Schema(description = "视频数量")
     private Integer videoCount;
 
-    @Schema(description = "状态")
+    @Schema(description = "状态（DELETED-已删除，NORMAL-正常，BLOCKED-已屏蔽，REVIEWING-审核中）",
+            example = "NORMAL",
+            allowableValues = {"DELETED", "NORMAL", "BLOCKED", "REVIEWING"})
     private PostStatusEnum status;
 
     @Schema(description = "当前用户是否已点赞")
@@ -112,5 +117,8 @@ public class PostDetailResponse implements Serializable {
 
     @Schema(description = "更新时间")
     private LocalDateTime updateTime;
+
+    @Schema(description = "标签列表，获取标签项在字典（post_tag）", example = "[\"校园生活\", \"学习分享\"]")
+    private List<String> tags;
 }
 
