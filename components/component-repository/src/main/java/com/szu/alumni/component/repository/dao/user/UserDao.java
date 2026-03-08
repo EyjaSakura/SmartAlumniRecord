@@ -62,4 +62,11 @@ public interface UserDao extends IService<UserEntity> {
      * 根据用户ids批量查询用户核心数据
      */
     List<UserEntity> getListByIds(List<Long> ids);
+
+    /**
+     * userType查询用户id
+     * @param userType 用户类型
+     * @return 用户ids
+     */
+    List<Long> getIdsByUserType(Integer userType);
 }
