@@ -354,6 +354,27 @@ public class PostController {
 
 
     /**
+     * 机器人批量发帖接口
+     * 查询所有已认证用户，按发帖量少的用户优先分配帖子进行发布
+     *
+     * @param requests 帖子内容列表
+     * @return 成功发布的帖子ID列表
+     */
+    @PostMapping("/robot/batch")
+    @RequirePermission("post:robot:batch")
+    @Operation(summary = "机器人批量发帖", description = "按已认证用户发帖量最少优先策略，批量以用户身份发布帖子")
+    public Result<List<Long>> robotBatchPublishPosts(@Valid @RequestBody List<PostPublishRequest> requests) {
+        // 记录日志
+        log.info("机器人批量发帖请求：共 {} 条帖子", requests.size());
+
+        // 调用服务层执行批量发帖逻辑
+        List<Long> postIds = postService.robotBatchPublishPosts(requests);
+
+        // 返回成功响应
+        return Result.success("批量发帖成功", postIds);
+    }
+
+    /**
      * 布隆过滤器异常失效补偿预留接口
      */
 //    private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
@@ -364,5 +385,6 @@ public class PostController {
 //        AssertUtil.isTrue(add, ResultCode.POST_SAVE_ERROR);
 //        return Result.success();
 //    }
+
 }
 

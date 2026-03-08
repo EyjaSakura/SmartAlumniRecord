@@ -128,5 +128,14 @@ public interface PostService {
      * @return 推荐的帖子列表
      */
     PageResult<PostResponse> recommendPosts(Integer pageNum, Integer pageSize);
+
+    /**
+     * 机器人批量发帖
+     * 查询所有已认证用户，按发帖量少的优先分配帖子，模拟用户发帖行为
+     *
+     * @param requests 帖子请求列表（机器人提供的帖子内容）
+     * @return 成功发布的帖子ID列表
+     */
+    List<Long> robotBatchPublishPosts(List<PostPublishRequest> requests);
 }
 

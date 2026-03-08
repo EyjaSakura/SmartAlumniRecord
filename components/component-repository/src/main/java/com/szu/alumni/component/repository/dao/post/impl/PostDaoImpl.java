@@ -11,7 +11,10 @@ import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.mapper.PostMapper;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 帖子表的数据库访问实现类
@@ -250,6 +253,31 @@ public class PostDaoImpl extends ServiceImpl<PostMapper, PostEntity> implements 
         return posts.stream()
                 .map(PostEntity::getId)
                 .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    public Map<Long, Integer> countPostsByUserIds(List<Long> userIds) {
+        // 防御性校验：用户ID列表为空时直接返回空Map
+        if (userIds == null || userIds.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        // 先将所有传入的 userId 初始化为 0，保证从未发帖的用户也有默认值
+        // 这样调用方拿到的 Map 包含全量 userId，无需 getOrDefault 兜底
+        Map<Long, Integer> result = new HashMap<>();
+        userIds.forEach(uid -> result.put(uid, 0));
+
+        // 查询指定用户ID范围内的所有帖子，只取 userId 字段，避免查询多余列
+        List<PostEntity> posts = lambdaQuery()
+                .in(PostEntity::getUserId, userIds)
+                .select(PostEntity::getUserId)
+                .list();
+
+        // 按 userId 分组计数，覆盖上面的默认值 0
+        // 从未发帖的用户在 posts 中不存在，其对应 key 保持初始的 0
+        posts.forEach(post -> result.merge(post.getUserId(), 1, Integer::sum));
+
+        return result;
     }
 }
 

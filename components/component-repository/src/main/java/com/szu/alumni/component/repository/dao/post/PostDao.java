@@ -7,6 +7,7 @@ import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 帖子表的数据库访问接口
@@ -14,6 +15,15 @@ import java.util.List;
  * @author SmartAlumniRecord
  */
 public interface PostDao extends IService<PostEntity> {
+
+    /**
+     * 按userId分组统计各用户的发帖数量
+     * 传入userIds列表，返回 Map<userId, 发帖数量>
+     *
+     * @param userIds 用户ID列表
+     * @return 各用户的发帖数量映射
+     */
+    Map<Long, Integer> countPostsByUserIds(List<Long> userIds);
     
     /**
      * 根据用户ID查询帖子列表（只查正常状态的帖子）
