@@ -1,0 +1,62 @@
+---
+description: 业务参数校验和异常处理必须使用AssertUtil，禁止手动抛出BusinessException或用if+return替代
+globs: **/*.java
+alwaysApply: false
+---
+
+# 异常处理规范
+
+公共方法的参数校验和业务条件检查**必须使用 `AssertUtil`**，禁止手动 `throw new BusinessException(...)` 或用 `if (...) return` 替代参数校验。
+
+## 可用断言方法
+
+```java
+AssertUtil.notNull(obj, "错误消息");           // 对象不为空
+AssertUtil.notNull(obj, ResultCode.xxx);        // 对象不为空（ResultCode）
+AssertUtil.isTrue(condition, "错误消息");       // 条件为真
+AssertUtil.isFalse(condition, ResultCode.xxx);  // 条件为假
+AssertUtil.notBlank(str, "错误消息");           // 字符串不为空
+AssertUtil.notEmpty(collection, "错误消息");    // 集合不为空
+```
+
+## 正确用法
+
+```java
+// ✅ 公共方法入口用AssertUtil校验参数
+public boolean recordBehavior(Long userId, String actionType, Long targetId) {
+    AssertUtil.notNull(userId, "用户ID不能为空");
+    AssertUtil.notNull(actionType, "行为类型不能为空");
+    AssertUtil.notNull(targetId, "目标ID不能为空");
+    // 业务逻辑...
+}
+
+// ✅ 业务条件检查
+public PostDetailResponse getPostDetail(Long postId) {
+    PostEntity post = postDao.getById(postId);
+    AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
+    AssertUtil.isTrue(PostStatusEnum.isNormal(post.getStatus()), ResultCode.POST_BLOCKED);
+    // ...
+}
+```
+
+## 错误用法
+
+```java
+// ❌ 禁止手动抛出BusinessException做参数校验
+if (userId == null) {
+    throw new BusinessException("用户ID不能为空");
+}
+
+// ❌ 禁止用if+return替代参数校验（公共方法入口）
+public boolean recordBehavior(Long userId, String actionType, Long targetId) {
+    if (userId == null || actionType == null || targetId == null) {
+        log.warn("参数为空，无法记录行为");
+        return false; // ❌ 公共方法应该抛出异常而非静默返回
+    }
+}
+```
+
+## 例外情况
+
+私有工具方法或内部计算方法（如得分计算）中的 `null` 判断可以使用 `if + return 默认值` 的方式，
+不需要强制抛出异常，以避免影响并行流或批处理逻辑。

@@ -6,16 +6,22 @@ import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.community.service.post.PostModerationService;
 import com.szu.alumni.application.community.service.post.PostService;
+import com.szu.alumni.application.community.service.recommend.RecommendationService;
+import com.szu.alumni.application.community.service.recommend.UserBehaviorService;
+import com.szu.alumni.component.common.entity.recommend.UserBehaviorEntity;
 import com.szu.alumni.application.community.statemachine.PostStateMachineHandler;
 import com.szu.alumni.application.community.strategy.post.PostExecutorContext;
 import com.szu.alumni.component.aop.annotation.CacheDoubleDelete;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.utils.RedisClient;
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
+import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
+import com.szu.alumni.component.common.dto.post.response.TemplateConfigResponse;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
@@ -23,17 +29,23 @@ import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
 import com.szu.alumni.component.common.enums.PostEventEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
 import com.szu.alumni.component.common.utils.FindUtils;
+import com.szu.alumni.component.feign.client.manager.PostTemplateClient;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
+import com.szu.alumni.component.repository.dao.relation.UserAlumniDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
+import com.szu.alumni.component.common.entity.relation.UserAlumniEntity;
+import com.szu.alumni.framework.auth.context.UserContext;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.exception.BusinessException;
+import com.szu.alumni.framework.base.response.Result;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
-import com.szu.alumni.framework.base.util.JsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBloomFilter;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,7 +56,7 @@ import java.util.stream.Collectors;
  * 帖子服务实现类
  * 提供帖子的增删改查、点赞、评论等功能
  * 包含缓存优化和性能优化
- * 
+ *
  * @author SmartAlumniRecord
  */
 @Slf4j
@@ -56,10 +68,19 @@ public class PostServiceImpl implements PostService {
     private final UserDao userDao;
     private final PostLikeDao postLikeDao;
     private final RedisClient redisClient;
+    private final PostTemplateClient postTemplateClient;
     private final PostExecutorContext postExecutorContext;
+    private final RecommendationService recommendationService;
+    // 行为埋点服务：记录用户与帖子的交互行为，用于推荐算法构建用户画像
+    private final UserBehaviorService userBehaviorService;
     private final PostModerationService postModerationService;
     private final PostStateMachineHandler postStateMachineHandler;
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
+    // 认证用户关联DAO：用于查询所有已完成认证的用户（tb_user_alumni）
+    private final UserAlumniDao userAlumniDao;
+    @Lazy
+    @Autowired
+    private PostServiceImpl postService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -68,6 +89,9 @@ public class PostServiceImpl implements PostService {
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
 
+        // 校验请求参数
+        validateRequest(request);
+
         // 记录日志
         log.info("用户 {} 发布帖子：title={}", userId, request.getTitle());
 
@@ -75,8 +99,12 @@ public class PostServiceImpl implements PostService {
         PostEntity postEntity = buildPostEntity(request, userId);
         postEntity.setStatus(PostStatusEnum.REVIEWING);
 
+        log.info("publishPost - 保存前的postType: {}", postEntity.getPostType());
+
         // 保存到数据库
         boolean saved = postDao.save(postEntity);
+
+        log.info("publishPost - 保存后的postType: {}", postEntity.getPostType());
         AssertUtil.isTrue(saved, ResultCode.POST_SAVE_ERROR);
 
         // 添加布隆过滤器
@@ -86,9 +114,12 @@ public class PostServiceImpl implements PostService {
         // 记录成功日志
         log.info("帖子发布成功：postId={}，进入审核状态", postEntity.getId());
 
+        // 异步埋点：记录用户发布行为，用于推荐算法更新用户画像
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.PUBLISH, postEntity.getId());
+
         // 触发异步审核（使用状态机）
         postModerationService.moderatePostAsync(postEntity);
-        
+
         return postEntity.getId();
     }
 
@@ -119,8 +150,8 @@ public class PostServiceImpl implements PostService {
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
 
-        // 获取执行器中获取帖子详情
-        PostDetailResponse postDetail = postExecutorContext.getPostDetail(postId, userId);
+        // 获取执行器中获取帖子详情，传递扩展字段转换函数
+        PostDetailResponse postDetail = postExecutorContext.getPostDetail(postId, userId, this::convertExtendedFields);
 
         // 判断是不是作者
         boolean isAuthor = Objects.equals(postDetail.getUserId(), userId);
@@ -129,13 +160,18 @@ public class PostServiceImpl implements PostService {
         if (!postStatusEnumList.contains(postDetail.getStatus())) {
             switch (postDetail.getStatus()) {
                 case PostStatusEnum.BLOCKED -> throw new BusinessException(ResultCode.POST_BLOCKED);
-                case PostStatusEnum.REVIEWING -> throw new BusinessException(isAuthor ? ResultCode.POST_AUDITING : ResultCode.POST_NOT_FOUND);
-                case PostStatusEnum.DELETED -> throw new BusinessException(isAuthor ? ResultCode.POST_DELETED : ResultCode.POST_NOT_FOUND);
+                case PostStatusEnum.REVIEWING ->
+                        throw new BusinessException(isAuthor ? ResultCode.POST_AUDITING : ResultCode.POST_NOT_FOUND);
+                case PostStatusEnum.DELETED ->
+                        throw new BusinessException(isAuthor ? ResultCode.POST_DELETED : ResultCode.POST_NOT_FOUND);
             }
         }
 
         // 增加浏览量
         Long viewCount = postExecutorContext.increaseViewCount(postId, userId);
+
+        // 异步埋点：记录用户浏览行为，用于推荐算法更新用户画像
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.VIEW, postId);
 
         // 填充浏览数、操作权限信息
         return postDetail.setIsAuthor(isAuthor)
@@ -151,7 +187,7 @@ public class PostServiceImpl implements PostService {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
-        
+
         // 查询帖子
         PostEntity post = postDao.getById(postId);
         AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
@@ -159,6 +195,9 @@ public class PostServiceImpl implements PostService {
 
         // 权限校验：只能编辑自己的帖子
         AssertUtil.isTrue(Objects.equals(post.getUserId(), userId), ResultCode.POST_NOT_AUTHORIZED_TO_EDIT);
+
+        // 校验请求参数
+        validateRequest(request);
 
         // 构建帖子实体(需要重新审核)
         PostEntity postEntity = buildPostEntity(request, userId);
@@ -190,7 +229,7 @@ public class PostServiceImpl implements PostService {
 
         // 权限校验：只能编辑自己的帖子
         AssertUtil.isTrue(Objects.equals(post.getUserId(), userId), ResultCode.POST_NOT_AUTHORIZED_TO_DELETE);
-        
+
         // 修改状态为删除
         post.setStatus(PostStatusEnum.DELETED);
         boolean removed = postDao.updateById(post);
@@ -231,6 +270,9 @@ public class PostServiceImpl implements PostService {
 
         // 加到用户点赞的帖子集合
         redisClient.sset(CacheConstants.getUserLikePostsKey(userId), List.of(postId));
+
+        // 异步埋点：记录用户点赞行为，用于推荐算法更新用户画像
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.LIKE, postId);
     }
 
     @Override
@@ -244,6 +286,9 @@ public class PostServiceImpl implements PostService {
 
         // 从用户点赞的帖子集合中删除
         redisClient.srem(CacheConstants.getUserLikePostsKey(userId), postId);
+
+        // 异步埋点：记录取消点赞行为（UNLIKE会降低该帖子对用户画像的权重影响）
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.UNLIKE, postId);
     }
 
     @Override
@@ -251,7 +296,7 @@ public class PostServiceImpl implements PostService {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
-        
+
         // 从Redis获取用户点赞的帖子ID集合
         String setKey = CacheConstants.getUserLikePostsKey(userId);
         Set<Long> likedPostIds = redisClient.sget(setKey, Long.class);
@@ -265,7 +310,7 @@ public class PostServiceImpl implements PostService {
         if (likedPostIds.isEmpty()) {
             return new PageResult<>(Collections.emptyList(), 0L, (long) pageNum, (long) pageSize);
         }
-        
+
         // 转换为List
         List<Long> postIdList = new ArrayList<>(likedPostIds);
 
@@ -276,13 +321,13 @@ public class PostServiceImpl implements PostService {
 
         // 获取分页结果
         List<Long> pagedPostIds = postIdList.subList(start, end);
-        
+
         // 批量查询帖子
         List<PostEntity> postEntities = postDao.listByIds(pagedPostIds);
-        
+
         // 转换为VO
         List<PostResponse> voList = convertToResponse(postEntities);
-        
+
         // 返回分页结果
         return new PageResult<>(voList, (long) postIdList.size(), (long) pageNum, (long) pageSize);
     }
@@ -292,14 +337,14 @@ public class PostServiceImpl implements PostService {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
         AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
-        
+
         // 记录日志
         log.info("查询用户发布的帖子列表：userId={}, pageNum={}, pageSize={}", userId, pageNum, pageSize);
-        
+
         // 分页查询用户发布的帖子
         Page<PostEntity> page = new Page<>(pageNum, pageSize);
         Page<PostEntity> resultPage = postDao.pageUserPublishedPosts(page, userId);
-        
+
         // 获取帖子列表
         List<PostEntity> postEntities = resultPage.getRecords();
 
@@ -307,10 +352,10 @@ public class PostServiceImpl implements PostService {
         if (postEntities.isEmpty()) {
             return new PageResult<>(Collections.emptyList(), 0L, (long) pageNum, (long) pageSize);
         }
-        
+
         // 转换为VO
         List<PostResponse> voList = convertToResponse(postEntities);
-        
+
         // 返回分页结果
         return new PageResult<>(voList, resultPage.getTotal(), resultPage.getCurrent(), resultPage.getSize());
     }
@@ -318,18 +363,183 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void sharePost(Long postId) {
-        // TODO
+        // 获取当前用户ID
+        Long userId = UserContextHolder.getUserId();
+        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+        AssertUtil.notNull(postId, "帖子ID不能为空");
+
+        // 异步埋点：记录用户分享行为，分享是强烈兴趣信号
+        userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.SHARE, postId);
+
+        log.info("帖子分享埋点成功: userId={}, postId={}", userId, postId);
+    }
+
+    @Override
+    public TemplateConfigInfo getTemplateDetail(String templateCode) {
+        // 1. 先查缓存
+        String cacheKey = CacheConstants.getTemplateDetailCacheKey(templateCode);
+        TemplateConfigInfo cachedInfo = redisClient.get(cacheKey, TemplateConfigInfo.class);
+        if (cachedInfo != null) {
+            log.debug("模板详情缓存命中: templateCode={}", templateCode);
+            return cachedInfo;
+        }
+
+        // 2. 缓存未命中，走远程调用
+        log.debug("模板详情缓存未命中，调用远程服务: templateCode={}", templateCode);
+        Result<TemplateConfigResponse> result = postTemplateClient.getTemplateDetail(templateCode);
+        AssertUtil.isTrue(result.isSuccess(), result.getMessage());
+
+        // 3. 获取模板详情
+        TemplateConfigResponse data = result.getData();
+        AssertUtil.isTrue(data != null && data.getIsEnabled(), ResultCode.POST_PUBLISH_FAIL);
+
+        // 4. 转换为简化版响应
+        TemplateConfigInfo templateInfo = TemplateConfigInfo.from(data);
+
+        // 5. 回写缓存
+        redisClient.set(cacheKey, templateInfo, CacheConstants.ExpireTime.TEMPLATE_DETAIL_EXPIRE);
+        log.debug("模板详情已缓存: templateCode={}", templateCode);
+
+        return templateInfo;
+    }
+
+    @Override
+    public PageResult<PostResponse> recommendPosts(Integer pageNum, Integer pageSize) {
+        // 获取推荐结果
+        List<PostEntity> postEntities = recommendationService.recommendPosts(pageNum, pageSize);
+
+        // 召回为空时直接返回，避免下游 convertToResponse 用空集合执行 WHERE id IN () 产生SQL语法错误
+        if (postEntities == null || postEntities.isEmpty()) {
+            return new PageResult<>(Collections.emptyList(), 0L, (long) pageNum, (long) pageSize);
+        }
+
+        // 转化为响应对象
+        List<PostResponse> voList = convertToResponse(postEntities);
+        // 构建分页结果
+        return new PageResult<>(voList, (long) voList.size(), (long) pageNum, (long) pageSize);
+    }
+
+    @Override
+    public List<Long> robotBatchPublishPosts(List<PostPublishRequest> requests) {
+        AssertUtil.notEmpty(requests, "帖子列表不能为空");
+
+        // 第一步：查询虚拟账户
+        List<Long> userIds = userDao.getIdsByUserType(6);
+
+        // 第二步：查询各认证用户的发帖数量，返回 Map<userId, 发帖数>
+        // 对于从未发过帖的用户，map 中不存在该 key，默认发帖量为 0
+        Map<Long, Integer> postCountMap = postDao.countPostsByUserIds(userIds);
+
+        // 第三步：将 userIds 按发帖量从少到多排序，发帖少的用户优先被分配任务
+        // getOrDefault(userId, 0) 保证从未发帖的用户排在最前面
+        userIds.sort(Comparator.comparingInt(uid -> postCountMap.getOrDefault(uid, 0)));
+
+        log.info("机器人批量发帖 - 认证用户数：{}，待发布帖子数：{}", userIds.size(), requests.size());
+
+        List<Long> publishedPostIds = new ArrayList<>();
+
+        for (int i = 0; i < requests.size(); i++) {
+            // 第四步：轮询分配，将帖子分发给当前发帖量最少的用户
+            // 取余保证多帖子时循环分配，始终从最少的用户开始
+            Long targetUserId = userIds.get(i % userIds.size());
+            PostPublishRequest request = requests.get(i);
+
+            try {
+                // 第五步：手动向 ThreadLocal 设置目标用户上下文，模拟该用户发帖
+                // 使用 username = userId 字符串作为占位，实际业务只依赖 userId
+                UserContextHolder.setContext(UserContext.builder()
+                        .userId(targetUserId)
+                        .username(String.valueOf(targetUserId))
+                        .build());
+
+                // 调用现有发帖逻辑（publishPost 内部会从 UserContextHolder 读取 userId）
+                Long postId = postService.publishPost(request);
+                publishedPostIds.add(postId);
+
+                log.info("机器人发帖成功 - userId={}, postId={}, title={}", targetUserId, postId, request.getTitle());
+            } catch (Exception e) {
+                // 单条失败不中断整体流程，记录日志后继续
+                log.error("机器人发帖失败 - userId={}, title={}, 原因：{}", targetUserId, request.getTitle(), e.getMessage(), e);
+            } finally {
+                // 第六步：每次发帖完成后立即清除当前线程的用户上下文
+                // 防止用户信息泄漏到下一次迭代或其他请求
+                UserContextHolder.clear();
+            }
+
+            // 同步更新内存中的排序依据（已发帖量+1），保证下一轮分配仍按最少优先
+            postCountMap.merge(targetUserId, 1, Integer::sum);
+            // 重新对 userIds 排序，维护最少发帖量在前的顺序
+            userIds.sort(Comparator.comparingInt(uid -> postCountMap.getOrDefault(uid, 0)));
+        }
+
+        log.info("机器人批量发帖完成 - 成功：{} 条，失败：{} 条", publishedPostIds.size(), requests.size() - publishedPostIds.size());
+        return publishedPostIds;
     }
 
     // ================================ 私有方法 ================================
 
+    /**
+     * 校验请求参数
+     */
+    private void validateRequest(PostPublishRequest request) {
+        List<TemplateFieldInfo> extendedFields = request.getExtendedFields();
+        if (extendedFields == null) {
+            return;
+        }
+        extendedFields.forEach(field -> {
+            if (field.getIsRequired()) {
+                AssertUtil.isTrue(StringUtils.isNotBlank(field.getValue()),
+                        ResultCode.POST_PUBLISH_FAIL, String.format("需要填写【%s】", field.getFieldName()));
+            }
+        });
+    }
+
+    /**
+     * 将请求的扩展字段转为数据库存储格式
+     * 从 Map<String, TemplateFieldInfo> 提取 value 转为 Map<String, String>
+     */
+    private Map<String, String> convertRequestExtendedFieldsToMap(List<TemplateFieldInfo> extendedFields) {
+        return Optional.ofNullable(extendedFields)
+                .map(fields -> fields.stream()
+                        .filter(field -> field.getValue() != null)
+                        .collect(Collectors.toMap(TemplateFieldInfo::getFieldCode, TemplateFieldInfo::getValue)))
+                .orElse(null);
+    }
+
+    /**
+     * 将数据库存储的扩展字段转为响应格式
+     * 结合模板信息，将 Map<String, String> 转为 Map<String, TemplateFieldInfo>
+     *
+     * @param templateCode 模板编码
+     * @param extendedFieldsMap 数据库存储的扩展字段 Map
+     * @return 响应格式的扩展字段 Map
+     */
+    private List<TemplateFieldInfo> convertExtendedFields(String templateCode, Map<String, String> extendedFieldsMap) {
+        // 如果扩展字段为空，直接返回空
+        if (extendedFieldsMap == null || extendedFieldsMap.isEmpty()) {
+            return List.of();
+        }
+
+        // 获取模板详情
+        TemplateConfigInfo templateDetail = getTemplateDetail(templateCode);
+        if (templateDetail == null || templateDetail.getFields() == null) {
+            return List.of();
+        }
+
+        // 遍历字段，设置值
+        List<TemplateFieldInfo> fields = templateDetail.getFields();
+        for (TemplateFieldInfo field : fields) {
+            field.setValue(extendedFieldsMap.get(field.getFieldCode()));
+        }
+        return fields;
+    }
 
     /**
      * 构建帖子数据库实体
      */
     private PostEntity buildPostEntity(PostPublishRequest request, Long userId) {
         // 提取纯文本内容（用于搜索和摘要）
-        String plainText = extractPlainText(request.getContentBlocks());
+        String plainText = extractPlainText(request.getContentBlocks(), request.getExtendedFields());
 
         // 统计图片和视频数量
         Integer imageCount = (int) request.getContentBlocks().stream()
@@ -358,24 +568,53 @@ public class PostServiceImpl implements PostService {
                     .orElse(null);
         }
 
-        // 构建帖子实体
-        PostEntity post = BeanUtil.copyProperties(request, PostEntity.class);
-        return post.setUserId(userId)
-                .setCover(previewImage)
-                .setContent(plainText)
-                .setImageCount(imageCount)
-                .setVideoCount(videoCount);
+        // 转换扩展字段：将 Map<String, TemplateFieldInfo> 转为 Map<String, String>
+        Map<String, String> extendedFieldsMap = convertRequestExtendedFieldsToMap(request.getExtendedFields());
+
+        // 构建帖子实体（不使用 BeanUtil.copyProperties，因为 extendedFields 类型不同）
+        PostEntity result = PostEntity.builder()
+                .userId(userId)
+                .classId(request.getClassId())
+                .title(request.getTitle())
+                .cover(previewImage)
+                .content(plainText)
+                .contentBlocks(request.getContentBlocks())
+                .location(request.getLocation())
+                .longitude(request.getLongitude())
+                .latitude(request.getLatitude())
+                .tags(request.getTags())
+                .postType(request.getPostType())
+                .extendedFieldMap(extendedFieldsMap)
+                .imageCount(imageCount)
+                .videoCount(videoCount)
+                .build();
+        
+        log.info("buildPostEntity - 最终构建的postType: {}", result.getPostType());
+        return result;
     }
 
 
     /**
      * 提取纯文本内容（用于搜索和摘要）
      */
-    private String extractPlainText(List<ContentBlock> contentBlocks) {
-        return contentBlocks.stream()
+    private String extractPlainText(List<ContentBlock> contentBlocks, List<TemplateFieldInfo> extendedFields) {
+        String plainText = contentBlocks.stream()
                 .filter(block -> ContentBlockTypeEnum.TEXT.equals(block.getType()))
                 .map(ContentBlock::getContent)
                 .collect(Collectors.joining("\n"));
+        // 将扩展字段的值也加入到纯文本中（用于搜索和摘要）
+        if (extendedFields != null && !extendedFields.isEmpty()) {
+            String extendedFieldsText = extendedFields.stream()
+                    .map(TemplateFieldInfo::getValue)
+                    .filter(StringUtils::isNotBlank)
+                    .collect(Collectors.joining("\n"));
+            if (StringUtils.isNotBlank(extendedFieldsText)) {
+                plainText = StringUtils.isNotBlank(plainText)
+                        ? plainText + "\n" + extendedFieldsText
+                        : extendedFieldsText;
+            }
+        }
+        return plainText;
     }
 
     /**

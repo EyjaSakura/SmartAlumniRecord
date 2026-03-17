@@ -31,7 +31,7 @@ public class UserContextInterceptor implements HandlerInterceptor {
         String collegeLeaderIdStr = request.getHeader(AuthHeaderConstants.HEADER_COLLEGE_LEADER_ID);
 
         // 验证用户信息，如果为空则返回true
-        if(StringUtils.isBlank(userIdStr) || StringUtils.isBlank(username)){
+        if(StringUtils.isBlank(userIdStr) && StringUtils.isBlank(username)){
             return true;
         }
 

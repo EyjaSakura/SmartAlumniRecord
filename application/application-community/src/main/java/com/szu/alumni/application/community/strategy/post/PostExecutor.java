@@ -1,7 +1,12 @@
 package com.szu.alumni.application.community.strategy.post;
 
+import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.enums.PostHeadEnum;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
 
 /**
  * 帖子执行器策略接口
@@ -22,10 +27,12 @@ public interface PostExecutor {
      * 查询帖子详情
      *
      * @param postId 帖子ID
-     * @param userId
+     * @param userId 用户ID
+     * @param extendedFieldsConverter 扩展字段转换函数
      * @return 帖子详情
      */
-    PostDetailResponse getPostDetail(Long postId, Long userId);
+    PostDetailResponse getPostDetail(Long postId, Long userId, 
+                                     BiFunction<String, Map<String, String>, List<TemplateFieldInfo>> extendedFieldsConverter);
 
     /**
      * 点赞帖子

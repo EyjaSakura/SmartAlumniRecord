@@ -7,6 +7,7 @@ import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.CacheAsyncHelper;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;
 import com.szu.alumni.component.cache.utils.RedisClient;
+import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
@@ -23,6 +24,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
 
 /**
  * 热帖执行器
@@ -50,7 +53,8 @@ public class HotPostExecutor implements PostExecutor {
     }
 
     @Override
-    public PostDetailResponse getPostDetail(Long postId, Long userId) {
+    public PostDetailResponse getPostDetail(Long postId, Long userId, 
+                                           BiFunction<String, Map<String, String>, List<TemplateFieldInfo>> extendedFieldsConverter) {
         // 构建缓存Key
         String cacheKey = CacheConstants.getPostDetailCacheKey(postId);
         String likeKey = CacheConstants.getPostLikeCountKey(postId);
@@ -63,7 +67,7 @@ public class HotPostExecutor implements PostExecutor {
             cachedDetail = redissonLockTemplate.tryExecuteWithLock(
                     CacheConstants.getPostDetailLockCacheKey(postId),
                     500L,
-                    () -> rebuildPostDetailFromDb(cacheKey, postId),
+                    () -> rebuildPostDetailFromDb(cacheKey, postId, extendedFieldsConverter),
                     () -> redisClient.get(cacheKey, PostDetailResponse.class)
             );
         }
@@ -137,21 +141,29 @@ public class HotPostExecutor implements PostExecutor {
      * 
      * @param cacheKey 缓存Key
      * @param postId 帖子ID
+     * @param extendedFieldsConverter 扩展字段转换函数
      * @return 帖子详情
      */
-    private PostDetailResponse rebuildPostDetailFromDb(String cacheKey, Long postId) {
+    private PostDetailResponse rebuildPostDetailFromDb(String cacheKey, Long postId,
+                                                       BiFunction<String, Map<String, String>, List<TemplateFieldInfo>> extendedFieldsConverter) {
         // 从数据库查询
         PostEntity post = postDao.getById(postId);
         AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
         UserEntity user = userDao.getById(post.getUserId());
 
-        // 转换为响应对象
+        // 转换为响应对象（注意：extendedFields 类型不匹配，BeanUtil 会跳过）
         PostDetailResponse detail = BeanUtil.copyProperties(post, PostDetailResponse.class);
-        detail.setPostId(postId);
         detail.setPostId(postId);
         detail.setUserType(user.getUserType());
         detail.setNickname(user.getNickname());
         detail.setAvatar(user.getAvatar());
+
+        // 转换扩展字段：将 Map<String, String> 转为 Map<String, TemplateFieldInfo>
+        if (post.getExtendedFieldMap() != null && !post.getExtendedFieldMap().isEmpty()) {
+            detail.setExtendedFields(
+                extendedFieldsConverter.apply(post.getPostType(), post.getExtendedFieldMap())
+            );
+        }
         
         // 存入缓存
         redisClient.set(cacheKey, detail, CacheConstants.ExpireTime.POST_EXPIRE);

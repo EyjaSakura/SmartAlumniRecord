@@ -3,6 +3,9 @@ package com.szu.alumni.application.community.statemachine;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.RemovalCause;
+import com.szu.alumni.application.community.embedding.PostEmbeddingGenerator;
+import com.szu.alumni.application.community.service.recommend.VectorStoreService;
+import com.szu.alumni.component.cache.template.CacheAsyncHelper;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.entity.post.PostReviewEntity;
 import com.szu.alumni.component.common.enums.PostEventEnum;
@@ -61,6 +64,16 @@ public class PostStateMachineHandler {
 
     @Resource
     private StateMachineFactory<PostStatusEnum, PostEventEnum> postStateMachineFactory;
+
+    // 帖子审核通过后，立即异步生成向量并存入 RedisStack，无需等待每日凌晨定时任务
+    @Resource
+    private PostEmbeddingGenerator postEmbeddingGenerator;
+
+    @Resource
+    private VectorStoreService vectorStoreService;
+
+    @Resource
+    private CacheAsyncHelper cacheAsyncHelper;
 
     /**
      * 状态机缓存（使用Caffeine，解决内存泄漏问题）
@@ -149,8 +162,14 @@ public class PostStateMachineHandler {
 
                 log.info("帖子状态持久化成功（人工操作）：帖子ID={}，新状态={}，操作员ID={}", 
                         postId, newStatus.getDescription(), operatorId);
-                
-                // 5. 状态变更后，如果不是审核中状态，立即从缓存中移除（节省内存）
+
+                // 5. 帖子审核通过（状态变为 NORMAL）时，立即异步生成帖子向量
+                // 原因：新帖子不应等到凌晨定时任务才能进入向量召回，审核通过即可推荐
+                if (newStatus == PostStatusEnum.NORMAL) {
+                    triggerVectorGenerationAsync(postId);
+                }
+
+                // 6. 状态变更后，如果不是审核中状态，立即从缓存中移除（节省内存）
                 if (newStatus != PostStatusEnum.REVIEWING) {
                     stateMachineCache.invalidate(postId);
                     log.debug("非审核中状态，移除状态机缓存：postId={}, newStatus={}", postId, newStatus.getDescription());
@@ -222,6 +241,39 @@ public class PostStateMachineHandler {
         log.debug("状态机实例创建成功：帖子ID={}，当前状态={}", postId, status.getDescription());
         
         return machine;
+    }
+
+    /**
+     * 帖子审核通过后，异步生成向量并存入 RedisStack
+     * 使用 CacheAsyncHelper 提交，避免阻塞状态机事务
+     *
+     * @param postId 帖子ID
+     */
+    private void triggerVectorGenerationAsync(Long postId) {
+        cacheAsyncHelper.execute(() -> {
+            try {
+                // 重新从 DB 读取完整帖子（状态机中的 postEntity 只有 id+status）
+                PostEntity fullPost = postDao.getById(postId);
+                if (fullPost == null) {
+                    log.warn("生成向量失败：帖子不存在，postId={}", postId);
+                    return;
+                }
+
+                // 调用 PostEmbeddingGenerator 生成1024维语义向量（DashScope Embedding）
+                float[] vector = postEmbeddingGenerator.generatePostVector(fullPost);
+
+                // 存储到 RedisStack，立即可被向量召回索引到
+                boolean success = vectorStoreService.storePostVector(postId, vector, fullPost);
+
+                if (success) {
+                    log.info("帖子审核通过后向量生成成功: postId={}", postId);
+                } else {
+                    log.warn("帖子审核通过后向量存储失败: postId={}", postId);
+                }
+            } catch (Exception e) {
+                log.error("帖子审核通过后向量生成异常: postId={}", postId, e);
+            }
+        });
     }
 
     /**

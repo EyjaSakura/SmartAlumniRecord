@@ -1,0 +1,52 @@
+---
+description: Redis操作必须通过RedisUtil/RedisClient双层调用规范
+globs: **/*.java
+alwaysApply: false
+---
+
+# Redis 分层调用规范
+
+Redis 操作必须遵循两层调用结构，**禁止直接注入 `RedisTemplate` 进行业务操作**。
+
+## 调用层级
+
+```
+业务Service → RedisClient（带业务语义） → RedisUtil（基础命令） → RedisTemplate
+```
+
+- `RedisUtil`：封装原子 Redis 命令（set/get/del/list/hash/bitmap/geo/lua），位于 `framework-redis`
+- `RedisClient`：调用 `RedisUtil`，提供 JSON 序列化、业务组合操作（如点赞、向量存储），位于 `component-cache`
+
+## 正确用法
+
+```java
+// ✅ 业务Service中注入RedisClient
+@RequiredArgsConstructor
+public class SomeService {
+    private final RedisClient redisClient;
+
+    public void cache(Long id, MyData data) {
+        // 使用CacheConstants统一管理缓存键和过期时间
+        String key = CacheConstants.getSomeKey(id);
+        redisClient.set(key, data, CacheConstants.ExpireTime.SOME_EXPIRE);
+    }
+}
+```
+
+## 错误用法
+
+```java
+// ❌ 禁止在业务Service中直接使用RedisTemplate
+private final RedisTemplate<String, Object> redisTemplate;
+redisTemplate.opsForValue().set("key", value);
+
+// ❌ 禁止使用Spring @Cacheable绕过RedisClient
+@Cacheable("myCache")
+public Data getData(Long id) { ... }
+```
+
+## 缓存键管理
+
+- 所有 Redis key **必须**在 `CacheConstants` 中定义前缀和静态方法
+- 过期时间 **必须**在 `CacheConstants.ExpireTime` 中定义为常量
+- 禁止在业务代码中硬编码 key 字符串或过期时间数字

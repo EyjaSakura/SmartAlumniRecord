@@ -4,9 +4,9 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.szu.alumni.component.common.entity.BaseEntity;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
-import com.szu.alumni.component.common.enums.PostTypeEnum;
 import com.szu.alumni.component.common.handler.ContentBlockListTypeHandler;
 import com.szu.alumni.component.common.handler.StringListTypeHandler;
+import com.szu.alumni.component.common.handler.StringMapTypeHandler;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -15,6 +15,7 @@ import java.io.Serial;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 帖子实体类
@@ -78,11 +79,13 @@ public class PostEntity extends BaseEntity {
 
     // ===== 帖子属性 =====
 
-    @Schema(description = "帖子类型（NORMAL-普通动态，CLASS-班级动态，NOTICE-通知公告）", 
-            example = "NORMAL", 
-            allowableValues = {"NORMAL", "CLASS", "NOTICE"})
-    @Builder.Default
-    private PostTypeEnum postType = PostTypeEnum.NORMAL;
+    @Schema(description = "帖子类型/模板编码（如：NORMAL-普通动态，MARKET-闲置集市，ACTIVITY-活动招募等）", 
+            example = "NORMAL")
+    private String postType;
+
+    @Schema(description = "扩展字段（JSON格式），key为字段编码，value为用户填写的值或选项")
+    @TableField(typeHandler = StringMapTypeHandler.class)
+    private Map<String, String> extendedFieldMap;
 
     @Schema(description = "是否置顶（0-否，1-是）", 
             example = "0", 

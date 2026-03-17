@@ -2,6 +2,7 @@ package com.szu.alumni.application.community.strategy.post.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.szu.alumni.application.community.strategy.post.PostExecutor;
+import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.entity.post.PostLikeEntity;
@@ -16,6 +17,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
 
 /**
  * 冷帖执行器
@@ -38,7 +43,8 @@ public class ColdPostExecutor implements PostExecutor {
     }
 
     @Override
-    public PostDetailResponse getPostDetail(Long postId, Long userId) {
+    public PostDetailResponse getPostDetail(Long postId, Long userId,
+                                           BiFunction<String, Map<String, String>, List<TemplateFieldInfo>> extendedFieldsConverter) {
         // 直接从数据库查询帖子详情
         PostEntity post = postDao.getById(postId);
         AssertUtil.notNull(post, ResultCode.POST_NOT_FOUND);
@@ -46,12 +52,19 @@ public class ColdPostExecutor implements PostExecutor {
         // 查询用户信息
         UserEntity user = userDao.getById(post.getUserId());
 
-        // 转换为响应对象
+        // 转换为响应对象（注意：extendedFields 类型不匹配，BeanUtil 会跳过）
         PostDetailResponse detail = BeanUtil.copyProperties(post, PostDetailResponse.class);
         detail.setPostId(postId);
         detail.setUserType(user.getUserType());
         detail.setNickname(user.getNickname());
         detail.setAvatar(user.getAvatar());
+
+        // 转换扩展字段：将 Map<String, String> 转为 Map<String, TemplateFieldInfo>
+        if (post.getExtendedFieldMap() != null && !post.getExtendedFieldMap().isEmpty()) {
+            detail.setExtendedFields(
+                extendedFieldsConverter.apply(post.getPostType(), post.getExtendedFieldMap())
+            );
+        }
 
         // 判断是否已点赞（直接查数据库）
         boolean isLiked = postLikeDao.existsByPostIdAndUserId(postId, userId);

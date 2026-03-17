@@ -1,5 +1,7 @@
 package com.szu.alumni.component.common.utils;
 
+import java.util.List;
+
 /**
  * 查找工具类
  */
@@ -46,4 +48,24 @@ public final class FindUtils {
     public static String truncate(String str, int length) {
         return str.length() > length ? str.substring(0, length) : str;
     }
+
+    /**
+     * 截取子集合
+     */
+    public static <T> List<T> subList(List<T> list, int start, int end) {
+        if (list == null) {
+            return null;
+        }
+        if (start < 0) {
+            start = 0;
+        }
+        if (end > list.size()) {
+            end = list.size();
+        }
+        if (start > end) {
+            return List.of();
+        }
+        return list.subList(start, end);
+    }
+
 }

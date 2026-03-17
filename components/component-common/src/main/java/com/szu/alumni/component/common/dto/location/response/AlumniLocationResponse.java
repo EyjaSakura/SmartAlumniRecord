@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 校友位置响应
@@ -39,6 +40,9 @@ public class AlumniLocationResponse {
     
     @Schema(description = "行业")
     private String industry;
+    
+    @Schema(description = "学院ID列表", example = "[1, 2, 3]")
+    private List<Long> collegeIds;
     
     @Schema(description = "经度（模糊后）")
     private BigDecimal longitude;

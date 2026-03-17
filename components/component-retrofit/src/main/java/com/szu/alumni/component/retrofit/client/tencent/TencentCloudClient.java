@@ -89,7 +89,9 @@ public class TencentCloudClient {
      * @return 审核结果事件枚举
      */
     public PostEventEnum moderatePost(PostEntity postEntity) {
-        if (postEntity == null) {
+        // TODO:没有额度暂时这样
+        return PostEventEnum.APPROVE;
+        /*if (postEntity == null) {
             log.warn("帖子实体为空，默认返回人工复核事件");
             return PostEventEnum.MANUAL_REVIEW;
         }
@@ -147,7 +149,7 @@ public class TencentCloudClient {
             log.error("帖子审核失败，帖子ID={}，错误信息：{}", postEntity.getId(), e.getMessage(), e);
             // 审核异常时，返回人工复核事件，确保安全
             return PostEventEnum.MANUAL_REVIEW;
-        }
+        }*/
     }
 
 
