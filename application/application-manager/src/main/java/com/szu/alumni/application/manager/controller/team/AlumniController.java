@@ -3,10 +3,7 @@ package com.szu.alumni.application.manager.controller.team;
 import com.szu.alumni.application.manager.service.team.AlumniService;
 import com.szu.alumni.application.manager.service.team.UserAlumniService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
-import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
-import com.szu.alumni.component.common.dto.alumni.request.AlumniPageRequest;
-import com.szu.alumni.component.common.dto.alumni.request.CreateAlumniRequest;
-import com.szu.alumni.component.common.dto.alumni.request.UpdateAlumniRequest;
+import com.szu.alumni.component.common.dto.alumni.request.*;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniExcelResponse;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
@@ -57,6 +54,22 @@ public class AlumniController {
         AlumniExcelResponse alumniExcelResponse = alumniService.batchAddAlumni(alumniList);
         return Result.success(alumniExcelResponse);
     }
+
+    /**
+     * 管理端 批量导入简略版校友信息
+     * 只包含姓名、学号、专业，年份从学号前四位自动提取
+     * @param alumniList 简略版校友信息列表
+     * @return 错误信息
+     */
+    @PostMapping("/batch/simple-student")
+    @Operation(summary = "批量导入简略学生校友信息", description = "只包含姓名、学号、专业，年份从学号前四位自动提取，身份默认学生")
+    @RequirePermission("alumni:batch")
+    public Result<AlumniExcelResponse> batchAddSimpleStudent(@RequestExcel List<SimpleAlumniExcelRequest> alumniList) {
+        AlumniExcelResponse response = alumniService.batchAddSimpleStudent(alumniList);
+        return Result.success(response);
+    }
+
+
 
     /**
      * 管理端 添加校友信息
