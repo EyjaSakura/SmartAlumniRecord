@@ -6,11 +6,10 @@ import com.szu.alumni.application.manager.service.team.AlumniService;
 import com.szu.alumni.application.manager.service.team.UserAlumniService;
 import com.szu.alumni.application.manager.service.team.impl.strategy.AlumniImportStrategy;
 import com.szu.alumni.component.aop.annotation.Log;
+import com.szu.alumni.component.common.constant.AlumniIdentity;
 import com.szu.alumni.component.common.constant.AlumniStatus;
-import com.szu.alumni.component.common.dto.alumni.request.AlumniExcelRequest;
-import com.szu.alumni.component.common.dto.alumni.request.AlumniPageRequest;
-import com.szu.alumni.component.common.dto.alumni.request.CreateAlumniRequest;
-import com.szu.alumni.component.common.dto.alumni.request.UpdateAlumniRequest;
+import com.szu.alumni.component.common.constant.AlumniType;
+import com.szu.alumni.component.common.dto.alumni.request.*;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniExcelResponse;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
@@ -227,6 +226,75 @@ public class AlumniServiceImpl implements AlumniService {
                 .build();
         alumni.setId(request.getId());
         return alumniDao.updateById(alumni);
+    }
+    /**
+     * 批量导入简略版学生校友信息信息
+     * 只包含姓名、学号、专业，年份从学号前四位提取
+     *
+     * @param alumniList 简略版学生校友信息列表
+     * @return 错误信息
+     */
+    @Override
+    public AlumniExcelResponse batchAddSimpleStudent(List<SimpleAlumniExcelRequest> alumniList) {
+        List<Integer> errorLine = new ArrayList<>();
+        List<String> errorMessages = new ArrayList<>();
+
+        for (int i = 0; i < alumniList.size(); i++) {
+            SimpleAlumniExcelRequest request = alumniList.get(i);
+            int lineNumber = i + 1;
+
+            try {
+                // 检查学号是否已存在
+                AlumniEntity existAlumni = alumniDao.selectOneByNumber(request.getNumber());
+                if (existAlumni != null) {
+                    errorLine.add(lineNumber);
+                    errorMessages.add("行号:" + lineNumber + " 学号 " + request.getNumber() + " 档案信息已存在");
+                    continue;
+                }
+
+                // 从学号前四位提取年份
+                Integer grade = extractGradeFromNumber(request.getNumber());
+
+                // 构建校友实体，默认设置：身份=1(学生), 学历=0(未知), 状态=1(未认证)
+                AlumniEntity entity = AlumniEntity.builder()
+                        .name(request.getName())
+                        .number(request.getNumber())
+                        .identity(AlumniIdentity.STUDENT.getValue())  // 默认学生
+                        .grade(grade)
+                        .alumniType(AlumniType.UNDERGRADUATE.getCode())  // 默认本科
+                        .major(request.getMajor())
+                        .status(AlumniStatus.NOT_VERIFIED.getCode())
+                        .build();
+
+                alumniDao.save(entity);
+
+            } catch (Exception e) {
+                errorLine.add(lineNumber);
+                errorMessages.add("行号:" + lineNumber + " 处理失败：" + e.getMessage());
+                log.error("导入简略版校友信息失败，行号：{}, 错误：{}", lineNumber, e.getMessage(), e);
+            }
+        }
+
+        return AlumniExcelResponse.builder()
+                .hasError(!errorLine.isEmpty())
+                .errorLine(errorLine)
+                .errorMessages(errorMessages)
+                .build();
+    }
+    /**
+     * 从学号前四位提取年份
+     * @param number 学号
+     * @return 年份
+     */
+    private Integer extractGradeFromNumber(String number) {
+        if (number == null || number.length() < 4) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(number.substring(0, 4));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /**
