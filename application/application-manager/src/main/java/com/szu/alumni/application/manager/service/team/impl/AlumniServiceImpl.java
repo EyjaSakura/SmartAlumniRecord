@@ -17,7 +17,6 @@ import com.szu.alumni.component.common.entity.alumni.AlumniEntity;
 import com.szu.alumni.component.common.entity.clazz.ClassEntity;
 import com.szu.alumni.component.common.entity.college.CollegeEntity;
 import com.szu.alumni.component.common.entity.relation.UserAlumniEntity;
-import com.szu.alumni.component.common.enums.StatusEnum;
 import com.szu.alumni.component.repository.dao.alumni.AlumniDao;
 import com.szu.alumni.component.repository.dao.clazz.ClassDao;
 import com.szu.alumni.component.repository.dao.college.CollegeDao;
@@ -28,6 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -177,6 +177,9 @@ public class AlumniServiceImpl implements AlumniService {
     @Override
     public List<AlumniPageResponse> getAlumniByName(String name) {
         List<AlumniEntity> alumniEntities = alumniDao.getAlumniByName(name);
+        if (alumniEntities == null || alumniEntities.isEmpty()) {
+            return Collections.emptyList();
+        }
         return buildAlumniPageResponseList(alumniEntities);
     }
 
