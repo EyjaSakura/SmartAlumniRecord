@@ -1,6 +1,5 @@
 package com.szu.alumni.application.auth.service.impl;
 
-import cn.hutool.core.util.IdUtil;
 import cn.hutool.crypto.digest.DigestUtil;
 import com.szu.alumni.application.auth.service.AuthService;
 import com.szu.alumni.application.auth.service.PermissionService;
@@ -13,9 +12,7 @@ import com.szu.alumni.component.common.constant.UserTypeConstant;
 import com.szu.alumni.component.common.dto.auth.response.LoginResponse;
 import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeResponse;
 import com.szu.alumni.component.common.entity.relation.UserRoleEntity;
-import com.szu.alumni.component.common.entity.role.RoleEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
-import com.szu.alumni.component.common.enums.RoleEnum;
 import com.szu.alumni.component.common.enums.StatusEnum;
 import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
 import com.szu.alumni.component.repository.dao.role.RoleDao;
@@ -210,13 +207,13 @@ public class AuthServiceImpl implements AuthService {
         boolean saveUser = userDao.save(user);
         
         // 查询普通用户角色
-        RoleEntity role = roleDao.getOneByRoleCode(RoleEnum.USER.getRoleCode());
-        AssertUtil.notNull(role, ResultCode.ROLE_NOT_FOUND);
+//        RoleEntity role = roleDao.getOneByRoleCode(RoleEnum.USER.getRoleCode());
+//        AssertUtil.notNull(role, ResultCode.ROLE_NOT_FOUND);
         
         // 创建用户角色关联
         UserRoleEntity userRole = UserRoleEntity.builder()
                 .userId(user.getId())
-                .roleId(role.getId())
+                .roleId(7L) // TODO： 普通用户角色ID固定为 7 减少一次查表，未来可能会从数据库中查询
                 .build();
         
         // 保存用户角色关联
