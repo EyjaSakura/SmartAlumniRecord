@@ -171,16 +171,8 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean register(String username, String password, String nickname, String openId) {
-        // #region agent timing log
-        long t0 = System.currentTimeMillis();
-        // #endregion
-
         // 通过布隆过滤器检查用户名是否已存在
         AssertUtil.isFalse(userRegisterCachePenetrationBloomFilter.contains(username), ResultCode.USER_ALREADY_EXISTS);
-
-        // #region agent timing log
-        long t1 = System.currentTimeMillis();
-        // #endregion
         
         // 创建用户实体
         UserEntity user = UserEntity.builder()
@@ -196,12 +188,6 @@ public class AuthServiceImpl implements AuthService {
         Boolean success = redissonLockTemplate.tryExecuteWithLock(0L,
                 CacheConstants.getUserRegisterLockCacheKey(username),
                 () -> saveUserInfo(user));
-
-        // #region agent timing log
-        long t2 = System.currentTimeMillis();
-        log.info("[TIMING] register breakdown | bloomFilter={}ms | lock+save={}ms | total={}ms",
-                t1 - t0, t2 - t1, t2 - t0);
-        // #endregion
         
         AssertUtil.isTrue(Boolean.TRUE.equals(success), ResultCode.USER_ALREADY_EXISTS);
         log.info("用户注册成功：username={}", username);
@@ -217,16 +203,8 @@ public class AuthServiceImpl implements AuthService {
      * @return 是否保存成功
      */
     private Boolean saveUserInfo(UserEntity user) {
-        // #region agent timing log
-        long s0 = System.currentTimeMillis();
-        // #endregion
-
         // 保存用户
         boolean saveUser = userDao.save(user);
-
-        // #region agent timing log
-        long s1 = System.currentTimeMillis();
-        // #endregion
         
         // 查询普通用户角色
 //        RoleEntity role = roleDao.getOneByRoleCode(RoleEnum.USER.getRoleCode());
@@ -240,19 +218,9 @@ public class AuthServiceImpl implements AuthService {
         
         // 保存用户角色关联
         boolean saveUserRole = userRoleDao.save(userRole);
-
-        // #region agent timing log
-        long s2 = System.currentTimeMillis();
-        // #endregion
-
+        
         // 添加到布隆过滤器
         userRegisterCachePenetrationBloomFilter.add(user.getUsername());
-
-        // #region agent timing log
-        long s3 = System.currentTimeMillis();
-        log.info("[TIMING] saveUserInfo breakdown | insertUser={}ms | insertUserRole={}ms | bloomFilterAdd={}ms",
-                s1 - s0, s2 - s1, s3 - s2);
-        // #endregion
         
         // 返回保存结果
         return saveUser && saveUserRole;

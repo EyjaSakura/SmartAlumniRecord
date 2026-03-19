@@ -61,6 +61,7 @@ public class AuthController {
      */
     @PostMapping("/register")
     public Result<Boolean> register(@Valid @RequestBody RegisterRequest registerRequest) {
+        log.info("用户注册请求：username={}", registerRequest.getUsername());
         // 调用认证服务进行注册
         Boolean result = authService.register(registerRequest.getUsername(), registerRequest.getPassword(), registerRequest.getNickname(), null);
         // 返回成功响应
