@@ -1,6 +1,7 @@
 package com.szu.alumni.application.auth.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.IdentityAuthService;
 import com.szu.alumni.application.auth.service.UserRoleService;
@@ -32,7 +33,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Created by IntelliJ IDEA.
@@ -152,12 +154,15 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
     @Override
     public PageResult<AuthRequestPageResponse> getIdentityAuthRequestsPage(AuthRequestsPageRequest request) {
         Long userId = null;
-        if(StrUtil.isNotBlank(request.getName())){
+        // 1. 根据姓名查询userId（原有逻辑）
+        if (StrUtil.isNotBlank(request.getName())) {
             UserEntity user = userDao.getOneByRealName(request.getName());
-            if (user != null){
+            if (user != null) {
                 userId = user.getId();
             }
         }
+
+        // 2. 构建查询DTO并分页查询认证请求
         QueryIdentityRequestDto dto = QueryIdentityRequestDto
                 .builder()
                 .userId(userId)
@@ -168,25 +173,63 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
                 .build();
 
         Page<AuthRequestEntity> authRequestsPage = authRequestDao.getAuthRequestsPage(dto);
+        List<AuthRequestEntity> authRequestList = authRequestsPage.getRecords();
 
-        return new PageResult<>(authRequestsPage.getRecords().stream().map(a ->{
-                    UserEntity user = userDao.getById(a.getUserId());
+        // 3. 批量查询用户信息（核心优化点）
+        Map<Long, UserEntity> userMap = new HashMap<>();
+        if (!CollectionUtils.isEmpty(authRequestList)) {
+            // 收集所有需要查询的userId
+            List<Long> userIds = authRequestList.stream()
+                    .map(AuthRequestEntity::getUserId)
+                    .filter(Objects::nonNull) // 过滤null的userId，避免无效查询
+                    .toList();
+
+            // 批量查询用户信息并放入Map（key: userId, value: UserEntity）
+            if (!CollectionUtils.isEmpty(userIds)) {
+                List<UserEntity> userList = userDao.getListByIds(userIds);
+                if (!CollectionUtils.isEmpty(userList)) {
+                    userMap = userList.stream()
+                            .collect(Collectors.toMap(UserEntity::getId, user -> user));
+                }
+            }
+        }
+
+        final Map<Long, UserEntity> finalUserMap = userMap;
+
+        // 4. 转换为响应VO（使用批量查询的用户信息，避免NPE）
+        List<AuthRequestPageResponse> responseList = authRequestList.stream()
+                .map(authRequest -> {
+                    // 从Map中获取用户信息，避免每次查询DB，同时处理null
+                    UserEntity user = finalUserMap.get(authRequest.getUserId());
+                    if (user == null) {
+                        return null;
+                    }
+
                     return AuthRequestPageResponse
                             .builder()
-                            .id(a.getId())
-                            .userId(a.getUserId())
-                            .status(a.getStatus())
-                            .identity(a.getIdentity())
+                            .id(authRequest.getId())
+                            .userId(authRequest.getUserId())
+                            .status(authRequest.getStatus())
+                            .identity(authRequest.getIdentity())
                             .realName(user.getRealName())
                             .gender(user.getGender())
                             .phone(user.getPhone())
-                            .info(a.getInfo())
-                            .rejectReason(a.getRejectReason())
-                            .reviewedTime(a.getReviewedTime())
+                            .info(authRequest.getInfo())
+                            .rejectReason(authRequest.getRejectReason())
+                            .reviewedTime(authRequest.getReviewedTime())
                             .build();
-                }
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
 
-        ).toList(), authRequestsPage.getTotal(), authRequestsPage.getCurrent(), authRequestsPage.getSize(), authRequestsPage.getPages());
+        // 5. 构建分页结果返回
+        return new PageResult<>(
+                responseList,
+                authRequestsPage.getTotal(),
+                authRequestsPage.getCurrent(),
+                authRequestsPage.getSize(),
+                authRequestsPage.getPages()
+        );
     }
 
 
