@@ -25,4 +25,10 @@ public interface UserService {
     UserInfoResponse getUserInfoById(Long userId);
 
 
+    /**
+     * 禁用用户
+     * @param userId 用户ID
+     * @return 是否成功
+     */
+    Boolean forbidUser(Long userId);
 }

@@ -41,8 +41,11 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
     @Override
     public Page<UserEntity> selectNoAdminUserPages(UserPagesRequest request) {
         return lambdaQuery()
-                .like(StrUtil.isNotBlank(request.getRealName()), UserEntity::getRealName, request.getRealName())
+                .eq(request.getStatus() != null, UserEntity::getStatus, request.getStatus())
+                .eq(request.getUserType() != null, UserEntity::getUserType, request.getUserType())
+                .eq(request.getPhone() != null, UserEntity::getPhone, request.getPhone())
                 .ne(UserEntity::getUserType, UserTypeConstant.ADMIN.getValue())
+                .like(StrUtil.isNotBlank(request.getRealName()), UserEntity::getRealName, request.getRealName())
                 .page(new Page<>(request.getCurrent(), request.getSize()));
     }
 
@@ -87,5 +90,19 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
                 .eq(UserEntity::getUserType, userType)
                 .list();
         return users.stream().map(UserEntity::getId).collect(Collectors.toList());
+    }
+
+    /**
+     * 禁用用户
+     *
+     * @param userId 用户id
+     * @return 是否成功
+     */
+    @Override
+    public Boolean forbidUser(Long userId) {
+        return lambdaUpdate()
+                .eq(UserEntity::getId, userId)
+                .set(UserEntity::getStatus, 0)
+                .update();
     }
 }
