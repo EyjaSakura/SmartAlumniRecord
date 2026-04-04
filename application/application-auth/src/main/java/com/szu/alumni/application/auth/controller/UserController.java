@@ -114,6 +114,13 @@ public class UserController {
         return Result.success(userService.getNoAdminUserPages(request));
     }
 
+    @PutMapping("/forbid/{userId}")
+    @Operation(summary = "禁用用户", description = "[user:forbid] 禁用用户")
+    @RequirePermission("user:forbid")
+    public Result<Boolean> forbidUser(@PathVariable Long userId){
+        return Result.success(userService.forbidUser(userId));
+    }
+
     /**
      * 获取用户信息
      * @param userId 用户ID

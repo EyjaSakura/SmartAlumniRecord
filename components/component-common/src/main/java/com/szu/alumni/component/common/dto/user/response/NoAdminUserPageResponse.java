@@ -47,6 +47,9 @@ public class NoAdminUserPageResponse {
     @Schema(description = "当前工作单位", example = "腾讯科技")
     private String companyName;
 
+    @Schema(description = "状态（0-禁用，1-启用）", example = "1", allowableValues = {"0", "1"})
+    private Integer status;
+
     @Schema(description = "校友档案信息")
     List<AlumniPageResponse> alumniInfos;
 

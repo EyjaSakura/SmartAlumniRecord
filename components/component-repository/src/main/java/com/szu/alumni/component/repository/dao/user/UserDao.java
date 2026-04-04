@@ -69,4 +69,11 @@ public interface UserDao extends IService<UserEntity> {
      * @return 用户ids
      */
     List<Long> getIdsByUserType(Integer userType);
+
+    /**
+     * 禁用用户
+     * @param userId 用户id
+     * @return 是否成功
+     */
+    Boolean forbidUser(Long userId);
 }

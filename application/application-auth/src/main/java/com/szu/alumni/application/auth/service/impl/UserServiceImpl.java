@@ -3,6 +3,7 @@ package com.szu.alumni.application.auth.service.impl;
 import cn.hutool.crypto.digest.DigestUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.UserService;
+import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
@@ -100,6 +101,7 @@ public class UserServiceImpl implements UserService {
                             .email(userEntity.getEmail())
                             .phone(userEntity.getPhone())
                             .companyName(userEntity.getCompanyName())
+                            .status(userEntity.getStatus())
                             .alumniInfos(alumniInfos)
                             .build();
                 })
@@ -118,6 +120,18 @@ public class UserServiceImpl implements UserService {
         UserEntity user = userDao.getById(userId);
         AssertUtil.notNull(user, "用户不存在");
         return entityToUserInfoResponse(user);
+    }
+
+    /**
+     * 禁用用户
+     *
+     * @param userId 用户ID
+     * @return 是否成功
+     */
+    @Override
+    @Log(module = "用户管理", action = "禁用用户", description = "禁用用户")
+    public Boolean forbidUser(Long userId) {
+        return userDao.forbidUser(userId);
     }
 
     /**

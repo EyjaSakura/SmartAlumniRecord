@@ -19,4 +19,13 @@ public class UserPagesRequest {
 
     @Schema(description = "真实姓名", example = "张三")
     private String realName;
+
+    @Schema(description = "用户类型（1-学生，2-教师，3-校友 4-游客 5-管理员）", example = "1", allowableValues = {"1", "2", "3", "4", "5"})
+    private Integer userType;
+
+    @Schema(description = "状态（0-禁用，1-启用）", example = "1", allowableValues = {"0", "1"})
+    private Integer status;
+
+    @Schema(description = "手机号", example = "13800138000")
+    private String phone;
 }
