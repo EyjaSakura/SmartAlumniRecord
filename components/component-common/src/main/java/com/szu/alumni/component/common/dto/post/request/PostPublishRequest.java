@@ -32,7 +32,7 @@ public class PostPublishRequest implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "帖子标题（可选）", example = "今天去深圳大学图书馆打卡")
+    @Schema(description = "帖子标题", example = "今天去深圳大学图书馆打卡")
     @Size(max = 100, message = "标题长度不能超过100字符")
     @NotEmpty(message = "帖子标题不能为空")
     private String title;
