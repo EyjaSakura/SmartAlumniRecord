@@ -1,6 +1,8 @@
 package com.szu.alumni.application.agent.service;
 
 import com.szu.alumni.application.agent.records.StudentRecords;
+import com.szu.alumni.component.common.dto.post.request.PostGenerateRequest;
+import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import reactor.core.publisher.Flux;
 import java.util.List;
 
@@ -16,7 +18,7 @@ public interface CommonChatService {
     /**
      * 生成帖子模板
      */
-    Flux<String> generatePostTemplate(String topic);
+    PostPublishRequest generatePostTemplate(PostGenerateRequest request);
 
     /**
      * 根据帖子内容生成标准标签列表

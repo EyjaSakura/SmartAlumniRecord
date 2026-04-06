@@ -2,10 +2,13 @@ package com.szu.alumni.application.agent.controller;
 
 import com.szu.alumni.application.agent.records.StudentRecords;
 import com.szu.alumni.application.agent.service.*;
+import com.szu.alumni.component.common.dto.post.request.PostGenerateRequest;
+import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,18 +57,21 @@ public class AgentController {
 
     /**
      * 生成帖子模板
-     * 根据主题生成生活帖子的内容模板
+     * 根据提示词生成可直接发布的结构化帖子请求
      *
-     * @param topic 帖子主题
-     * @return 流式响应
+     * @param request AI生成帖子请求
+     * @return 结构化发帖请求
      */
-    @PostMapping(value = "/post/generate", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    @Operation(summary = "生成帖子模板", description = "[agent:post:generate] 根据主题生成生活帖子的内容模板")
-    public Flux<String> generatePostTemplate(
-            @Parameter(description = "帖子主题", required = true)
-            @RequestParam @NotBlank(message = "主题不能为空") String topic) {
-        log.info("生成帖子模板请求：topic={}", topic);
-        return commonChatService.generatePostTemplate(topic);
+    @PostMapping("/post/generate")
+    @Operation(summary = "生成结构化帖子", description = "[agent:post:generate] 根据提示词生成PostPublishRequest结构化结果")
+    public Result<PostPublishRequest> generatePostTemplate(
+            @Parameter(description = "AI生成帖子请求", required = true)
+            @Valid @RequestBody PostGenerateRequest request) {
+        log.info("生成结构化帖子请求：prompt={}, templateCode={}", request.getPrompt(), request.getTemplateCode());
+        // 调用通用对话服务，生成可直接发布的结构化帖子内容。
+        PostPublishRequest result = commonChatService.generatePostTemplate(request);
+        // 返回成功响应。
+        return Result.success(result);
     }
 
     /**
