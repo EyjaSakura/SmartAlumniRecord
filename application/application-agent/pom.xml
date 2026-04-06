@@ -72,6 +72,10 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-mcp-client</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.szu.alumni</groupId>
+            <artifactId>component-repository</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

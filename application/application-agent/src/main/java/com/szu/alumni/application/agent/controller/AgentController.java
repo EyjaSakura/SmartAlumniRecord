@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
+import java.util.List;
 
 /**
  * 智能体控制器
@@ -65,6 +66,24 @@ public class AgentController {
             @RequestParam @NotBlank(message = "主题不能为空") String topic) {
         log.info("生成帖子模板请求：topic={}", topic);
         return commonChatService.generatePostTemplate(topic);
+    }
+
+    /**
+     * 生成帖子标签
+     * 根据帖子内容提示词生成标准标签列表
+     *
+     * @param content 帖子内容提示词
+     * @return 标准标签列表
+     */
+    @PostMapping("/post/tags/generate")
+    @Operation(summary = "生成帖子标签", description = "[agent:post:tags:generate] 根据帖子内容提示词生成标准标签列表")
+    public Result<List<String>> generatePostTags(
+            @Parameter(description = "帖子内容提示词", required = true)
+            @RequestParam @NotBlank(message = "帖子内容不能为空") String content) {
+        log.info("生成帖子标签请求：content={}", content);
+        // 调用通用对话服务，生成标准帖子标签列表。
+        List<String> tags = commonChatService.generatePostTags(content);
+        return Result.success(tags);
     }
 
     /**

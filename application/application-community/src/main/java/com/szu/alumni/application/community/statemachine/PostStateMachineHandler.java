@@ -10,8 +10,10 @@ import com.szu.alumni.component.common.entity.post.PostEntity;
 import com.szu.alumni.component.common.entity.post.PostReviewEntity;
 import com.szu.alumni.component.common.enums.PostEventEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
+import com.szu.alumni.component.feign.client.agent.PostTagClient;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostReviewDao;
+import com.szu.alumni.framework.base.response.Result;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +25,9 @@ import org.springframework.statemachine.state.State;
 import org.springframework.statemachine.support.DefaultStateMachineContext;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -74,6 +78,9 @@ public class PostStateMachineHandler {
 
     @Resource
     private CacheAsyncHelper cacheAsyncHelper;
+
+    @Resource
+    private PostTagClient postTagClient;
 
     /**
      * 状态机缓存（使用Caffeine，解决内存泄漏问题）
@@ -150,10 +157,17 @@ public class PostStateMachineHandler {
             if (currentState != null) {
                 PostStatusEnum newStatus = currentState.getId();
 
-                // 更新帖子状态
-                PostEntity postEntity = new PostEntity();
-                postEntity.setId(postId);
+                // 先读取数据库完整实体，避免仅更新状态导致其他字段处理不完整。
+                PostEntity postEntity = postDao.getById(postId);
+                if (postEntity == null) {
+                    log.error("帖子状态持久化失败：帖子不存在，postId={}", postId);
+                    return false;
+                }
+                // 更新目标状态到实体，统一走一次 updateById 持久化。
                 postEntity.setStatus(newStatus);
+                // 状态为 NORMAL 且标签为空时，调用 agent 服务自动生成标准标签。
+                fillTagsWhenPublish(postEntity, newStatus);
+                // 持久化状态与可能新增的标签。
                 postDao.updateById(postEntity);
 
                 // 帖子审核记录
@@ -181,6 +195,33 @@ public class PostStateMachineHandler {
         }
 
         return result;
+    }
+
+    /**
+     * 状态流转到发布态时补全标签
+     *
+     * @param postEntity 帖子实体
+     * @param newStatus  最新状态
+     */
+    private void fillTagsWhenPublish(PostEntity postEntity, PostStatusEnum newStatus) {
+        // 仅在审核通过且当前标签为空时触发，避免覆盖人工已设置标签。
+        if (newStatus != PostStatusEnum.NORMAL || !CollectionUtils.isEmpty(postEntity.getTags())) {
+            return;
+        }
+        try {
+            // 调用 agent 远程接口，根据帖子内容生成标准标签。
+            Result<List<String>> result = postTagClient.generatePostTags(postEntity.getContent());
+            if (result == null || !result.isSuccess() || CollectionUtils.isEmpty(result.getData())) {
+                log.warn("自动生成帖子标签失败或为空，postId={}, msg={}",
+                        postEntity.getId(), result == null ? "调用结果为空" : result.getMessage());
+                return;
+            }
+            // 回填标签到帖子实体，后续由调用方统一持久化。
+            postEntity.setTags(result.getData());
+            log.info("帖子自动标签生成成功，postId={}, tags={}", postEntity.getId(), result.getData());
+        } catch (Exception e) {
+            log.warn("自动生成帖子标签异常，postId={}", postEntity.getId(), e);
+        }
     }
 
     /**
