@@ -1,8 +1,8 @@
 package com.szu.alumni.application.agent.service;
 
 import com.szu.alumni.application.agent.records.StudentRecords;
-import org.apache.poi.ss.formula.functions.T;
 import reactor.core.publisher.Flux;
+import java.util.List;
 
 /**
  * 通用对话服务
@@ -17,6 +17,11 @@ public interface CommonChatService {
      * 生成帖子模板
      */
     Flux<String> generatePostTemplate(String topic);
+
+    /**
+     * 根据帖子内容生成标准标签列表
+     */
+    List<String> generatePostTags(String content);
 
     /**
      * 格式化输出
