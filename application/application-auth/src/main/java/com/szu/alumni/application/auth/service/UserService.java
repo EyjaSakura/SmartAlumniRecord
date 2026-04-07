@@ -26,9 +26,9 @@ public interface UserService {
 
 
     /**
-     * 禁用用户
+     * 改变用户 启用禁用状态
      * @param userId 用户ID
      * @return 是否成功
      */
-    Boolean forbidUser(Long userId);
+    Boolean changeUserStatus(Long userId,Integer status);
 }

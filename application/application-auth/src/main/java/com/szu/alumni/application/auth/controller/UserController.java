@@ -114,11 +114,11 @@ public class UserController {
         return Result.success(userService.getNoAdminUserPages(request));
     }
 
-    @PutMapping("/forbid/{userId}")
-    @Operation(summary = "禁用用户", description = "[user:forbid] 禁用用户")
-    @RequirePermission("user:forbid")
-    public Result<Boolean> forbidUser(@PathVariable Long userId){
-        return Result.success(userService.forbidUser(userId));
+    @PutMapping("/status/{userId}/{status}")
+    @Operation(summary = "改变用户状态", description = "[user:change-status] 改变用户状态")
+    @RequirePermission("user:change-status")
+    public Result<Boolean> changeUserStatus(@PathVariable Long userId,@PathVariable Integer status){
+        return Result.success(userService.changeUserStatus(userId,status));
     }
 
     /**
