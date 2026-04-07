@@ -123,15 +123,15 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * 禁用用户
+     * 改变用户 启用禁用状态
      *
      * @param userId 用户ID
      * @return 是否成功
      */
     @Override
-    @Log(module = "用户管理", action = "禁用用户", description = "禁用用户")
-    public Boolean forbidUser(Long userId) {
-        return userDao.forbidUser(userId);
+    @Log(module = "用户管理", action = "改变用户状态", description = "改变用户状态")
+    public Boolean changeUserStatus(Long userId,Integer status) {
+        return userDao.changeUserStatus(userId,status);
     }
 
     /**

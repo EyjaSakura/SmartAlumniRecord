@@ -93,16 +93,16 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
     }
 
     /**
-     * 禁用用户
+     * 改变用户 启用禁用状态
      *
      * @param userId 用户id
      * @return 是否成功
      */
     @Override
-    public Boolean forbidUser(Long userId) {
+    public Boolean changeUserStatus(Long userId, Integer status) {
         return lambdaUpdate()
                 .eq(UserEntity::getId, userId)
-                .set(UserEntity::getStatus, 0)
+                .set(UserEntity::getStatus, status)
                 .update();
     }
 }
