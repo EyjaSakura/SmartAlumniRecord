@@ -3,6 +3,7 @@ package com.szu.alumni.application.community.controller.post;
 import com.szu.alumni.application.community.service.post.PostService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
+import com.szu.alumni.component.common.dto.post.request.PostPublishAdminRequest;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
@@ -73,6 +74,27 @@ public class PostController {
         // 调用服务发布帖子
         Long postId = postService.publishPost(request);
         
+        // 返回成功响应
+        return Result.success("发布成功", postId);
+    }
+
+    /**
+     *
+     * 管理员选择 特定用户 发布帖子
+     *
+     * @param request 发布帖子请求
+     * @return 帖子ID
+     */
+    @PostMapping("/admin")
+    @RequirePermission("post:admin:create")
+    @Operation(summary = "管理员选择特定用户发布帖子", description = "管理员选择特定用户发布帖子，支持图文混排")
+    public Result<Long> publishPostAdmin(@Valid @RequestBody PostPublishAdminRequest request) {
+
+        log.info("管理员选择特定用户发布帖子请求：userId = {},title={}", request.getUserId(),request.getTitle());
+
+        // 调用服务发布帖子
+        Long postId = postService.publishPostAdmin(request);
+
         // 返回成功响应
         return Result.success("发布成功", postId);
     }

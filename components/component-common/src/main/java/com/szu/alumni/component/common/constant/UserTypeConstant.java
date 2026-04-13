@@ -41,7 +41,13 @@ public enum UserTypeConstant {
     /**
      *  虚拟用户
      */
-    VIRTUAL_USER(6);
+    VIRTUAL_USER(6),
+
+    /**
+     * 后台发帖用户
+     */
+    BACKGROUND_POST_USER(7);
+
 
 
     private Integer value;

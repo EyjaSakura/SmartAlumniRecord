@@ -71,6 +71,13 @@ public interface UserDao extends IService<UserEntity> {
     List<Long> getIdsByUserType(Integer userType);
 
     /**
+     * userType查询用户信息
+     * @param userType 用户类型
+     * @return 用户信息
+     */
+    List<UserEntity> getListByUserType(Integer userType);
+
+    /**
      * 改变用户 启用禁用状态
      * @param userId 用户id
      * @return 是否成功
