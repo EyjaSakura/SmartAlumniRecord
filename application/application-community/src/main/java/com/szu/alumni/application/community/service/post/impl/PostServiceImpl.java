@@ -8,6 +8,8 @@ import com.szu.alumni.application.community.service.post.PostModerationService;
 import com.szu.alumni.application.community.service.post.PostService;
 import com.szu.alumni.application.community.service.recommend.RecommendationService;
 import com.szu.alumni.application.community.service.recommend.UserBehaviorService;
+import com.szu.alumni.component.common.constant.UserTypeConstant;
+import com.szu.alumni.component.common.dto.post.request.PostPublishAdminRequest;
 import com.szu.alumni.component.common.entity.recommend.UserBehaviorEntity;
 import com.szu.alumni.application.community.statemachine.PostStateMachineHandler;
 import com.szu.alumni.application.community.strategy.post.PostExecutorContext;
@@ -116,6 +118,46 @@ public class PostServiceImpl implements PostService {
 
         // 异步埋点：记录用户发布行为，用于推荐算法更新用户画像
         userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.PUBLISH, postEntity.getId());
+
+        // 触发异步审核（使用状态机）
+        postModerationService.moderatePostAsync(postEntity);
+
+        return postEntity.getId();
+    }
+
+    /**
+     * 管理员发布帖子
+     *
+     * @param request 帖子请求
+     * @return 帖子ID
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long publishPostAdmin(PostPublishAdminRequest request) {
+
+        // 验证当前特定发帖用户
+        Long userId = request.getUserId();
+        UserEntity user = userDao.getById(userId);
+        AssertUtil.isTrue(user != null && Objects.equals(user.getUserType(), UserTypeConstant.BACKGROUND_POST_USER.getValue()), ResultCode.POST_PUBLISH_ADMIN_USER_ERROR);
+
+        // 校验请求参数
+        validateRequest(request);
+
+        // 构建帖子实体，状态设置为 REVIEWING（审核中）
+        PostEntity postEntity = buildPostEntity(request, userId);
+        postEntity.setStatus(PostStatusEnum.REVIEWING);
+
+        log.info("publishPost - 保存前的postType: {}", postEntity.getPostType());
+
+        // 保存到数据库
+        boolean saved = postDao.save(postEntity);
+
+        log.info("publishPost - 保存后的postType: {}", postEntity.getPostType());
+        AssertUtil.isTrue(saved, ResultCode.POST_SAVE_ERROR);
+
+        // 添加布隆过滤器
+        boolean add = postDetailCachePenetrationBloomFilter.add(postEntity.getId());
+        AssertUtil.isTrue(add, ResultCode.POST_SAVE_ERROR);
 
         // 触发异步审核（使用状态机）
         postModerationService.moderatePostAsync(postEntity);

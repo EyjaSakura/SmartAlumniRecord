@@ -5,12 +5,14 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.szu.alumni.application.auth.service.UserService;
 import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.common.constant.SystemConstants;
+import com.szu.alumni.component.common.constant.UserTypeConstant;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
+import com.szu.alumni.component.common.dto.user.response.PublishPostUserInfoResponse;
 import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.dto.page.PageResult;
@@ -132,6 +134,21 @@ public class UserServiceImpl implements UserService {
     @Log(module = "用户管理", action = "改变用户状态", description = "改变用户状态")
     public Boolean changeUserStatus(Long userId,Integer status) {
         return userDao.changeUserStatus(userId,status);
+    }
+
+    /**
+     * 获取所有发布帖子的用户
+     *
+     * @return 用户列表
+     */
+    @Override
+    public List<PublishPostUserInfoResponse> getPublishPostUser() {
+        List<UserEntity> users = userDao.getListByUserType(UserTypeConstant.BACKGROUND_POST_USER.getValue());
+        return users.stream().map(user -> PublishPostUserInfoResponse.builder()
+                .id(user.getId())
+                .nickname(user.getNickname())
+                .avatar(user.getAvatar())
+                .build()).toList();
     }
 
     /**

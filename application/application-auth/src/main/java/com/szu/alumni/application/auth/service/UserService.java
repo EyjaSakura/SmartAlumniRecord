@@ -2,8 +2,11 @@ package com.szu.alumni.application.auth.service;
 
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
+import com.szu.alumni.component.common.dto.user.response.PublishPostUserInfoResponse;
 import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
+
+import java.util.List;
 
 /**
  * 用户信息服务接口
@@ -31,4 +34,10 @@ public interface UserService {
      * @return 是否成功
      */
     Boolean changeUserStatus(Long userId,Integer status);
+
+    /**
+     * 获取所有发布帖子的用户
+     * @return 用户列表
+     */
+    List<PublishPostUserInfoResponse> getPublishPostUser();
 }

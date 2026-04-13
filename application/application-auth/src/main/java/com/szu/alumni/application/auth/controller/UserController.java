@@ -8,6 +8,7 @@ import com.szu.alumni.component.common.dto.auth.response.PermissionTreeNodeRespo
 import com.szu.alumni.component.common.dto.role.response.RoleResponse;
 import com.szu.alumni.component.common.dto.user.request.UpdateUserRolesRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
+import com.szu.alumni.component.common.dto.user.response.PublishPostUserInfoResponse;
 import com.szu.alumni.component.common.dto.user.response.UserInfoResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
@@ -130,6 +131,16 @@ public class UserController {
     @Operation(summary = "获取用户信息", description = "获取用户信息")
     public Result<UserInfoResponse> getUserById(@PathVariable Long userId){
         return Result.success(userService.getUserInfoById(userId));
+    }
+
+    /**
+     * 获取后台发帖用户
+     */
+    @GetMapping("/publish-post")
+    @Operation(summary = "获取后台发帖用户", description = "获取后台发帖用户")
+    @RequirePermission("user:publish-post")
+    public Result<List<PublishPostUserInfoResponse>> getPublishPostUser(){
+        return Result.success(userService.getPublishPostUser());
     }
 
 

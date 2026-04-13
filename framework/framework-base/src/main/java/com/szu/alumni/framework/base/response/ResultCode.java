@@ -80,6 +80,7 @@ public enum ResultCode {
     POST_AUDITING(1119, "帖子审核中"),
     POST_DELETED(1120, "帖子已删除"),
     POST_PUBLISH_FAIL(1124, "帖子发布失败：%s"),
+    POST_PUBLISH_ADMIN_USER_ERROR(1124, "发帖的特定用户有误"),
 
     // 评论错误
     COMMENT_NOT_FOUND(1121, "评论不存在"),

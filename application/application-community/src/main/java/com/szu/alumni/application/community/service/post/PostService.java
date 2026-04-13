@@ -2,11 +2,13 @@ package com.szu.alumni.application.community.service.post;
 
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
+import com.szu.alumni.component.common.dto.post.request.PostPublishAdminRequest;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -25,6 +27,14 @@ public interface PostService {
      * @return 帖子ID
      */
     Long publishPost(PostPublishRequest request);
+
+    /**
+     * 管理员发布帖子
+     *
+     * @param request 帖子请求
+     * @return 帖子ID
+     */
+    Long publishPostAdmin(PostPublishAdminRequest request);
 
     /**
      * 查询帖子列表（分页）

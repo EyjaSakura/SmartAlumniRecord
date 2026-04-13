@@ -93,6 +93,17 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
     }
 
     /**
+     * userType查询用户信息
+     *
+     * @param userType 用户类型
+     * @return 用户信息
+     */
+    @Override
+    public List<UserEntity> getListByUserType(Integer userType) {
+        return lambdaQuery().eq(UserEntity::getUserType,userType).list();
+    }
+
+    /**
      * 改变用户 启用禁用状态
      *
      * @param userId 用户id
