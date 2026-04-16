@@ -1,12 +1,23 @@
 package com.szu.alumni.application.agent.config.vactor;
 
 
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.springframework.ai.document.Document;
 import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 import org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever;
+import org.springframework.ai.reader.TextReader;
+import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.Resource;
+import org.springframework.data.redis.core.RedisTemplate;
+
+import java.nio.charset.Charset;
+import java.util.List;
 
 /**
  * 向量数据库的配置和初始化数据配置
@@ -17,33 +28,33 @@ public class VectorDataBaseConfig {
 
     private final VectorStore vectorStore;
 
-//    @Autowired
-//    private RedisTemplate<String, String> redisTemplate;
+    @Autowired
+    private RedisTemplate<String, String> redisTemplate;
 
-//    @Value("classpath:document/ops.txt")
-//    private Resource ops;
-//
-//    @PostConstruct
-//    public void init(){
-//        // 1. 读取文件信息并设置字符集
-//        TextReader textReader = new TextReader(ops);
-//        textReader.setCharset(Charset.defaultCharset());
-//        // 2. 文件转化为向量（开启分词）
-//        List<Document> transform = new TokenTextSplitter().transform(textReader.read());
-//        // 3. 载入数据库需要去重
-//        // 3.1 获取文件源
-//        String source = (String)textReader.getCustomMetadata().get("source");
-//        // 3.2加密
-//        String redisKey = "V1.0.0:" + source.hashCode();
-//        // 判断是否已经存在
-//        Boolean absent = redisTemplate.opsForValue().setIfAbsent(redisKey, "1");
-//        if(Boolean.TRUE.equals(absent)){
-//            // 3.3 载入数据库
-//            vectorStore.add(transform);
-//        }else{
-//            System.out.println("版本未变化，无需重新加载");
-//        }
-//    }
+    @Value("classpath:document/ops.txt")
+    private Resource ops;
+
+    @PostConstruct
+    public void init(){
+        // 1. 读取文件信息并设置字符集
+        TextReader textReader = new TextReader(ops);
+        textReader.setCharset(Charset.defaultCharset());
+        // 2. 文件转化为向量（开启分词）
+        List<Document> transform = new TokenTextSplitter().transform(textReader.read());
+        // 3. 载入数据库需要去重
+        // 3.1 获取文件源
+        String source = (String)textReader.getCustomMetadata().get("source");
+        // 3.2加密
+        String redisKey = "V1.0.1:" + source.hashCode();
+        // 判断是否已经存在
+        Boolean absent = redisTemplate.opsForValue().setIfAbsent(redisKey, "1");
+        if(Boolean.TRUE.equals(absent)){
+            // 3.3 载入数据库
+            vectorStore.add(transform);
+        }else{
+            System.out.println("版本未变化，无需重新加载");
+        }
+    }
 
     /**
      * 创建检索增强生成(RAG)的增强器组件
