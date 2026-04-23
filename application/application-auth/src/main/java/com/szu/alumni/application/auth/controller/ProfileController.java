@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 /**
  * 个人资料管理控制器
  */
@@ -37,7 +39,19 @@ public class ProfileController {
     }
 
     /**
-     * 修改个人资料
+     * 提交修改头像
+     * 多媒体内容安全识别(异步)
+     * @param body 头像 avatar
+     * @return 提交结果
+     */
+    @PostMapping("/avatar")
+    public Result<Boolean> updateAvatar(@RequestBody Map<String, String> body) {
+        String avatar = body.get("avatar");
+        return Result.status(profileService.updateAvatar(avatar));
+    }
+
+    /**
+     * 修改个人资料(文本)
      * @param request 修改个人资料请求
      * @return 修改成功
      */

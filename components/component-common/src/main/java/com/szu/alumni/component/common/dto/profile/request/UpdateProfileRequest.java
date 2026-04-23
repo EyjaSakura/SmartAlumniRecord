@@ -26,9 +26,6 @@ public class UpdateProfileRequest {
     @Schema(description = "昵称", example = "张三")
     private String nickname;
 
-    @Schema(description = "头像URL", example = "https://example.com/avatar.jpg")
-    private String avatar;
-
     @Schema(description = "邮箱", example = "zhangsan@example.com")
     private String email;
 
