@@ -596,6 +596,11 @@
                 <artifactId>component-retrofit</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.szu.alumni</groupId>
+                <artifactId>component-wx</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
         </dependencies>
     </dependencyManagement>

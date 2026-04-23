@@ -28,6 +28,7 @@
         <module>component-excel</module>
         <module>component-kafka</module>
         <module>component-retrofit</module>
+        <module>component-wx</module>
     </modules>
 </project>
 

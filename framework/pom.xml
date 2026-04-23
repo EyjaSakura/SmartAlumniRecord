@@ -25,7 +25,6 @@
         <module>framework-redis</module>
         <module>framework-json</module>
         <module>framework-cos</module>
-        <module>framework-wx</module>
         <module>framework-excel</module>
         <module>framework-threadpool</module>
         <module>framework-feign</module>

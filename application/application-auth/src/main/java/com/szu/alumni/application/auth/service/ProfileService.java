@@ -23,4 +23,12 @@ public interface ProfileService {
      * @return 修改成功
      */
     Boolean updateProfile(UpdateProfileRequest request);
+
+    /**
+     * 提交修改头像
+     * 多媒体内容安全识别(异步)
+     * @param avatar 头像url
+     * @return 提交结果
+     */
+    Boolean updateAvatar(String avatar);
 }
