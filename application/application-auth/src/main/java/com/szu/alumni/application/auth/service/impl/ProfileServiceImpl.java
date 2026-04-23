@@ -228,7 +228,7 @@ public class ProfileServiceImpl implements ProfileService {
         // 查找头像审核记录
         UserAvatarAuditEntity auditEntity = userAvatarAuditDao.getByUserId(userId);
         if (auditEntity != null) {
-            AssertUtil.equals(auditEntity.getStatus(), AvatarAuditStatus.PENDING.getValue(), "上传的头像审核中，请勿重复提交");
+            AssertUtil.notEquals(auditEntity.getStatus(), AvatarAuditStatus.PENDING.getValue(), "上传的头像审核中，请勿重复提交");
 
             // 更新新的记录
             auditEntity.setTempAvatar(avatar)
