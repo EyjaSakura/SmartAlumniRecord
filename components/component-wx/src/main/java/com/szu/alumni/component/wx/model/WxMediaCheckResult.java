@@ -32,10 +32,4 @@ public class WxMediaCheckResult {
      */
     @JsonProperty("label")
     private Integer label;
-
-    /**
-     * 详细检测结果数组
-     */
-    @JsonProperty("detail")
-    private List<WxMediaCheckDetail> detail;
 }

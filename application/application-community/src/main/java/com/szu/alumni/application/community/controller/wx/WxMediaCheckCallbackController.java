@@ -132,14 +132,14 @@ public class WxMediaCheckCallbackController {
      */
     @PostMapping
     @Operation(summary = "接收微信内容安全检测推送", description = "接收微信服务器推送的多媒体内容安全检测结果")
-    public Result receiveMediaCheckPush(HttpServletRequest request, 
+    public String receiveMediaCheckPush(HttpServletRequest request, 
                                         @RequestBody(required = false) WxMediaCheckPushResult pushResult) {
         log.info("收到微信服务器推送：{}", request.getRequestURI());
         
-        // TODO: 实现具体的推送处理逻辑
         // 调用服务层处理推送结果
-        // wxMediaCheckService.processPush(pushResult);
+        wxMediaCheckService.processPush(pushResult);
         
-        return Result.success("success");
+        // 回复 success 给微信服务器
+        return "success";
     }
 }

@@ -74,4 +74,11 @@ public class WxMediaCheckPushResult {
      */
     @JsonProperty("result")
     private WxMediaCheckResult result;
+
+    /**
+     * 检测结果（详细结果）
+     */
+    @JsonProperty("detail")
+    private List<WxMediaCheckDetail> detail;
+
 }

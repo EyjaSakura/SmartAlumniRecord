@@ -14,4 +14,15 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class WechatAsyncCheckDaoImpl extends ServiceImpl<WechatAsyncCheckMapper, WechatAsyncCheckEntity> implements WechatAsyncCheckDao {
+    /**
+     * 根据 traceId 查询微信检测记录
+     *
+     * @param traceId 微信 traceId
+     * @return 微信检测记录
+     */
+    @Override
+    public WechatAsyncCheckEntity getByTraceId(String traceId) {
+        return lambdaQuery()
+                .eq(WechatAsyncCheckEntity::getTraceId, traceId).one();
+    }
 }
