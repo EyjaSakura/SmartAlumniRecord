@@ -19,6 +19,7 @@ import com.szu.alumni.component.repository.dao.post.PostCommentDao;
 import com.szu.alumni.component.repository.dao.post.PostCommentLikeDao;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
+import com.szu.alumni.component.wx.service.WxContentSecurityService;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
@@ -52,6 +53,8 @@ public class PostCommentServiceImpl implements PostCommentService {
     private final RBloomFilter<Long> postDetailCachePenetrationBloomFilter;
     private final CommentKafkaProducer commentKafkaProducer;
     private final HotScoreUtil hotScoreUtil;
+    // 内容安全服务
+    private final WxContentSecurityService wxContentSecurityService;
     // 行为埋点服务：评论是用户对帖子强兴趣的信号，记录后用于优化推荐画像
     private final UserBehaviorService userBehaviorService;
 
@@ -157,7 +160,12 @@ public class PostCommentServiceImpl implements PostCommentService {
     public Long publishTopComment(TopCommentPublishRequest request) {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
-        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+        UserEntity user = userDao.getById(userId);
+        AssertUtil.notNull(user, ResultCode.USER_NOT_FOUND);
+
+        Integer checkResult = wxContentSecurityService.checkTextSecurity(request.getContent(), user.getWxOpenid());
+        AssertUtil.isTrue(checkResult == 1, ResultCode.COMMENT_CONTENT_ILLEGAL);
+
 
         // 获取帖子ID
         Long postId = request.getPostId();
@@ -212,7 +220,11 @@ public class PostCommentServiceImpl implements PostCommentService {
     public Long publishReplyComment(ReplyCommentPublishRequest request) {
         // 获取当前用户ID
         Long userId = UserContextHolder.getUserId();
-        AssertUtil.notNull(userId, ResultCode.NO_LOGIN);
+        UserEntity user = userDao.getById(userId);
+        AssertUtil.notNull(user, ResultCode.USER_NOT_FOUND);
+
+        Integer checkResult = wxContentSecurityService.checkTextSecurity(request.getContent(), user.getWxOpenid());
+        AssertUtil.isTrue(checkResult == 1, ResultCode.COMMENT_CONTENT_ILLEGAL);
 
         // 获取帖子ID
         Long postId = request.getPostId();

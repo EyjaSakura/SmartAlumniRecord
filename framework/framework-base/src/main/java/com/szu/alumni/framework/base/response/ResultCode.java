@@ -54,6 +54,7 @@ public enum ResultCode {
     NO_LOGIN(1011, "用户未登录，请先登录"),
     ALREADY_LOGGED_IN(1012, "当前设备已登录，请勿重复登录"),
     BASE_ROLE_CANNOT_BE_DELETED(1013, "基础角色无法删除"),
+    TEXT_CONTENT_NOT_SAFE(1014, "上传内容包含违规内容"),
 
 
     // 发帖错误
@@ -98,6 +99,7 @@ public enum ResultCode {
     COMMENT_IMAGES_EXCEED_LIMIT(1133, "评论图片最多3张"),
     COMMENT_CANNOT_TOP(1134,"无置顶权限"),
     COMMENT_TOP_LEVEL_ONLY(1135,"只能置顶一级评论"),
+    COMMENT_CONTENT_ILLEGAL(1136, "评论内容包含违规内容"),
 
     // 地图位置错误
     LOCATION_NOT_FOUND(1200, "位置信息不存在"),
