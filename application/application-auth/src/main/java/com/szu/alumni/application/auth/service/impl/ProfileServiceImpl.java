@@ -101,11 +101,7 @@ public class ProfileServiceImpl implements ProfileService {
         String contentForSecurityCheck = buildSecurityCheckContent(request);
         if (contentForSecurityCheck != null && !contentForSecurityCheck.isBlank()) {
             Integer checkResult = wxContentSecurityService.checkTextSecurity(contentForSecurityCheck, SecurityScene.PROFILE.getCode(), user.getWxOpenid());
-            if (checkResult == 0) {
-                AssertUtil.isTrue(false, "包含违规内容，请修改后重试");
-            } else if (checkResult == 2) {
-                AssertUtil.isTrue(false, "内容疑似违规，请修改后重试");
-            }
+            AssertUtil.isTrue(checkResult == 1, ResultCode.TEXT_CONTENT_NOT_SAFE);
         }
         
         user = UserEntity.builder()
