@@ -7,7 +7,7 @@ spring:
       password: a8Xk2mN9pL
       discovery:
         server-addr: 49.235.189.33:8848
-        group: dev1
+        group: dev
       config:
         server-addr: 49.235.189.33:8848
   config:
