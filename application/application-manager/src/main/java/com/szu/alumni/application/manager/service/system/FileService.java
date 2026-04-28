@@ -30,4 +30,10 @@ public interface FileService {
      * @param response HTTP响应对象
      */
     void downloadFileByPath(String filePath, HttpServletResponse response) ;
+
+    /**
+     * 删除文件
+     * @param cosKey 文件在COS中的路径
+     */
+    void deleteFile(String cosKey);
 }

@@ -1,6 +1,7 @@
 package com.szu.alumni.application.manager.controller.system;
 
 import com.szu.alumni.application.manager.service.system.FileService;
+import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.Map;
 
 /**
  * Created by IntelliJ IDEA.
@@ -50,6 +52,18 @@ public class FileController {
             @PathVariable String fileKey,
             HttpServletResponse response) {
         fileService.downloadFile(fileKey, response);
+        return Result.success();
+    }
+
+    /**
+     * 删除 cos上的文件
+     * @return
+     */
+    @PostMapping("/delete")
+    @RequirePermission("file:delete")
+    public Result<Void> deleteFile(@RequestBody Map<String,String> body) {
+        String cosKey = body.get("cosKey");
+        fileService.deleteFile(cosKey);
         return Result.success();
     }
 
