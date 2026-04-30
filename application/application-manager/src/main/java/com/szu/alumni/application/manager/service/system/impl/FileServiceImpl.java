@@ -123,4 +123,16 @@ public class FileServiceImpl implements FileService {
             throw new RuntimeException("文件下载失败", e);
         }
     }
+
+    /**
+     * 删除文件
+     *
+     * @param cosKey 文件在COS中的路径
+     * @return 删除结果
+     */
+    @Override
+    public void deleteFile(String cosKey) {
+        log.info("开始删除文件: {}", cosKey);
+        cosService.deleteFile(cosKey);
+    }
 }
