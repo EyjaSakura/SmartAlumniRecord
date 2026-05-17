@@ -35,7 +35,7 @@ public class ScoreLogController {
      * @param request 查询条件
      * @return 分页结果
      */
-    @GetMapping("/page")
+    @PostMapping("/page")
     @Operation(summary = "分页查询积分流水")
     public PageResult<ScoreLogPageResponse> pageScoreLogs(@RequestBody ScoreLogPagesRequest request) {
         return scoreLogService.pageScoreLogs(request);
