@@ -46,7 +46,7 @@ public class ScoreRuleController {
      * @param request 分页查询条件
      * @return 分页结果
      */
-    @GetMapping("/page")
+    @PostMapping("/page")
     @Operation(summary = "获取积分获取配置分页", description = "获取积分获取配置分页")
     public Result<PageResult<ScoreRulePageResponse>> getScoreRulePages(@RequestBody ScoreRulePagesRequest request) {
         return Result.success(scoreRuleService.getScoreRulePages(request));
