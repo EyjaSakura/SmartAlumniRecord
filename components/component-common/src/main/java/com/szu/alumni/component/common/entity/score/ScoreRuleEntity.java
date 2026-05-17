@@ -25,7 +25,7 @@ public class ScoreRuleEntity extends BaseEntity {
     @Schema(description = "行为中文名称", example = "发帖奖励", requiredMode = Schema.RequiredMode.REQUIRED)
     private String actionName;
 
-    @Schema(description = "单次变动积分，正数", example = "10", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "单次变动积分（正数表示加分，负数表示减分，不能为0）", example = "10", requiredMode = Schema.RequiredMode.REQUIRED)
     private Integer score;
 
     @Schema(description = "0 无限制 1 每日一次 2 每日限次 3 终身仅一次", example = "0", allowableValues = {"0", "1", "2", "3"}, requiredMode = Schema.RequiredMode.REQUIRED)

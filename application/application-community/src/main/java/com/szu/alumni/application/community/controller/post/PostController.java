@@ -1,6 +1,7 @@
 package com.szu.alumni.application.community.controller.post;
 
 import com.szu.alumni.application.community.service.post.PostService;
+import com.szu.alumni.component.aop.annotation.ScoreOperation;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.PostPublishAdminRequest;
@@ -66,6 +67,7 @@ public class PostController {
      */
     @PostMapping
     @RequirePermission("post:create")
+    @ScoreOperation("post_publish")
     @Operation(summary = "发布帖子", description = "发布新帖子，支持图文混排")
     public Result<Long> publishPost(@Valid @RequestBody PostPublishRequest request) {
         // 记录日志
@@ -239,6 +241,7 @@ public class PostController {
      */
     @PostMapping("/{postId}/like")
     @RequirePermission("post:like")
+    @ScoreOperation("post_like")
     @Operation(summary = "点赞帖子", description = "对帖子进行点赞")
     public Result<Void> likePost(
             @Parameter(description = "帖子ID", required = true)
@@ -327,6 +330,7 @@ public class PostController {
      */
     @PostMapping("/{postId}/share")
     @RequirePermission("post:share")
+    @ScoreOperation("post_share")
     @Operation(summary = "分享帖子", description = "记录帖子分享行为")
     public Result<Void> sharePost(
             @Parameter(description = "帖子ID", required = true)

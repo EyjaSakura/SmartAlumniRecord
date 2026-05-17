@@ -1,6 +1,7 @@
 package com.szu.alumni.application.community.controller.post;
 
 import com.szu.alumni.application.community.service.post.PostCommentService;
+import com.szu.alumni.component.aop.annotation.ScoreOperation;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.*;
@@ -57,6 +58,7 @@ public class PostCommentController {
      */
     @PostMapping("/publish/comments")
     @RequirePermission("post:comment:publish")
+    @ScoreOperation("post_comment_publish")
     @Operation(summary = "发表一级评论", description = "发表新评论")
     public Result<Long> publishTopComment(@RequestBody TopCommentPublishRequest request) {
         return Result.success(postCommentService.publishTopComment(request));
@@ -69,6 +71,7 @@ public class PostCommentController {
      */
     @PostMapping("/publish/comments/replies")
     @RequirePermission("post:comment:publish")
+    @ScoreOperation("post_comment_publish")
     @Operation(summary = "回复评论", description = "回复某条评论")
     public Result<Long> publishReplyComment(@RequestBody ReplyCommentPublishRequest request) {
         return Result.success(postCommentService.publishReplyComment(request));

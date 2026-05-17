@@ -41,6 +41,14 @@ public class ScoreRuleDaoImpl extends ServiceImpl<ScoreRuleMapper, ScoreRuleEnti
                 .eq(ScoreRuleEntity::getActionCode, actionCode)
                 .one();
     }
+
+    @Override
+    public ScoreRuleEntity getEnabledByActionCode(String actionCode) {
+        return lambdaQuery()
+                .eq(ScoreRuleEntity::getActionCode, actionCode)
+                .eq(ScoreRuleEntity::getStatus, 1)
+                .one();
+    }
     
     @Override
     public List<ScoreRuleEntity> listEnabled() {

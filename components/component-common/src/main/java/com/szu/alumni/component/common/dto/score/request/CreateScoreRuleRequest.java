@@ -33,7 +33,7 @@ public class CreateScoreRuleRequest implements Serializable {
     @NotBlank(message = "行为名称不能为空")
     private String actionName;
 
-    @Schema(description = "单次变动积分，正数", example = "10", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "单次变动积分（正数表示加分，负数表示减分，不能为0）", example = "10", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "积分不能为空")
     private Integer score;
 

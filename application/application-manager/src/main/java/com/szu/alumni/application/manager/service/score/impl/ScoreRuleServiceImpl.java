@@ -62,6 +62,8 @@ public class ScoreRuleServiceImpl implements ScoreRuleService {
     @Override
     @Log(module = "积分规则管理", action = "保存积分规则", description = "保存积分规则")
     public boolean saveScoreRule(CreateScoreRuleRequest request) {
+        // 校验积分规则参数合法性（支持正负分，禁止0分）
+        validateScoreRule(request.getScore(), request.getLimitType(), request.getDailyMaxTimes());
         // 检查行为标识是否已存在
         ScoreRuleEntity existRule = scoreRuleDao.getByActionCode(request.getActionCode());
         AssertUtil.isNull(existRule, "行为标识已存在");
@@ -83,6 +85,9 @@ public class ScoreRuleServiceImpl implements ScoreRuleService {
     @Override
     @Log(module = "积分规则管理", action = "更新积分规则", description = "更新积分规则")
     public boolean updateScoreRule(UpdateScoreRuleRequest request) {
+        // 校验积分规则参数合法性（支持正负分，禁止0分）
+        validateScoreRule(request.getScore(), request.getLimitType(), request.getDailyMaxTimes());
+        // 查询旧规则，确保更新目标存在
         ScoreRuleEntity existRule = scoreRuleDao.getById(request.getId());
         AssertUtil.notNull(existRule, "积分规则不存在");
         
@@ -138,5 +143,21 @@ public class ScoreRuleServiceImpl implements ScoreRuleService {
         response.setCreateTime(entity.getCreateTime());
         response.setUpdateTime(entity.getUpdateTime());
         return response;
+    }
+
+    /**
+     * 校验积分规则核心参数
+     *
+     * @param score 积分值（正数加分，负数减分）
+     * @param limitType 限制类型
+     * @param dailyMaxTimes 每日最大次数
+     */
+    private void validateScoreRule(Integer score, Integer limitType, Integer dailyMaxTimes) {
+        // score 不能为 0，避免出现“无意义规则”
+        AssertUtil.isTrue(score != null && score != 0, "积分值不能为0，正数表示加分，负数表示减分");
+        // limitType=2 时必须配置有效的每日次数
+        if (Integer.valueOf(2).equals(limitType)) {
+            AssertUtil.isTrue(dailyMaxTimes != null && dailyMaxTimes > 0, "每日限次模式下，dailyMaxTimes 必须大于0");
+        }
     }
 }

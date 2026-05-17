@@ -29,6 +29,14 @@ public interface ScoreRuleDao extends IService<ScoreRuleEntity> {
      * @return 积分规则实体
      */
     ScoreRuleEntity getByActionCode(String actionCode);
+
+    /**
+     * 根据行为标识查询启用状态的积分规则
+     *
+     * @param actionCode 行为标识
+     * @return 启用状态的积分规则
+     */
+    ScoreRuleEntity getEnabledByActionCode(String actionCode);
     
     /**
      * 查询所有启用的积分规则

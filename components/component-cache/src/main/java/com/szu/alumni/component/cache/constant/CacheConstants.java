@@ -67,9 +67,19 @@ public class CacheConstants {
      */
     public static final String POST_PROMOTE_LOCK_PREFIX = LOCK_CACHE_PREFIX + "post:promote:";
 
+    /**
+     * 用户积分变更锁前缀（用于积分变更并发控制）
+     */
+    public static final String SCORE_USER_LOCK_PREFIX = LOCK_CACHE_PREFIX + "score:user:";
+
 
     // =====================================业务缓存键=========================================
     public static final String USER_PERMISSION_STRING_KEY = USER_CACHE_PREFIX + "permission:";
+
+    /**
+     * 用户积分每日限次计数前缀
+     */
+    public static final String SCORE_LIMIT_DAILY_PREFIX = CACHE_PREFIX + "score:limit:";
 
     /**
      * 帖子点赞相关键前缀
@@ -439,6 +449,28 @@ public class CacheConstants {
      */
     public static String getPostPromoteLockKey(Long postId, String operation) {
         return POST_PROMOTE_LOCK_PREFIX + operation + postId;
+    }
+
+    /**
+     * 生成用户积分并发锁键
+     *
+     * @param userId 用户ID
+     * @return 锁键
+     */
+    public static String getScoreUserLockKey(Long userId) {
+        return SCORE_USER_LOCK_PREFIX + userId;
+    }
+
+    /**
+     * 生成用户积分每日限次计数键
+     *
+     * @param userId 用户ID
+     * @param actionCode 行为标识
+     * @param dateKey 日期键（yyyyMMdd）
+     * @return 限次计数键
+     */
+    public static String getScoreDailyLimitKey(Long userId, String actionCode, String dateKey) {
+        return SCORE_LIMIT_DAILY_PREFIX + userId + ":" + actionCode + ":" + dateKey;
     }
 
     /**

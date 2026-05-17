@@ -9,10 +9,7 @@ import com.szu.alumni.component.repository.dao.score.ScoreLogDao;
 import com.szu.alumni.component.repository.mapper.ScoreLogMapper;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.List;
 
 /**
  * 积分流水表的数据库访问接口实现
@@ -39,5 +36,23 @@ public class ScoreLogDaoImpl extends ServiceImpl<ScoreLogMapper, ScoreLogEntity>
                         ScoreLogEntity::getCreateTime, request.getStartTime(), request.getEndTime())
                 .orderByDesc(ScoreLogEntity::getCreateTime)
                 .page(new Page<>(request.getCurrent(), request.getSize()));
+    }
+
+    @Override
+    public long countByUserActionAndTimeRange(Long userId, String actionCode, LocalDateTime start, LocalDateTime end) {
+        return lambdaQuery()
+                .eq(ScoreLogEntity::getUserId, userId)
+                .eq(ScoreLogEntity::getActionCode, actionCode)
+                .ge(ScoreLogEntity::getCreateTime, start)
+                .le(ScoreLogEntity::getCreateTime, end)
+                .count();
+    }
+
+    @Override
+    public long countByUserAndAction(Long userId, String actionCode) {
+        return lambdaQuery()
+                .eq(ScoreLogEntity::getUserId, userId)
+                .eq(ScoreLogEntity::getActionCode, actionCode)
+                .count();
     }
 }
