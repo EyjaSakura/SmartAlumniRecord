@@ -3,6 +3,7 @@ package com.szu.alumni.application.auth.service.impl;
 import cn.hutool.crypto.digest.DigestUtil;
 import com.szu.alumni.application.auth.service.AuthService;
 import com.szu.alumni.application.auth.service.PermissionService;
+import com.szu.alumni.component.auth.service.score.ScoreRuntimeService;
 import com.szu.alumni.component.auth.service.TokenService;
 import com.szu.alumni.component.cache.constant.CacheConstants;
 import com.szu.alumni.component.cache.template.RedissonLockTemplate;
@@ -15,7 +16,6 @@ import com.szu.alumni.component.common.entity.relation.UserRoleEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.enums.StatusEnum;
 import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
-import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.component.wx.model.WxJscode2SessionResult;
 import com.szu.alumni.component.wx.service.WxService;
@@ -46,8 +46,12 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
+    /**
+     * 注册积分规则 actionCode（与积分规则管理配置保持一致）
+     */
+    private static final String REGISTER_SCORE_ACTION_CODE = "register";
+
     private final UserDao userDao;
-    private final RoleDao roleDao;
     private final UserRoleDao userRoleDao;
     private final JwtUtil jwtUtil;
     private final RedissonLockTemplate redissonLockTemplate;
@@ -56,6 +60,7 @@ public class AuthServiceImpl implements AuthService {
     private final PermissionService permissionService;
     private final WxService wxService;
     private final TokenService tokenService;
+    private final ScoreRuntimeService scoreRuntimeService;
 
 
     /**
@@ -192,6 +197,9 @@ public class AuthServiceImpl implements AuthService {
         AssertUtil.isTrue(Boolean.TRUE.equals(success), ResultCode.USER_ALREADY_EXISTS);
         log.info("用户注册成功：username={}", username);
 
+        // 注册成功后直接在业务代码中发放注册积分（不走AOP切面）
+        grantRegisterScore(user);
+
         return Boolean.TRUE;
     }
 
@@ -224,6 +232,28 @@ public class AuthServiceImpl implements AuthService {
         
         // 返回保存结果
         return saveUser && saveUserRole;
+    }
+
+    /**
+     * 发放注册积分
+     * 说明：注册积分直接在注册流程中调用，不依赖 @ScoreOperation 切面。
+     *
+     * @param user 注册成功的用户
+     */
+    private void grantRegisterScore(UserEntity user) {
+        try {
+            // 根据 actionCode 查询启用状态的注册积分规则
+            var registerRule = scoreRuntimeService.getEnabledRule(REGISTER_SCORE_ACTION_CODE);
+            if (registerRule == null) {
+                log.info("未配置启用的注册积分规则，跳过发放: userId={}", user.getId());
+                return;
+            }
+            // 调用积分运行时服务执行注册积分变更
+            scoreRuntimeService.applyScoreChange(user.getId(), registerRule, 0L, "用户注册奖励积分");
+        } catch (Exception e) {
+            // 积分发放失败不影响注册主流程，只记录错误日志便于排查
+            log.error("注册积分发放失败: userId={}, username={}", user.getId(), user.getUsername(), e);
+        }
     }
 
 
