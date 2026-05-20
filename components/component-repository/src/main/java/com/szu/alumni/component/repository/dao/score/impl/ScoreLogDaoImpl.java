@@ -10,6 +10,7 @@ import com.szu.alumni.component.repository.mapper.ScoreLogMapper;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 积分流水表的数据库访问接口实现
@@ -26,7 +27,27 @@ public class ScoreLogDaoImpl extends ServiceImpl<ScoreLogMapper, ScoreLogEntity>
      * @return 分页结果
      */
     @Override
-    public Page<ScoreLogEntity> pageScoreLogs(ScoreLogPagesRequest request,Long userId) {
+    public Page<ScoreLogEntity> pageScoreLogs(ScoreLogPagesRequest request, List<Long> userIds) {
+        return lambdaQuery()
+                .in(userIds != null && !userIds.isEmpty(),ScoreLogEntity::getUserId, userIds)
+                .eq(request.getActionCode() != null && StrUtil.isNotBlank(request.getActionCode()),
+                        ScoreLogEntity::getActionCode, request.getActionCode())
+                .eq(request.getLogType() != null, ScoreLogEntity::getLogType, request.getLogType())
+                .between(request.getStartTime() != null && request.getEndTime() != null,
+                        ScoreLogEntity::getCreateTime, request.getStartTime(), request.getEndTime())
+                .orderByDesc(ScoreLogEntity::getCreateTime)
+                .page(new Page<>(request.getCurrent(), request.getSize()));
+    }
+
+    /**
+     * 分页查询个人积分流水（用户）
+     *
+     * @param request 积分流水查询参数
+     * @param userId
+     * @return 分页结果
+     */
+    @Override
+    public Page<ScoreLogEntity> pageUserScoreLogs(ScoreLogPagesRequest request, Long userId) {
         return lambdaQuery()
                 .eq(userId != null, ScoreLogEntity::getUserId, userId)
                 .eq(request.getActionCode() != null && StrUtil.isNotBlank(request.getActionCode()),

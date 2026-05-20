@@ -1,5 +1,6 @@
 package com.szu.alumni.application.auth.service;
 
+import com.szu.alumni.component.common.dto.user.request.CreatePublishPostUserRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
 import com.szu.alumni.component.common.dto.user.response.PublishPostUserInfoResponse;
@@ -40,4 +41,10 @@ public interface UserService {
      * @return 用户列表
      */
     List<PublishPostUserInfoResponse> getPublishPostUser();
+
+    /**
+     * 创建后台发帖用户
+     * @return 创建的用户列表
+     */
+    PublishPostUserInfoResponse createPublishPostUser(CreatePublishPostUserRequest request);
 }

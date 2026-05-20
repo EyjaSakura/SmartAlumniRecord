@@ -42,7 +42,7 @@ public class AuthRequestDaoImpl extends ServiceImpl<AuthRequestMapper, AuthReque
     @Override
     public Page<AuthRequestEntity> getAuthRequestsPage(QueryIdentityRequestDto dto) {
         return lambdaQuery()
-                .eq(dto.getUserId()!= null,AuthRequestEntity::getUserId, dto.getUserId())
+                .in(dto.getUserIds() != null && !dto.getUserIds().isEmpty(), AuthRequestEntity::getUserId, dto.getUserIds())
                 .eq(StrUtil.isNotBlank(dto.getStatus()), AuthRequestEntity::getStatus, dto.getStatus())
                 .eq(dto.getIdentity() != null, AuthRequestEntity::getIdentity, dto.getIdentity())
                 .orderByDesc(AuthRequestEntity::getCreateTime)

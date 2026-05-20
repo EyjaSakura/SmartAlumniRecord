@@ -30,6 +30,12 @@ public class ScoreLogPageResponse implements Serializable {
     @Schema(description = "用户 ID", example = "1")
     private Long userId;
 
+    @Schema(description = "真实姓名", example = "张三")
+    private String realName;
+
+    @Schema(description = "手机号", example = "13800138000")
+    private String phone;
+
     @Schema(description = "关联行为标识", example = "post")
     private String actionCode;
 
