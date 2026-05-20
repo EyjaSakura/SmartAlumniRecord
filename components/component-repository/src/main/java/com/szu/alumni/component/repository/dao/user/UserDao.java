@@ -56,7 +56,15 @@ public interface UserDao extends IService<UserEntity> {
      * @param realName 真实姓名
      * @return 用户实体
      */
-    UserEntity getOneByRealName(String realName);
+    List<UserEntity> getListByRealName(String realName);
+
+    /**
+     * 根据真实姓名 或 手机号 查询用户
+     * @param realName 真实姓名
+     * @param phone 手机号
+     * @return 用户实体
+     */
+    List<UserEntity> getListByRealNameOrPhone(String realName, String phone);
 
     /**
      * 根据用户ids批量查询用户核心数据

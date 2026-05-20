@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * Created by IntelliJ IDEA.
  *
@@ -25,7 +27,7 @@ public class QueryIdentityRequestDto {
     private Integer size;
 
     @Schema(description = "用户id")
-    private Long userId;
+    private List<Long> userIds;
 
     @Schema(description = "认证身份 1-学生，2-教师，3-校友",
             example = "1",

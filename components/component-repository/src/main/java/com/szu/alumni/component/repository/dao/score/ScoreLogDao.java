@@ -6,6 +6,7 @@ import com.szu.alumni.component.common.dto.score.request.ScoreLogPagesRequest;
 import com.szu.alumni.component.common.entity.score.ScoreLogEntity;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 积分流水表的数据库访问接口
@@ -20,7 +21,15 @@ public interface ScoreLogDao extends IService<ScoreLogEntity> {
      * @param request 查询条件
      * @return 分页结果
      */
-    Page<ScoreLogEntity> pageScoreLogs(ScoreLogPagesRequest request,Long userId);
+    Page<ScoreLogEntity> pageScoreLogs(ScoreLogPagesRequest request, List<Long> userIds);
+
+    /**
+     * 分页查询个人积分流水（用户）
+     *
+     * @param request 积分流水查询参数
+     * @return 分页结果
+     */
+    Page<ScoreLogEntity> pageUserScoreLogs (ScoreLogPagesRequest request, Long userId);
 
     /**
      * 统计用户在指定时间范围内的指定行为积分流水数量

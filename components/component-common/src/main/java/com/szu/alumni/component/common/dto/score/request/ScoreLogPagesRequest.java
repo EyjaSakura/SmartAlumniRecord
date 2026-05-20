@@ -28,8 +28,14 @@ public class ScoreLogPagesRequest implements Serializable {
     @Schema(description = "每页大小", example = "10")
     private Integer size;
 
+    @Schema(description = "用户ID 第一优先级 从用户积分明细跳转使用", example = "1")
+    private Long userId;
+
     @Schema(description = "真实姓名", example = "张三")
     private String realName;
+
+    @Schema(description = "手机号", example = "13800138000")
+    private String phone;
 
     @Schema(description = "行为标识", example = "post")
     private String actionCode;

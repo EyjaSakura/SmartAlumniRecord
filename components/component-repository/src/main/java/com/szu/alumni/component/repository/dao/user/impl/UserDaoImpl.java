@@ -70,16 +70,35 @@ public class UserDaoImpl extends ServiceImpl<UserMapper, UserEntity> implements 
      * @return 用户实体 id + 真实姓名
      */
     @Override
-    public UserEntity getOneByRealName(String realName) {
+    public List<UserEntity> getListByRealName(String realName) {
         return lambdaQuery()
                 .select(UserEntity::getId,UserEntity::getRealName)
-                .eq(UserEntity::getRealName, realName).one();
+                .eq(UserEntity::getRealName, realName).list();
+    }
+
+    /**
+     * 根据真实姓名 或 手机号 查询用户
+     *
+     * @param realName 真实姓名
+     * @param phone    手机号
+     * @return 用户实体
+     */
+    @Override
+    public List<UserEntity> getListByRealNameOrPhone(String realName, String phone) {
+        if (StrUtil.isBlank(realName) && StrUtil.isBlank(phone)) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .select(UserEntity::getId, UserEntity::getRealName, UserEntity::getPhone)
+                .eq(StrUtil.isNotBlank(realName), UserEntity::getRealName, realName)
+                .eq(StrUtil.isNotBlank(phone), UserEntity::getPhone, phone)
+                .list();
     }
 
     @Override
     public List<UserEntity> getListByIds(List<Long> ids) {
         return lambdaQuery()
-                .select(UserEntity::getId, UserEntity::getUserType, UserEntity::getRealName,UserEntity::getNickname, UserEntity::getAvatar)
+                .select(UserEntity::getId, UserEntity::getUserType, UserEntity::getRealName,UserEntity::getPhone,UserEntity::getNickname, UserEntity::getAvatar)
                 .in(UserEntity::getId, ids)
                 .list();
     }

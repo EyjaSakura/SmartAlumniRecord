@@ -7,9 +7,8 @@ import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.common.constant.SystemConstants;
 import com.szu.alumni.component.common.constant.UserTypeConstant;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
-import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
 import com.szu.alumni.component.common.dto.location.response.MyLocationResponse;
-import com.szu.alumni.component.common.dto.role.response.RoleResponse;
+import com.szu.alumni.component.common.dto.user.request.CreatePublishPostUserRequest;
 import com.szu.alumni.component.common.dto.user.request.UserPagesRequest;
 import com.szu.alumni.component.common.dto.user.response.NoAdminUserPageResponse;
 import com.szu.alumni.component.common.dto.user.response.PublishPostUserInfoResponse;
@@ -20,7 +19,6 @@ import com.szu.alumni.component.feign.client.community.LocationClient;
 import com.szu.alumni.component.feign.client.manager.AlumniClient;
 import com.szu.alumni.component.repository.dao.relation.UserAlumniDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
-import com.szu.alumni.framework.base.response.Result;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -149,6 +147,48 @@ public class UserServiceImpl implements UserService {
                 .nickname(user.getNickname())
                 .avatar(user.getAvatar())
                 .build()).toList();
+    }
+
+    /**
+     * 创建后台发帖用户
+     *
+     * @param request 创建请求
+     * @return 创建的用户信息
+     */
+    @Override
+    @Log(module = "用户管理", action = "创建后台发帖用户", description = "创建后台发帖用户")
+    public PublishPostUserInfoResponse createPublishPostUser(CreatePublishPostUserRequest request) {
+        // 默认密码
+        String defaultPassword = SystemConstants.DEFAULT_RESET_PASSWORD;
+        String encodedPassword = DigestUtil.bcrypt(defaultPassword);
+        
+        // 生成随机用户名
+        String username = "post_user_" + System.currentTimeMillis();
+        
+        // 构建用户实体
+        UserEntity user = UserEntity.builder()
+                .username(username)
+                .password(encodedPassword)
+                .nickname(request.getNickname())
+                .avatar(request.getAvatar())
+                .bio(request.getBio())
+                .userType(UserTypeConstant.BACKGROUND_POST_USER.getValue())
+                .status(1)
+                .gender(0)
+                .build();
+        
+        // 保存用户
+        boolean saved = userDao.save(user);
+        AssertUtil.isTrue(saved, "用户创建失败");
+        
+        log.info("创建后台发帖用户成功：{}", username);
+        
+        // 返回用户信息
+        return PublishPostUserInfoResponse.builder()
+                .id(user.getId())
+                .nickname(request.getNickname())
+                .avatar(request.getAvatar())
+                .build();
     }
 
     /**

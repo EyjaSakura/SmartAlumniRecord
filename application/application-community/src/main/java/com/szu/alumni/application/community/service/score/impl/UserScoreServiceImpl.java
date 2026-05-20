@@ -82,7 +82,7 @@ public class UserScoreServiceImpl implements UserScoreService {
         scoreLogPagesRequest.setEndTime(request.getEndTime());
 
         // 调用DAO分页查询当前用户积分流水
-        Page<ScoreLogEntity> page = scoreLogDao.pageScoreLogs(scoreLogPagesRequest, currentUserId);
+        Page<ScoreLogEntity> page = scoreLogDao.pageUserScoreLogs(scoreLogPagesRequest, currentUserId);
         // 将实体列表转换为响应DTO列表
         List<ScoreLogPageResponse> records = page.getRecords().stream()
                 .map(this::toScoreLogPageResponse)

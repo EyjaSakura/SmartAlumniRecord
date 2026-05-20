@@ -1,10 +1,14 @@
 package com.szu.alumni.component.repository.dao.score.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.szu.alumni.component.common.dto.score.request.UserScorePagesRequest;
 import com.szu.alumni.component.common.entity.score.UserScoreEntity;
 import com.szu.alumni.component.repository.dao.score.UserScoreDao;
 import com.szu.alumni.component.repository.mapper.UserScoreMapper;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * 用户积分表的数据库访问接口实现
@@ -38,5 +42,31 @@ public class UserScoreDaoImpl extends ServiceImpl<UserScoreMapper, UserScoreEnti
         save(initAccount);
         // 再查一次，兼容并发下唯一索引冲突后的读取
         return getByUserId(userId);
+    }
+
+    /**
+     * 分页查询用户积分
+     *
+     * @param request 查询条件
+     * @return 分页结果
+     */
+    @Override
+    public Page<UserScoreEntity> getPages(UserScorePagesRequest request, List<Long> userIds) {
+        return lambdaQuery()
+                .in(userIds != null && !userIds.isEmpty(),UserScoreEntity::getUserId, userIds)
+                .page(Page.of(request.getCurrent(), request.getSize()));
+    }
+
+    /**
+     * 根据用户ID列表批量查询用户积分
+     *
+     * @param userIds 用户ID列表
+     * @return 用户积分列表
+     */
+    @Override
+    public List<UserScoreEntity> listByUserIds(List<Long> userIds) {
+        return  lambdaQuery()
+                .in(UserScoreEntity::getUserId, userIds)
+                .list();
     }
 }

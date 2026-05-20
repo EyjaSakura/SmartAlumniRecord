@@ -153,19 +153,19 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
      */
     @Override
     public PageResult<AuthRequestPageResponse> getIdentityAuthRequestsPage(AuthRequestsPageRequest request) {
-        Long userId = null;
+        List<Long> listId = null;
         // 1. 根据姓名查询userId（原有逻辑）
         if (StrUtil.isNotBlank(request.getName())) {
-            UserEntity user = userDao.getOneByRealName(request.getName());
-            if (user != null) {
-                userId = user.getId();
+            List<UserEntity> listByRealName = userDao.getListByRealName(request.getName());
+            if (!listByRealName.isEmpty()) {
+                listId = listByRealName.stream().map(UserEntity::getId).toList();
             }
         }
 
         // 2. 构建查询DTO并分页查询认证请求
         QueryIdentityRequestDto dto = QueryIdentityRequestDto
                 .builder()
-                .userId(userId)
+                .userIds(listId)
                 .status(request.getStatus())
                 .identity(request.getIdentity())
                 .current(request.getCurrent())
