@@ -2,10 +2,12 @@ package com.szu.alumni.application.auth.controller;
 
 import com.szu.alumni.application.auth.service.ProfileService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
+import com.szu.alumni.component.aop.annotation.ScoreOperation;
 import com.szu.alumni.component.common.dto.profile.request.UpdateProfileRequest;
 import com.szu.alumni.component.common.dto.profile.response.ProfileResponse;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.Result;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

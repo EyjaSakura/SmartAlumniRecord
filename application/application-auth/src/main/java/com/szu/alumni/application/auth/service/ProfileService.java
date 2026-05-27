@@ -31,4 +31,9 @@ public interface ProfileService {
      * @return 提交结果
      */
     Boolean updateAvatar(String avatar);
+
+    /**
+     * 公司信息完善积分获取
+     */
+    void companyInfoCompleteScore();
 }
