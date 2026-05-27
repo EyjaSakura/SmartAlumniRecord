@@ -1,6 +1,7 @@
 package com.szu.alumni.application.community.controller.location;
 
 import com.szu.alumni.application.community.service.location.LocationService;
+import com.szu.alumni.component.aop.annotation.ScoreOperation;
 import com.szu.alumni.component.common.dto.location.request.LocationUpdateRequest;
 import com.szu.alumni.component.common.dto.location.request.NearbyAlumniRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
@@ -41,6 +42,7 @@ public class LocationController {
      */
     @PutMapping("/update")
     @RequireLogin
+    @ScoreOperation("location_complete")
     @Operation(summary = "更新用户位置", description = "更新当前用户的地理位置信息，如果未添加位置则返回错误")
     public Result<Void> updateLocation(@Valid @RequestBody LocationUpdateRequest request) {
         log.info("更新位置请求：lng={}, lat={}, city={}", 

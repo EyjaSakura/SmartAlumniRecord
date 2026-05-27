@@ -19,6 +19,7 @@ import com.szu.alumni.component.feign.client.community.LocationClient;
 import com.szu.alumni.component.feign.client.manager.AlumniClient;
 import com.szu.alumni.component.repository.dao.relation.UserAlumniDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
+import com.szu.alumni.framework.base.exception.BaseException;
 import com.szu.alumni.framework.base.util.AssertUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -197,8 +198,21 @@ public class UserServiceImpl implements UserService {
      * @return 用户信息响应
      */
     public UserInfoResponse entityToUserInfoResponse(UserEntity user) {
-        // 查询地理位置信息
-        MyLocationResponse myLocation = locationClient.getMyLocation().isSuccess()? locationClient.getMyLocation().getData() : new MyLocationResponse();
+        // 查询地理位置信息（带容错处理）
+        MyLocationResponse myLocation = new MyLocationResponse();
+        try {
+            var result = locationClient.getMyLocation();
+            if (result != null && result.isSuccess()) {
+                myLocation = result.getData();
+            } else {
+                log.warn("获取地理位置信息失败，userId: {}, 原因：{}", user.getId(),
+                        result != null ? result.getMessage() : "unknown error");
+            }
+        } catch (BaseException e) {
+            log.error("地理位置服务不可用，userId: {}, 错误：{}", user.getId(), e.getMessage(), e);
+        } catch (Exception e) {
+            log.error("获取地理位置信息异常，userId: {}", user.getId(), e.getMessage(), e);
+        }
         return UserInfoResponse.builder()
                 .id(user.getId())
                 .username(user.getUsername())

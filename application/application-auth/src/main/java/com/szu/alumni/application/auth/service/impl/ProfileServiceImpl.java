@@ -3,6 +3,7 @@ package com.szu.alumni.application.auth.service.impl;
 import cn.hutool.Hutool;
 import com.szu.alumni.application.auth.service.ProfileService;
 import com.szu.alumni.application.auth.service.UserService;
+import com.szu.alumni.component.aop.annotation.ScoreOperation;
 import com.szu.alumni.component.common.dto.alumni.response.AlumniPageResponse;
 import com.szu.alumni.component.common.dto.company.request.CreateCompanyInfoRequest;
 import com.szu.alumni.component.common.dto.location.response.AlumniLocationResponse;
@@ -26,15 +27,23 @@ import com.szu.alumni.component.wx.model.MediaType;
 import com.szu.alumni.component.wx.model.SecurityScene;
 import com.szu.alumni.component.wx.service.WxContentSecurityService;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
+import com.szu.alumni.framework.base.exception.BaseException;
 import com.szu.alumni.framework.base.exception.BusinessException;
 import com.szu.alumni.framework.base.response.Result;
 import com.szu.alumni.framework.base.response.ResultCode;
 import com.szu.alumni.framework.base.util.AssertUtil;
+import feign.FeignException;
+import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -43,6 +52,7 @@ import java.util.List;
  * @Author : Zys
  * @create 2025/12/3 19:22
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProfileServiceImpl implements ProfileService {
@@ -56,6 +66,11 @@ public class ProfileServiceImpl implements ProfileService {
     private final AlumniClient alumniClient;
     private final LocationClient locationClient;
     private final CompanyInfoClient companyInfoClient;
+
+    // 添加自注入
+    @Lazy
+    @Resource
+    private ProfileService self;  // 注入的是代理对象
 
 
     /**
@@ -71,7 +86,21 @@ public class ProfileServiceImpl implements ProfileService {
 
         List<AlumniPageResponse> alumniList = new ArrayList<>();
         if (alumniIds != null && !alumniIds.isEmpty()){
-            alumniList = alumniClient.getAlumniListByIds(alumniIds).getData();
+            try {
+                Result<List<AlumniPageResponse>> result = alumniClient.getAlumniListByIds(alumniIds);
+                if (result != null && result.isSuccess()) {
+                    alumniList = result.getData();
+                } else {
+                    log.warn("获取校友信息失败，userId: {}, alumniIds: {}, 原因：{}", userId, alumniIds, 
+                             result != null ? result.getMessage() : "unknown error");
+                }
+            } catch (BaseException e) {
+                log.error("校友服务不可用，userId: {}, alumniIds: {}, 错误：{}", userId, alumniIds, e.getMessage(), e);
+                alumniList = Collections.emptyList();
+            } catch (Exception e) {
+                log.error("获取校友信息异常，userId: {}, alumniIds: {},错误：{}", userId, alumniIds, e.getMessage(), e);
+                alumniList = Collections.emptyList();
+            }
         }
         // 获取头像审核情况
         UserAvatarAuditEntity userAvatarAudit = userAvatarAuditDao.getByUserId(userId);
@@ -128,10 +157,17 @@ public class ProfileServiceImpl implements ProfileService {
         // 添加公司信息
         if (request.getCompanyName() != null){
             companyInfoClient.addCompanyInfo(new CreateCompanyInfoRequest(request.getCompanyName()));
+            self.companyInfoCompleteScore();
         }
         return true;
     }
-    
+
+    /**
+     * 公司信息完善积分获取
+     */
+    @ScoreOperation("company_complete")
+    public void companyInfoCompleteScore(){}
+
     /**
      * 验证邮箱格式
      */
