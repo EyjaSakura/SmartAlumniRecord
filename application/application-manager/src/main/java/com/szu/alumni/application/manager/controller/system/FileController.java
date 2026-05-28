@@ -2,6 +2,7 @@ package com.szu.alumni.application.manager.controller.system;
 
 import com.szu.alumni.application.manager.service.system.FileService;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
+import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -33,11 +34,16 @@ public class FileController {
     /**
      * 上传文件通用接口
      * @param file 文件
+     * @param fileKey 文件 key（可选）
      * @return 文件路径
      */
     @PostMapping("/upload")
-    @Operation(summary = "上传文件", description = "上传文件 普通上传不带key 带key上传用于后续指定获取")
-    public Result<String> testUpload(MultipartFile file, @RequestParam (required = false) String fileKey) {
+    @Operation(summary = "上传文件", description = "上传文件 普通上传不带 key 带 key 上传用于后续指定获取")
+    public Result<String> uploadFile(
+            @Schema(description = "上传的文件", requiredMode = Schema.RequiredMode.REQUIRED) 
+            @RequestParam("file") MultipartFile file, 
+            @Schema(description = "文件 key（可选）") 
+            @RequestParam (required = false) String fileKey) {
         return Result.success(fileService.uploadFile(file, fileKey));
     }
 
