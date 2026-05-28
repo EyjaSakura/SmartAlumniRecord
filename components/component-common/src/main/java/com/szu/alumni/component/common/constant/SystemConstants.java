@@ -61,6 +61,6 @@ public class SystemConstants {
     /**
      * 默认重置密码
      */
-    public static final String DEFAULT_RESET_PASSWORD = "123456";
+    public static final String DEFAULT_RESET_PASSWORD = "I3=iv@XHmx";
 }
 
