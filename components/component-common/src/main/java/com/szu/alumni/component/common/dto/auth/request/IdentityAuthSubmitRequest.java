@@ -26,6 +26,9 @@ public class IdentityAuthSubmitRequest {
     @NotNull
     private Integer identity;
 
+    @Schema(description = "邀请码,可选", example = "INVITE1234567890")
+    private String inviteCode;
+
     @Schema(description = "上传的认证信息（各种图片，以列表形式存储url）")
     private List<String> info;
 }
