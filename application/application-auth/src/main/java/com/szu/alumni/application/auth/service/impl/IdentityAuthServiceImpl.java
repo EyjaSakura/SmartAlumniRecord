@@ -342,6 +342,8 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
             inviteRecordDao.save(inviteRecord);
 
             memberDao.increaseInviteNum(inviterId);
+
+            updateMemberLevel(inviterId);
         }
 
         MemberEntity member = memberDao.getOneByUserId(userId);
@@ -382,5 +384,34 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
             code = "INV" + RandomUtil.randomString(13);
         } while (memberDao.getOneByInviteCode(code) != null);
         return code;
+    }
+
+    private void updateMemberLevel(Long userId) {
+        MemberEntity member = memberDao.getOneByUserId(userId);
+        if (member == null) {
+            return;
+        }
+
+        int inviteNum = member.getInviteNum();
+        int newLevel = calculateMemberLevel(inviteNum);
+
+        if (newLevel != member.getMemberLevel()) {
+            member.setMemberLevel(newLevel);
+            memberDao.updateById(member);
+            log.info("用户{}邀请人数{}，会员等级从{}升级到{}", userId, inviteNum, member.getMemberLevel(), newLevel);
+        }
+    }
+
+    private int calculateMemberLevel(int inviteNum) {
+        if (inviteNum >= 20) {
+            return 20;
+        } else if (inviteNum >= 10) {
+            return 10;
+        } else if (inviteNum >= 5) {
+            return 5;
+        } else if (inviteNum >= 3) {
+            return 3;
+        }
+        return 0;
     }
 }
