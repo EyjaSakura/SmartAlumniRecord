@@ -1,5 +1,6 @@
 package com.szu.alumni.application.auth.service.impl;
 
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -20,10 +21,14 @@ import com.szu.alumni.component.common.dto.auth.response.IdentityAuthResponse;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.entity.auth.AuthRequestEntity;
 import com.szu.alumni.component.common.entity.auth.UserAuthEntity;
+import com.szu.alumni.component.common.entity.member.InviteRecordEntity;
+import com.szu.alumni.component.common.entity.member.MemberEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.enums.RoleEnum;
 import com.szu.alumni.component.repository.dao.auth.AuthRequestDao;
 import com.szu.alumni.component.repository.dao.auth.UserAuthDao;
+import com.szu.alumni.component.repository.dao.member.InviteRecordDao;
+import com.szu.alumni.component.repository.dao.member.MemberDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.framework.auth.context.UserContextHolder;
 import com.szu.alumni.framework.base.util.AssertUtil;
@@ -52,6 +57,8 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
     private final AuthRequestDao authRequestDao;
     private final TokenService tokenService;
     private final UserRoleService userRoleService;
+    private final MemberDao memberDao;
+    private final InviteRecordDao inviteRecordDao;
 
     /**
      * 获取用户认证状态
@@ -126,6 +133,11 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
         // 认证次数校验
         AssertUtil.isTrue(userAuth.getAttemptCount() + 1 <= userAuth.getMaxAttempts(),"认证请求次数已超过最大限制 请联系客服");
 
+        // 校验邀请码（如果提供）
+        if (StrUtil.isNotBlank(request.getInviteCode())) {
+            validateInviteCode(request.getInviteCode(), userId);
+        }
+
         // 认证请求保存
         AuthRequestEntity authRequest = AuthRequestEntity
                 .builder()
@@ -133,6 +145,7 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
                 .status(UserAuthStatus.PENDING.getCode())
                 .identity(request.getIdentity())
                 .info(request.getInfo())
+                .inviteCode(request.getInviteCode())
                 .build();
         AssertUtil.isTrue(authRequestDao.save(authRequest),"认证请求提交失败");
 
@@ -265,6 +278,8 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
             AssertUtil.isTrue(userDao.updateIdentity(userId, authRequest.getIdentity()), "更新用户身份失败");
             // 赋予角色
             AssertUtil.isTrue(userRoleService.assignRole(userId, convertIdentityToRole(authRequest.getIdentity())), "赋予角色失败");
+            // 处理邀请关系
+            handleInviteRelationship(authRequest);
         }
         // 登录态重置
         tokenService.forceLogout(userId);
@@ -291,5 +306,81 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
         }else{
             return RoleEnum.ALUMNI.getRoleCode();
         }
+    }
+
+    private void validateInviteCode(String inviteCode, Long userId) {
+        com.szu.alumni.component.common.entity.member.MemberEntity inviterMember = memberDao.getOneByInviteCode(inviteCode);
+        AssertUtil.notNull(inviterMember, "邀请码不存在");
+        AssertUtil.isTrue(!inviterMember.getUserId().equals(userId), "不能使用自己的邀请码");
+    }
+
+    private void handleInviteRelationship(AuthRequestEntity authRequest) {
+        Long userId = authRequest.getUserId();
+        String inviteCode = authRequest.getInviteCode();
+
+        if (StrUtil.isBlank(inviteCode)) {
+            createMemberWithoutInviter(userId);
+            return;
+        }
+
+        MemberEntity inviterMember = memberDao.getOneByInviteCode(inviteCode);
+        if (inviterMember == null) {
+            createMemberWithoutInviter(userId);
+            return;
+        }
+
+        Long inviterId = inviterMember.getUserId();
+
+        boolean hasInviteRecord = inviteRecordDao.existsByInviteeUserId(userId);
+        if (!hasInviteRecord) {
+            InviteRecordEntity inviteRecord = com.szu.alumni.component.common.entity.member.InviteRecordEntity
+                    .builder()
+                    .inviterUserId(inviterId)
+                    .inviteeUserId(userId)
+                    .useInviteCode(inviteCode)
+                    .build();
+            inviteRecordDao.save(inviteRecord);
+
+            memberDao.increaseInviteNum(inviterId);
+        }
+
+        MemberEntity member = memberDao.getOneByUserId(userId);
+        if (member == null) {
+            member = MemberEntity
+                    .builder()
+                    .userId(userId)
+                    .inviteCode(generateInviteCode())
+                    .inviterId(inviterId)
+                    .inviteNum(0)
+                    .memberLevel(0)
+                    .build();
+            memberDao.save(member);
+        } else if (member.getInviterId() == null || member.getInviterId() == 0) {
+            member.setInviterId(inviterId);
+            memberDao.updateById(member);
+        }
+    }
+
+    private void createMemberWithoutInviter(Long userId) {
+        MemberEntity member = memberDao.getOneByUserId(userId);
+        if (member == null) {
+            member = com.szu.alumni.component.common.entity.member.MemberEntity
+                    .builder()
+                    .userId(userId)
+                    .inviteCode(generateInviteCode())
+                    .inviterId(0L)
+                    .inviteNum(0)
+                    .memberLevel(0)
+                    .build();
+            memberDao.save(member);
+        }
+    }
+
+    private String generateInviteCode() {
+        String code;
+        do {
+            code = "INV" + RandomUtil.randomString(13);
+        } while (memberDao.getOneByInviteCode(code) != null);
+        return code;
     }
 }

@@ -40,6 +40,9 @@ public class AuthRequestEntity extends BaseEntity {
     @TableField(value = "info", typeHandler = StringListTypeHandler.class)
     private List<String> info;
 
+    @Schema(description = "邀请码（可选）")
+    private String inviteCode;
+
     @Schema(description = "审核管理员ID")
     private Long reviewerId;
 
