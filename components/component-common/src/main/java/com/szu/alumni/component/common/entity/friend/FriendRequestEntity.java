@@ -34,6 +34,6 @@ public class FriendRequestEntity extends BaseEntity {
     @Schema(description = "请求消息")
     private String message;
 
-    @Schema(description = "请求状态('PENDING' - 待处理,'ACCEPTED' - 已接受,'REJECTED' - 已拒绝,'EXPIRED' - 已过期)")
+    @Schema(description = "请求状态('PENDING' - 待处理,'ACCEPTED' - 已接受,'REJECTED' - 已拒绝,'EXPIRED' - 已过期,'CANCELLED' - 已撤销)")
     private String requestStatus;
 }

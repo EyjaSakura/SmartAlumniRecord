@@ -35,10 +35,16 @@ public class FriendRequestResponse {
     @Schema(description = "接收方ID")
     private Long receiverId;
 
+    @Schema(description = "接收方真实姓名（发出申请列表用）")
+    private String receiverRealName;
+
+    @Schema(description = "接收方头像（发出申请列表用）")
+    private String receiverAvatar;
+
     @Schema(description = "请求消息")
     private String message;
 
-    @Schema(description = "请求状态('PENDING' - 待处理,'ACCEPTED' - 已接受,'REJECTED' - 已拒绝,'EXPIRED' - 已过期)")
+    @Schema(description = "请求状态(PENDING/ACCEPTED/REJECTED/EXPIRED/CANCELLED)")
     private String requestStatus;
 
     @Schema(description = "请求时间")

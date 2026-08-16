@@ -26,15 +26,20 @@ import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.dto.post.response.TemplateConfigResponse;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import com.szu.alumni.component.common.entity.post.PostEntity;
+import com.szu.alumni.component.common.entity.role.RoleEntity;
 import com.szu.alumni.component.common.entity.user.UserEntity;
 import com.szu.alumni.component.common.enums.ContentBlockTypeEnum;
 import com.szu.alumni.component.common.enums.PostEventEnum;
 import com.szu.alumni.component.common.enums.PostStatusEnum;
+import com.szu.alumni.component.common.enums.RoleEnum;
 import com.szu.alumni.component.common.utils.FindUtils;
 import com.szu.alumni.component.feign.client.manager.PostTemplateClient;
 import com.szu.alumni.component.repository.dao.post.PostDao;
 import com.szu.alumni.component.repository.dao.post.PostLikeDao;
+import com.szu.alumni.component.repository.dao.post.PostUnlockDao;
 import com.szu.alumni.component.repository.dao.relation.UserAlumniDao;
+import com.szu.alumni.component.repository.dao.relation.UserRoleDao;
+import com.szu.alumni.component.repository.dao.role.RoleDao;
 import com.szu.alumni.component.repository.dao.user.UserDao;
 import com.szu.alumni.component.common.entity.relation.UserAlumniEntity;
 import com.szu.alumni.framework.auth.context.UserContext;
@@ -69,6 +74,9 @@ public class PostServiceImpl implements PostService {
     private final PostDao postDao;
     private final UserDao userDao;
     private final PostLikeDao postLikeDao;
+    private final PostUnlockDao postUnlockDao;
+    private final UserRoleDao userRoleDao;
+    private final RoleDao roleDao;
     private final RedisClient redisClient;
     private final PostTemplateClient postTemplateClient;
     private final PostExecutorContext postExecutorContext;
@@ -215,11 +223,46 @@ public class PostServiceImpl implements PostService {
         // 异步埋点：记录用户浏览行为，用于推荐算法更新用户画像
         userBehaviorService.recordBehaviorAsync(userId, UserBehaviorEntity.ActionType.VIEW, postId);
 
+        // 积分帖可见性：免费/作者/已解锁/管理员 → 全文；否则脱敏正文
+        applyUnlockVisibility(postDetail, postId, userId, isAuthor);
+
         // 填充浏览数、操作权限信息
         return postDetail.setIsAuthor(isAuthor)
                 .setCanEdit(isAuthor)
                 .setCanDelete(isAuthor)
                 .setViewCount(viewCount);
+    }
+
+    /**
+     * 按当前用户填充 unlockScore / unlocked，并对未解锁用户清空正文
+     */
+    private void applyUnlockVisibility(PostDetailResponse postDetail, Long postId, Long userId, boolean isAuthor) {
+        Integer unlockScore = postDetail.getUnlockScore() == null ? 0 : postDetail.getUnlockScore();
+        postDetail.setUnlockScore(unlockScore);
+
+        boolean freePost = unlockScore <= 0;
+        boolean unlocked = freePost
+                || isAuthor
+                || isAdminBypass(userId)
+                || postUnlockDao.existsByPostIdAndUserId(postId, userId);
+        postDetail.setUnlocked(unlocked);
+        if (!unlocked) {
+            postDetail.setContentBlocks(List.of());
+        }
+    }
+
+    /**
+     * SUPER_ADMIN / ADMIN 角色免解锁
+     */
+    private boolean isAdminBypass(Long userId) {
+        List<Long> roleIds = userRoleDao.listRoleIdsByUserId(userId);
+        if (roleIds == null || roleIds.isEmpty()) {
+            return false;
+        }
+        RoleEntity superAdmin = roleDao.getOneByRoleCode(RoleEnum.SUPER_ADMIN.getRoleCode());
+        RoleEntity admin = roleDao.getOneByRoleCode(RoleEnum.ADMIN.getRoleCode());
+        return (superAdmin != null && roleIds.contains(superAdmin.getId()))
+                || (admin != null && roleIds.contains(admin.getId()));
     }
 
     @Override
@@ -244,6 +287,8 @@ public class PostServiceImpl implements PostService {
         // 构建帖子实体(需要重新审核)
         PostEntity postEntity = buildPostEntity(request, userId);
         postEntity.setId(postId);
+        // 定价仅发帖时确定，更新时强制保留原价
+        postEntity.setUnlockScore(post.getUnlockScore() == null ? 0 : post.getUnlockScore());
         // 保存到数据库
         boolean updated = postDao.updateById(postEntity);
         AssertUtil.isTrue(updated, ResultCode.POST_UPDATE_ERROR, "保存失败！");
@@ -629,6 +674,7 @@ public class PostServiceImpl implements PostService {
                 .extendedFieldMap(extendedFieldsMap)
                 .imageCount(imageCount)
                 .videoCount(videoCount)
+                .unlockScore(request.getUnlockScore() == null ? 0 : Math.max(request.getUnlockScore(), 0))
                 .build();
         
         log.info("buildPostEntity - 最终构建的postType: {}", result.getPostType());
@@ -711,12 +757,17 @@ public class PostServiceImpl implements PostService {
                 .map(post -> {
                     PostResponse postResponse = BeanUtil.copyProperties(post, PostResponse.class);
                     UserEntity userEntity = userMap.get(post.getUserId());
+                    Integer unlockScore = post.getUnlockScore() == null ? 0 : post.getUnlockScore();
+                    String preview = unlockScore > 0
+                            ? "付费内容"
+                            : FindUtils.truncate(post.getContent(), 100);
                     return postResponse.setPostId(post.getId())
                             .setUserType(userEntity.getUserType())
                             .setAvatar(userEntity.getAvatar())
                             .setNickname(userEntity.getNickname())
                             .setIsLiked(longBooleanMap.get(post.getId()))
-                            .setContentPreview(FindUtils.truncate(post.getContent(), 100));
+                            .setUnlockScore(unlockScore)
+                            .setContentPreview(preview);
                 }).toList();
     }
 }

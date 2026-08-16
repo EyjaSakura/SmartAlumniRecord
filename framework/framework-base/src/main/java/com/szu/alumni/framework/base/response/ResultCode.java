@@ -82,6 +82,12 @@ public enum ResultCode {
     POST_DELETED(1120, "帖子已删除"),
     POST_PUBLISH_FAIL(1124, "帖子发布失败：%s"),
     POST_PUBLISH_ADMIN_USER_ERROR(1124, "发帖的特定用户有误"),
+    POST_ALREADY_TIPPED(1140, "您已经打赏过该帖子"),
+    POST_CANNOT_TIP_SELF(1141, "不能打赏自己的帖子"),
+    POST_TIP_AMOUNT_INVALID(1142, "打赏金额不合法"),
+    POST_NOT_SCORE_POST(1143, "该帖子不是积分帖"),
+    POST_ALREADY_UNLOCKED(1144, "您已经解锁过该帖子"),
+    POST_CANNOT_UNLOCK_SELF(1145, "不能解锁自己的帖子"),
 
     // 评论错误
     COMMENT_NOT_FOUND(1121, "评论不存在"),

@@ -37,8 +37,18 @@ public class PermissionUtil {
         }
         // 获取角色ids
         List<Long> roleIds = userRoleDao.listRoleIdsByUserId(userId);
+        if (roleIds == null || roleIds.isEmpty()) {
+            Set<String> empty = Set.of();
+            cacheAsyncHelper.delayExecute(() -> redisClient.set(key, empty, 60 * 60 * 24), 0L);
+            return empty;
+        }
         // 获取权限ids
         List<Long> permissionIds = rolePermissionDao.listPermissionIdsByRoleIds(roleIds);
+        if (permissionIds == null || permissionIds.isEmpty()) {
+            Set<String> empty = Set.of();
+            cacheAsyncHelper.delayExecute(() -> redisClient.set(key, empty, 60 * 60 * 24), 0L);
+            return empty;
+        }
         // 获取权限
         List<PermissionEntity> permissionEntities = permissionDao.listByIds(permissionIds);
         // 获取权限code

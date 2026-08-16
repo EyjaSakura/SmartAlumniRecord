@@ -45,4 +45,12 @@ public class FriendRequestDaoImpl extends ServiceImpl<FriendRequestMapper, Frien
                 .eq(FriendRequestEntity::getRequestStatus, FriendRequestStatusEnum.PENDING.getCode())
                 .one();
     }
+
+    @Override
+    public Page<FriendRequestEntity> getRequestBySenderId(FriendRequestPageRequest request, Long userId) {
+        return lambdaQuery()
+                .eq(FriendRequestEntity::getSenderId, userId)
+                .orderByDesc(FriendRequestEntity::getCreateTime)
+                .page(new Page<>(request.getCurrent(), request.getSize()));
+    }
 }

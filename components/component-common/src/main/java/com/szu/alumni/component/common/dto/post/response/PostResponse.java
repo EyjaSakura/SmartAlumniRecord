@@ -73,6 +73,9 @@ public class PostResponse implements Serializable {
     @Schema(description = "分享数")
     private Integer shareCount;
 
+    @Schema(description = "积分帖解锁价格（0表示免费）", example = "30")
+    private Integer unlockScore;
+
     @Schema(description = "当前用户是否已点赞")
     private Boolean isLiked;
 

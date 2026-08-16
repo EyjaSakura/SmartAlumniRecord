@@ -19,7 +19,10 @@ public enum FriendRequestStatusEnum {
 
     REJECTED("REJECTED", "已拒绝"),
 
-    EXPIRED("EXPIRED", "已过期");
+    EXPIRED("EXPIRED", "已过期"),
+
+    /** 发起方主动撤销（仅 PENDING 可撤） */
+    CANCELLED("CANCELLED", "已撤销");
 
     /**
      * 状态码

@@ -38,7 +38,7 @@ public interface ScoreRuntimeService {
     void checkDeductAvailableScore(Long userId, Integer score);
 
     /**
-     * 执行积分变更并记录流水
+     * 执行积分变更并记录流水（使用规则表固定分值）
      *
      * @param userId 用户ID
      * @param scoreRule 积分规则
@@ -46,5 +46,16 @@ public interface ScoreRuntimeService {
      * @param remark 流水备注
      */
     void applyScoreChange(Long userId, ScoreRuleEntity scoreRule, Long relationId, String remark);
+
+    /**
+     * 执行积分变更并记录流水，支持本次金额覆盖规则分值（打赏/积分贴等动态金额场景）
+     *
+     * @param userId 用户ID
+     * @param scoreRule 积分规则（提供 actionCode、限次等；score 可为占位分值）
+     * @param relationId 关联业务ID
+     * @param remark 流水备注
+     * @param changeScoreOverride 本次变动分值；为 null 时使用规则表 score；非 null 时覆盖规则分值（不能为 0，符号须与规则一致）
+     */
+    void applyScoreChange(Long userId, ScoreRuleEntity scoreRule, Long relationId, String remark, Integer changeScoreOverride);
 }
 

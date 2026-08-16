@@ -6,10 +6,11 @@ spring:
       username: nacos
       password: a8Xk2mN9pL
       discovery:
-        server-addr: 127.0.0.1:8848
-        group: dev
+        server-addr: 49.235.189.33:8848
+        group: dev-eyja
       config:
-        server-addr: 127.0.0.13:8848
+        server-addr: 49.235.189.33:8848
+        group: dev-eyja
   config:
     import:
       - nacos:application.yml

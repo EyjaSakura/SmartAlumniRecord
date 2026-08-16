@@ -4,6 +4,7 @@ import com.szu.alumni.component.common.dto.post.common.TemplateFieldInfo;
 import com.szu.alumni.component.common.entity.post.ContentBlock;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -68,5 +69,9 @@ public class PostPublishRequest implements Serializable {
 
     @Schema(description = "标签列表，获取标签项在字典（post_tag）", example = "[\"校园生活\", \"学习分享\"]")
     private List<String> tags;
+
+    @Schema(description = "积分帖解锁价格（0或不传表示免费）", example = "30")
+    @Min(value = 0, message = "解锁价格不能为负数")
+    private Integer unlockScore;
 }
 

@@ -8,6 +8,7 @@ import com.szu.alumni.application.auth.service.IdentityAuthService;
 import com.szu.alumni.application.auth.service.UserRoleService;
 import com.szu.alumni.component.aop.annotation.Log;
 import com.szu.alumni.component.auth.service.TokenService;
+import com.szu.alumni.component.auth.service.score.ScoreRuntimeService;
 import com.szu.alumni.component.common.constant.AlumniIdentity;
 import com.szu.alumni.component.common.constant.AuthRequestStatus;
 import com.szu.alumni.component.common.constant.UserAuthStatus;
@@ -52,6 +53,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class IdentityAuthServiceImpl implements IdentityAuthService {
 
+    /** 邀请人成功邀请奖励 actionCode（与积分规则管理配置保持一致） */
+    private static final String INVITE_SUCCESS_ACTION_CODE = "invite_success";
+    /** 被邀请人认证通过奖励 actionCode（与积分规则管理配置保持一致） */
+    private static final String INVITEE_REWARD_ACTION_CODE = "invitee_reward";
+
     private final UserDao userDao;
     private final UserAuthDao userAuthDao;
     private final AuthRequestDao authRequestDao;
@@ -59,6 +65,7 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
     private final UserRoleService userRoleService;
     private final MemberDao memberDao;
     private final InviteRecordDao inviteRecordDao;
+    private final ScoreRuntimeService scoreRuntimeService;
 
     /**
      * 获取用户认证状态
@@ -344,6 +351,10 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
             memberDao.increaseInviteNum(inviterId);
 
             updateMemberLevel(inviterId);
+
+            Long relationId = inviteRecord.getId() == null ? 0L : inviteRecord.getId();
+            grantInviteScore(inviterId, INVITE_SUCCESS_ACTION_CODE, relationId, "邀请成功奖励");
+            grantInviteScore(userId, INVITEE_REWARD_ACTION_CODE, relationId, "被邀请认证通过奖励");
         }
 
         MemberEntity member = memberDao.getOneByUserId(userId);
@@ -360,6 +371,24 @@ public class IdentityAuthServiceImpl implements IdentityAuthService {
         } else if (member.getInviterId() == null || member.getInviterId() == 0) {
             member.setInviterId(inviterId);
             memberDao.updateById(member);
+        }
+    }
+
+    /**
+     * 发放邀请相关积分。
+     * 直接调用 ScoreRuntimeService，不依赖 @ScoreOperation（审核操作者是管理员，且需同时给两人加分）。
+     * 规则未配置或发放失败不阻断认证审核主流程。
+     */
+    private void grantInviteScore(Long userId, String actionCode, Long relationId, String remark) {
+        try {
+            var rule = scoreRuntimeService.getEnabledRule(actionCode);
+            if (rule == null) {
+                log.info("未配置启用的邀请积分规则，跳过发放: userId={}, actionCode={}", userId, actionCode);
+                return;
+            }
+            scoreRuntimeService.applyScoreChange(userId, rule, relationId, remark);
+        } catch (Exception e) {
+            log.error("邀请积分发放失败: userId={}, actionCode={}, relationId={}", userId, actionCode, relationId, e);
         }
     }
 

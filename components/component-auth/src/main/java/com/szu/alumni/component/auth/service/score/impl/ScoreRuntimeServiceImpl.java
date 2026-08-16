@@ -119,7 +119,7 @@ public class ScoreRuntimeServiceImpl implements ScoreRuntimeService {
     }
 
     /**
-     * 执行积分落账并写流水
+     * 执行积分落账并写流水（使用规则表固定分值）
      *
      * @param userId 用户ID
      * @param scoreRule 积分规则
@@ -129,21 +129,36 @@ public class ScoreRuntimeServiceImpl implements ScoreRuntimeService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void applyScoreChange(Long userId, ScoreRuleEntity scoreRule, Long relationId, String remark) {
-        // 校验规则分值不能为0，避免写入无效流水
-        AssertUtil.isTrue(scoreRule.getScore() != null && scoreRule.getScore() != 0, "积分规则分值不能为0");
-        // 锁内兜底校验限次，避免并发场景下越界
+        applyScoreChange(userId, scoreRule, relationId, remark, null);
+    }
+
+    /**
+     * 执行积分落账并写流水，支持本次金额覆盖规则分值
+     *
+     * @param userId 用户ID
+     * @param scoreRule 积分规则
+     * @param relationId 关联业务ID
+     * @param remark 流水备注
+     * @param changeScoreOverride 本次变动分值；null 则使用规则 score
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void applyScoreChange(Long userId, ScoreRuleEntity scoreRule, Long relationId, String remark,
+                                 Integer changeScoreOverride) {
+        Integer changeScore = resolveChangeScore(scoreRule, changeScoreOverride);
+
+        // 锁内兜底校验限次，避免并发场景下越界（按实际变动方向判断加/减分）
         boolean exceeded = isLimitExceeded(userId, scoreRule.getActionCode(), scoreRule.getLimitType(), scoreRule.getDailyMaxTimes());
-        if (scoreRule.getScore() > 0 && exceeded) {
+        if (changeScore > 0 && exceeded) {
             log.info("加分规则已超限，本次不记积分: userId={}, actionCode={}", userId, scoreRule.getActionCode());
             return;
         }
         // 减分场景如果超限，直接抛错阻断
-        AssertUtil.isTrue(!(scoreRule.getScore() < 0 && exceeded), "减分次数已达上限，无法继续减分");
+        AssertUtil.isTrue(!(changeScore < 0 && exceeded), "减分次数已达上限，无法继续减分");
 
         // 查询或初始化积分账户
         UserScoreEntity userScore = userScoreDao.initAccountIfAbsent(userId);
         Integer beforeScore = userScore.getAvailableScore();
-        Integer changeScore = scoreRule.getScore();
         Integer afterScore = beforeScore + changeScore;
 
         // 减分前再次校验余额（锁内二次校验）
@@ -176,6 +191,23 @@ public class ScoreRuntimeServiceImpl implements ScoreRuntimeService {
 
         // 写库成功后再更新每日计数，避免失败请求污染限次
         increaseDailyLimitCounter(userId, scoreRule.getActionCode(), scoreRule.getLimitType());
+    }
+
+    /**
+     * 解析本次实际变动分值：覆盖值优先，否则用规则分值
+     */
+    private Integer resolveChangeScore(ScoreRuleEntity scoreRule, Integer changeScoreOverride) {
+        if (changeScoreOverride == null) {
+            AssertUtil.isTrue(scoreRule.getScore() != null && scoreRule.getScore() != 0, "积分规则分值不能为0");
+            return scoreRule.getScore();
+        }
+        AssertUtil.isTrue(changeScoreOverride != 0, "动态积分金额不能为0");
+        // 覆盖金额符号须与规则一致，避免打赏扣分规则被传成加分
+        if (scoreRule.getScore() != null && scoreRule.getScore() != 0) {
+            AssertUtil.isTrue(Integer.signum(changeScoreOverride) == Integer.signum(scoreRule.getScore()),
+                    "动态积分金额符号必须与规则一致");
+        }
+        return changeScoreOverride;
     }
 
     /**

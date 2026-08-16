@@ -86,6 +86,12 @@ public class PostDetailResponse implements Serializable {
     @Schema(description = "视频数量")
     private Integer videoCount;
 
+    @Schema(description = "积分帖解锁价格（0表示免费）", example = "30")
+    private Integer unlockScore;
+
+    @Schema(description = "当前用户是否已解锁（免费帖/作者/管理员视为 true）")
+    private Boolean unlocked;
+
     @Schema(description = "状态（DELETED-已删除，NORMAL-正常，BLOCKED-已屏蔽，REVIEWING-审核中）",
             example = "NORMAL",
             allowableValues = {"DELETED", "NORMAL", "BLOCKED", "REVIEWING"})

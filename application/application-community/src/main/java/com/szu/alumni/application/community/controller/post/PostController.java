@@ -1,12 +1,15 @@
 package com.szu.alumni.application.community.controller.post;
 
 import com.szu.alumni.application.community.service.post.PostService;
+import com.szu.alumni.application.community.service.post.PostTipService;
+import com.szu.alumni.application.community.service.post.PostUnlockService;
 import com.szu.alumni.component.aop.annotation.ScoreOperation;
 import com.szu.alumni.component.aop.annotation.RequirePermission;
 import com.szu.alumni.component.common.dto.page.PageResult;
 import com.szu.alumni.component.common.dto.post.request.PostPublishAdminRequest;
 import com.szu.alumni.component.common.dto.post.request.PostPublishRequest;
 import com.szu.alumni.component.common.dto.post.request.PostQueryRequest;
+import com.szu.alumni.component.common.dto.post.request.PostTipRequest;
 import com.szu.alumni.component.common.dto.post.response.PostDetailResponse;
 import com.szu.alumni.component.common.dto.post.response.PostResponse;
 import com.szu.alumni.component.common.dto.post.common.TemplateConfigInfo;
@@ -38,6 +41,8 @@ import java.util.List;
 public class PostController {
 
     private final PostService postService;
+    private final PostTipService postTipService;
+    private final PostUnlockService postUnlockService;
 
     /**
      * 获取帖子模板详情（用于前端发帖）
@@ -231,6 +236,35 @@ public class PostController {
         
         // 返回成功响应
         return Result.success();
+    }
+
+    /**
+     * 打赏帖子（动态金额；同一用户对同一帖只能打赏一次）
+     *
+     * @param postId  帖子ID
+     * @param request 打赏金额
+     * @return 操作结果
+     */
+    @PostMapping("/{postId}/tip")
+    @Operation(summary = "打赏帖子", description = "对帖子打赏指定积分，打赏人扣分、作者加分；同一用户对同一帖只能打赏一次")
+    public Result<Boolean> tipPost(
+            @Parameter(description = "帖子ID", required = true)
+            @PathVariable Long postId,
+            @Valid @RequestBody PostTipRequest request) {
+        log.info("打赏帖子：postId={}, amount={}", postId, request.getAmount());
+        return Result.success(postTipService.tipPost(postId, request));
+    }
+
+    /**
+     * 解锁积分帖（金额取帖子定价；同一用户对同一帖只扣一次）
+     */
+    @PostMapping("/{postId}/unlock")
+    @Operation(summary = "解锁积分帖", description = "支付帖子定价积分解锁正文；同一用户对同一帖只扣一次")
+    public Result<Boolean> unlockPost(
+            @Parameter(description = "帖子ID", required = true)
+            @PathVariable Long postId) {
+        log.info("解锁积分帖：postId={}", postId);
+        return Result.success(postUnlockService.unlockPost(postId));
     }
 
     /**

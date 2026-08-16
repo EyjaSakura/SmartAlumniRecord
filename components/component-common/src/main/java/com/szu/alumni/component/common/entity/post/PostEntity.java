@@ -122,6 +122,10 @@ public class PostEntity extends BaseEntity {
     @Builder.Default
     private Integer videoCount = 0;
 
+    @Schema(description = "积分帖解锁价格（0表示免费）", example = "30")
+    @Builder.Default
+    private Integer unlockScore = 0;
+
     // ===== 状态管理 =====
 
     @Schema(description = "状态（DELETED-已删除，NORMAL-正常，BLOCKED-已屏蔽，REVIEWING-审核中）", 
